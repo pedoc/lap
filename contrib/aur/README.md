@@ -1,6 +1,6 @@
 # Arch packaging
 
-Source-built `lap` recipe for x86_64. `pkgver` stays `0.3.2`; `pkgrel` is `2` for the Arch updater and shutdown fixes. The recipe source commit is `25f41f357e05df5c8123f78b4f5b111803c50dc7` (`v0.3.2-25-g25f41f35`), not the `v0.3.2` tag. Four native submodules are pinned tarballs, not git checkouts. Models and the x86_64 FFmpeg sidecars are checksummed `source=` entries staged into `src-tauri/resources/` before `cargo tauri build --bundles deb`. `package()` extracts only that DEB's `data.tar.*`.
+Source-built `lap` recipe for x86_64. `pkgver` is `0.4.13` and `pkgrel` is `1`. The recipe source commit is `dc22d27c411c9a7a5b4172dbdd4a363be26ed3cf` (the `v0.4.13` tag). Four native submodules are pinned tarballs, not git checkouts. Models and the x86_64 FFmpeg sidecars are checksummed `source=` entries staged into `src-tauri/resources/` before `cargo tauri build --bundles deb`. `package()` extracts only that DEB's `data.tar.*`.
 
 This is not an AUR publication. `yay -S lap` will not work until the recipe is published. Install a locally built package with `pacman -U`.
 
@@ -36,9 +36,9 @@ Runtime `depends` were refined from `ldd` and namcap, not from the initial plan 
 
 ## Package-managed updates
 
-The recipe applies `disable-updater.patch` only inside the source tree extracted by `makepkg`. Its frontend build flag hides the update button and skips automatic and manual update calls; its Tauri capability change removes the updater permission. The plugin remains compiled but the Arch frontend cannot invoke it. Upgrades must go through pacman. Other distribution builds retain their existing updater behavior. The previously built `lap-0.3.2-1-x86_64.pkg.tar.zst` predates the shutdown fix and must not be used to retest closing the main window.
+The recipe applies `disable-updater.patch` only inside the source tree extracted by `makepkg`. Its frontend build flag hides the entire updates section and prevents both automatic and manual update checks and installs; its Tauri capability change removes the updater permission. The plugin remains compiled but the Arch frontend cannot invoke it. Upgrades must go through pacman. Other distribution builds retain their existing updater behavior. The previously built `lap-0.3.2-1-x86_64.pkg.tar.zst` predates the shutdown fix and must not be used to retest closing the main window.
 
-The `fix-optional-aptabase-exit.patch` guards the exit-time event flush with the same `APTABASE_KEY` condition used to register Aptabase. Without a key, the plugin state is absent and calling its flush method panics when the app exits. This fix is also applied to the working-tree `src-tauri/src/main.rs` for upstream review; the recipe patch is needed because the pinned source archive predates that edit.
+The former `fix-optional-aptabase-exit.patch` was removed. The pinned source now guards the exit-time event flush inside the same `aptabase_enabled` condition that registers Aptabase, so the recipe no longer needs to patch `src-tauri/src/main.rs`.
 
 # Build inputs
 
