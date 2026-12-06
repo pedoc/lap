@@ -206,6 +206,9 @@
           @quick-edit-tag="clickTag(getActiveFilePane())"
           @quick-edit-collection="clickAddToCollection(getActiveFilePane())"
           @quick-edit-comment="openCommentEditor(getActiveFilePane())"
+          @tag-states-changed="handleInlineTagsChanged"
+          @edit-metadata="field => openCommentEditor(getActiveFilePane(), field)"
+          @metadata-saved="onMetadataSaved"
           @navigate-folder="forwardInfoNavigation('folder', $event)"
           @navigate-metadata="forwardInfoNavigation('metadata', $event)"
           @navigate-person="forwardInfoNavigation('person', $event)"
@@ -502,7 +505,7 @@ const showTaggingDialog = ref(false);
 const showAddToCollectionDialog = ref(false);
 const showCommentMsgbox = ref(false);
 const metadataFiles = ref<any[]>([]);
-const metadataFocus = 'comments';
+const metadataFocus = ref('comments');
 const taggingFileIds = ref<number[]>([]);
 const collectionFileIds = ref<number[]>([]);
 
@@ -1485,7 +1488,7 @@ watch(() => isSyncViewport.value, (isSync) => {
   config.imageViewer.isSyncViewport = isSync;
 });
 
-async function loadPaneFileInfo(pane: Pane, targetId: number) {
+async function loadPaneFileInfo(pane: Pane, targetId: number, isDisposed: () => boolean = () => false) {
   const libraryId = libConfig._libraryId;
   const requestId = cullingSync.beginFileInfoLoad(pane);
   ratingSync.beginFileInfoLoad(pane);
@@ -1494,7 +1497,7 @@ async function loadPaneFileInfo(pane: Pane, targetId: number) {
     setFileInfoByPane(pane, null);
   }
   const loaded = targetId > 0 ? await getFileInfo(targetId) : null;
-  if (libraryId !== libConfig._libraryId
+  if (isDisposed() || libraryId !== libConfig._libraryId
     || !cullingSync.isCurrentFileInfoLoad(pane, requestId, getFileIdByPane(pane), targetId)) {
     return;
   }
@@ -1525,8 +1528,12 @@ function setFileInfoByPane(pane: Pane, info: any) {
 
 // Clear old details immediately, and ignore stale responses during rapid navigation.
 function watchPaneFile(pane: Pane) {
-  watch(() => [libConfig._libraryId, getFileIdByPane(pane)] as const, async ([, id]) => {
-    await loadPaneFileInfo(pane, id);
+  let request = 0;
+  watch(() => [libConfig._libraryId, getFileIdByPane(pane)] as const, async ([, id], _previous, onCleanup) => {
+    const sequence = ++request;
+    // Releasing the component or its effect scope invalidates the in-flight load.
+    onCleanup(() => { request++; });
+    await loadPaneFileInfo(pane, id, () => sequence !== request);
   });
 }
 allPanes.forEach(watchPaneFile);
@@ -1927,13 +1934,14 @@ const clickTag = (pane: Pane = 'left') => {
   showTaggingDialog.value = true;
 };
 
-const openCommentEditor = (pane: Pane = 'left') => {
+const openCommentEditor = (pane: Pane = 'left', field = 'comments') => {
   if (showCommentMsgbox.value || !getVisibleEditableMetadataFields(config.infoPanel.fields).length) return;
   const currentFileId = getFileIdByPane(pane);
   if (currentFileId <= 0) return;
 
   setActivePane(pane);
   metadataFiles.value = [activeFileInfo.value];
+  metadataFocus.value = field;
   showCommentMsgbox.value = true;
 };
 
@@ -1998,6 +2006,13 @@ async function updateFileHasTags(fileStates: Array<{ file_id: number; has_tags: 
   await syncTagStates(fileStates);
   showTaggingDialog.value = false;
   void emit("tags-changed");
+}
+
+async function handleInlineTagsChanged(fileStates: Array<{ file_id: number; has_tags: boolean }>, context: { library: string; source: string }) {
+  if (context.library !== libConfig._libraryId) return;
+  await syncTagStates(fileStates);
+  if (context.library !== libConfig._libraryId) return;
+  void emit('tags-changed', { source: context.source, library: context.library });
 }
 
 async function syncTagStates(fileStates: Array<{ file_id: number; has_tags: boolean }>) {

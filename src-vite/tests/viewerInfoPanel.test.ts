@@ -122,8 +122,28 @@ test('rapid metadata loads clear obsolete details, tolerate missing files, and s
   ids.left = 3; await tick(); responses[1]({ id: 3, title: 'Newest' }); await tick();
   responses[0]({ id: 2, title: 'Old' }); await tick(); assert.equal(files.value.id, 3);
   ids.left = 4; await tick(); responses[2](null); await tick(); assert.equal(files.value, null);
-  ids.left = 5; await tick(); scope.stop(); const loads = responses.length;
+  ids.left = 5; await tick(); scope.stop(); responses[3]({ id: 5 }); await tick(); assert.equal(files.value, null);
+  const loads = responses.length;
   ids.left = 6; await tick(); assert.equal(responses.length, loads, 'a stopped scope no longer watches');
+});
+
+test('inline tag edits in the viewer refresh pane state and broadcast the change', async () => {
+  const calls: any[] = [];
+  const context = {
+    libConfig: { _libraryId: 'A' },
+    syncTagStates: async (states: any[]) => calls.push({ states }),
+    emit: (name: string, payload: any) => calls.push({ name, payload }),
+  };
+  const run = runInNewContext(`(${fn(viewer, 'handleInlineTagsChanged')})`, context);
+  const states = [{ file_id: 1, has_tags: true }];
+  await run(states, { library: 'A', source: 'file-info' });
+  assert.equal(calls.length, 2);
+  assert.deepEqual(calls[0].states, states);
+  assert.equal(calls[1].name, 'tags-changed');
+  assert.deepEqual({ ...calls[1].payload }, { source: 'file-info', library: 'A' });
+  calls.length = 0;
+  await run(states, { library: 'B', source: 'file-info' });
+  assert.equal(calls.length, 0);
 });
 
 function walk(node: any, predicate: (node: any) => boolean): any {
@@ -190,7 +210,7 @@ test('the real sidebar binds the active photo and wires its edit and navigation 
     assert.match(html, /data-editor-active="true"/);
   }
   const fileInfo = read('components/FileInfo.vue'); assert.match(fileInfo, /<FileTitleEditor/);
-  for (const event of ['close', 'toggleFavorite', 'setRating', 'setCulling', 'rotate', 'quick-edit-tag', 'quick-edit-collection', 'quick-edit-comment', 'navigate-folder', 'navigate-metadata', 'navigate-person'])
+  for (const event of ['close', 'toggleFavorite', 'setRating', 'setCulling', 'rotate', 'quick-edit-tag', 'quick-edit-collection', 'quick-edit-comment', 'tag-states-changed', 'edit-metadata', 'metadata-saved', 'navigate-folder', 'navigate-metadata', 'navigate-person'])
     assert.ok(sidebar.loc.source.includes('@' + event + '='), event);
 });
 
