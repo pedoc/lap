@@ -1196,7 +1196,10 @@
       "category_sort_options": [
         "Naam",
         "Aantal"
-      ]
+      ],
+      "section_album": "Albummap",
+      "show_subfolder_files_hint": "De mapweergave toont ook bestanden in onderliggende mappen",
+      "folder_sort_hint": "Sorteervolgorde voor mappen onder albums"
     },
     "database": {
       "section_storage": "Onderhoud bibliotheekgegevens",
@@ -1235,7 +1238,8 @@
       "restore_conflict": "Bestaat al → wordt hernoemd",
       "restore_restoring": "Terugzetten...",
       "restore_success": "Terugzetten voltooid. {count} bibliotheken teruggezet: {names}",
-      "restore_note": "Bibliotheken met dezelfde naam worden hernoemd; bestaande gegevens worden niet overschreven."
+      "restore_note": "Bibliotheken met dezelfde naam worden hernoemd; bestaande gegevens worden niet overschreven.",
+      "restore_created_at": "Aangemaakt: {date}"
     },
     "face_recognition": {
       "title": "Personen zoeken",

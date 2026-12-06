@@ -1196,7 +1196,10 @@
       "category_sort_options": [
         "名前",
         "件数"
-      ]
+      ],
+      "section_album": "アルバムフォルダ",
+      "show_subfolder_files_hint": "フォルダービューに子フォルダー内のファイルを含めます",
+      "folder_sort_hint": "アルバム配下に表示されるフォルダの並び順です"
     },
     "database": {
       "section_storage": "ライブラリデータの管理",
@@ -1235,7 +1238,8 @@
       "restore_conflict": "既存 → 自動的に名前変更",
       "restore_restoring": "復元中...",
       "restore_success": "復元完了。{count} 個のライブラリを復元：{names}",
-      "restore_note": "名前が重複するライブラリは名前が変更され、既存のデータは上書きされません。"
+      "restore_note": "名前が重複するライブラリは名前が変更され、既存のデータは上書きされません。",
+      "restore_created_at": "作成日時：{date}"
     },
     "face_recognition": {
       "title": "人物検索",

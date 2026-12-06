@@ -1409,7 +1409,10 @@
       "category_sort_options": [
         "Název",
         "Počet"
-      ]
+      ],
+      "section_album": "Složka alba",
+      "show_subfolder_files_hint": "Zobrazení složky zahrnuje soubory v podsložkách",
+      "folder_sort_hint": "Pořadí řazení složek zobrazených pod alby"
     },
     "grid": {
       "title": "Rozvržení",
@@ -1746,7 +1749,8 @@
       "restore_conflict": "Již existuje → bude přejmenováno",
       "restore_restoring": "Probíhá obnovování…",
       "restore_success": "Obnovení dokončeno. Obnovené knihovny ({count}): {names}",
-      "restore_note": "Knihovny se stejnými názvy budou přejmenovány a stávající data nebudou přepsána."
+      "restore_note": "Knihovny se stejnými názvy budou přejmenovány a stávající data nebudou přepsána.",
+      "restore_created_at": "Vytvořeno: {date}"
     },
     "face_recognition": {
       "title": "Vyhledávání osob",

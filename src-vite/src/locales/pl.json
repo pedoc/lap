@@ -1196,7 +1196,10 @@
       "category_sort_options": [
         "Nazwa",
         "Liczba"
-      ]
+      ],
+      "section_album": "Folder albumu",
+      "show_subfolder_files_hint": "Widok folderów zawiera pliki z folderów podrzędnych",
+      "folder_sort_hint": "Kolejność sortowania folderów wyświetlanych pod albumami"
     },
     "database": {
       "section_storage": "Konserwacja danych biblioteki",
@@ -1235,7 +1238,8 @@
       "restore_conflict": "Już istnieje → zostanie zmieniona nazwa",
       "restore_restoring": "Przywracanie...",
       "restore_success": "Przywracanie zakończone. Przywrócono {count} bibliotek: {names}",
-      "restore_note": "Biblioteki z konfliktującymi nazwami zostaną przemianowane, a istniejące dane nie zostaną nadpisane."
+      "restore_note": "Biblioteki z konfliktującymi nazwami zostaną przemianowane, a istniejące dane nie zostaną nadpisane.",
+      "restore_created_at": "Utworzono: {date}"
     },
     "face_recognition": {
       "title": "Wyszukiwanie osób",

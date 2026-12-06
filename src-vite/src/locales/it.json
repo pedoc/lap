@@ -1196,7 +1196,10 @@
       "category_sort_options": [
         "Nome",
         "Numero"
-      ]
+      ],
+      "section_album": "Cartella album",
+      "show_subfolder_files_hint": "La vista cartella include i file delle cartelle figlie",
+      "folder_sort_hint": "Ordinamento delle cartelle mostrate sotto gli album"
     },
     "database": {
       "section_storage": "Manutenzione dei dati della libreria",
@@ -1235,7 +1238,8 @@
       "restore_conflict": "Esiste già → verrà rinominata",
       "restore_restoring": "Ripristino...",
       "restore_success": "Ripristino completato. {count} librerie ripristinate: {names}",
-      "restore_note": "Le librerie con nomi in conflitto verranno rinominate e i dati esistenti non saranno sovrascritti."
+      "restore_note": "Le librerie con nomi in conflitto verranno rinominate e i dati esistenti non saranno sovrascritti.",
+      "restore_created_at": "Creato: {date}"
     },
     "face_recognition": {
       "title": "Ricerca persone",

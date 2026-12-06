@@ -1196,7 +1196,10 @@
       "category_sort_options": [
         "이름",
         "개수"
-      ]
+      ],
+      "section_album": "앨범 폴더",
+      "show_subfolder_files_hint": "폴더 보기에서 하위 폴더의 파일을 포함합니다",
+      "folder_sort_hint": "앨범 아래에 표시되는 폴더의 정렬 순서입니다"
     },
     "database": {
       "section_storage": "라이브러리 데이터 관리",
@@ -1235,7 +1238,8 @@
       "restore_conflict": "이미 존재함 → 자동 이름 변경",
       "restore_restoring": "복원 중...",
       "restore_success": "복원 완료. {count}개 라이브러리 복원됨: {names}",
-      "restore_note": "이름이 충돌하는 라이브러리는 이름이 변경되며 기존 데이터는 덮어쓰지 않습니다."
+      "restore_note": "이름이 충돌하는 라이브러리는 이름이 변경되며 기존 데이터는 덮어쓰지 않습니다.",
+      "restore_created_at": "생성일: {date}"
     },
     "face_recognition": {
       "title": "인물 검색",

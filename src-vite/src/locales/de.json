@@ -1196,7 +1196,10 @@
       "category_sort_options": [
         "Name",
         "Anzahl"
-      ]
+      ],
+      "section_album": "Albumordner",
+      "show_subfolder_files_hint": "Die Ordneransicht enthält Dateien in Unterordnern",
+      "folder_sort_hint": "Sortierreihenfolge für unter Alben angezeigte Ordner"
     },
     "database": {
       "section_storage": "Bibliotheksdatenverwaltung",
@@ -1235,7 +1238,8 @@
       "restore_conflict": "Bereits vorhanden → wird umbenannt",
       "restore_restoring": "Wiederherstellen...",
       "restore_success": "Wiederherstellung abgeschlossen. {count} Bibliotheken wiederhergestellt: {names}",
-      "restore_note": "Bibliotheken mit Namenskonflikten werden umbenannt, vorhandene Daten werden nicht überschrieben."
+      "restore_note": "Bibliotheken mit Namenskonflikten werden umbenannt, vorhandene Daten werden nicht überschrieben.",
+      "restore_created_at": "Erstellt: {date}"
     },
     "face_recognition": {
       "title": "Personensuche",

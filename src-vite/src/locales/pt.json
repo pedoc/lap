@@ -1196,7 +1196,10 @@
       "category_sort_options": [
         "Nome",
         "Contagem"
-      ]
+      ],
+      "section_album": "Pasta do álbum",
+      "show_subfolder_files_hint": "A visualização de pasta inclui arquivos em subpastas",
+      "folder_sort_hint": "Ordem de classificação das pastas exibidas dentro dos álbuns"
     },
     "database": {
       "section_storage": "Manutenção dos dados",
@@ -1235,7 +1238,8 @@
       "restore_conflict": "Já existe → será renomeada",
       "restore_restoring": "Restaurando...",
       "restore_success": "Restauração concluída. {count} bibliotecas restauradas: {names}",
-      "restore_note": "Bibliotecas com nomes conflitantes serão renomeadas e os dados existentes não serão sobrescritos."
+      "restore_note": "Bibliotecas com nomes conflitantes serão renomeadas e os dados existentes não serão sobrescritos.",
+      "restore_created_at": "Criado em: {date}"
     },
     "face_recognition": {
       "title": "Pesquisa de pessoas",

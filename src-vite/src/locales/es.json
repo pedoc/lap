@@ -1196,7 +1196,10 @@
       "category_sort_options": [
         "Nombre",
         "Recuento"
-      ]
+      ],
+      "section_album": "Carpeta de álbum",
+      "show_subfolder_files_hint": "La vista de carpeta incluye archivos de carpetas secundarias",
+      "folder_sort_hint": "Orden de clasificación para las carpetas mostradas dentro de los álbumes"
     },
     "database": {
       "section_storage": "Mantenimiento de datos",
@@ -1235,7 +1238,8 @@
       "restore_conflict": "Ya existe → se renombrará",
       "restore_restoring": "Restaurando...",
       "restore_success": "Restauración completada. {count} bibliotecas restauradas: {names}",
-      "restore_note": "Las bibliotecas con nombres conflictivos se renombrarán y los datos existentes no se sobrescribirán."
+      "restore_note": "Las bibliotecas con nombres conflictivos se renombrarán y los datos existentes no se sobrescribirán.",
+      "restore_created_at": "Creado: {date}"
     },
     "face_recognition": {
       "title": "Búsqueda de personas",

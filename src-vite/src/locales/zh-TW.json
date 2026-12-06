@@ -2199,7 +2199,10 @@
       "category_sort_options": [
         "名稱",
         "數量"
-      ]
+      ],
+      "section_album": "相簿資料夾",
+      "show_subfolder_files_hint": "資料夾檢視包含子資料夾中的檔案",
+      "folder_sort_hint": "相簿下資料夾的排序方式"
     },
     "cuda": {
       "title": "CUDA 執行元件",
@@ -2269,7 +2272,8 @@
       "restore_restart_hint": "媒體庫已還原。應用程式設定將於下次啟動時生效，可立即重新啟動或稍後再啟動。",
       "restore_restart": "重新啟動 Lap",
       "restore_close": "完成",
-      "restore_apply_failed": "無法套用還原的設定，已保留原設定及待還原檔案。請檢查檔案權限或佔用後重新啟動重試。"
+      "restore_apply_failed": "無法套用還原的設定，已保留原設定及待還原檔案。請檢查檔案權限或佔用後重新啟動重試。",
+      "restore_created_at": "建立：{date}"
     },
     "face_recognition": {
       "title": "人物搜尋",

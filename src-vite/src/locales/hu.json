@@ -1196,7 +1196,10 @@
       "category_sort_options": [
         "Név",
         "Darabszám"
-      ]
+      ],
+      "section_album": "Albummappa",
+      "show_subfolder_files_hint": "A mappanézet az almappák fájljait is tartalmazza",
+      "folder_sort_hint": "Az albumok mappáinak rendezési sorrendje"
     },
     "database": {
       "section_storage": "Könyvtáradatok karbantartása",
@@ -1235,7 +1238,8 @@
       "restore_conflict": "Már létezik → át lesz nevezve",
       "restore_restoring": "Visszaállítás...",
       "restore_success": "A visszaállítás befejeződött. {count} könyvtár visszaállítva: {names}",
-      "restore_note": "Az ütköző nevű könyvtárak átnevezésre kerülnek, és a meglévő adatok nem kerülnek felülírásra."
+      "restore_note": "Az ütköző nevű könyvtárak átnevezésre kerülnek, és a meglévő adatok nem kerülnek felülírásra.",
+      "restore_created_at": "Létrehozva: {date}"
     },
     "face_recognition": {
       "title": "Személykeresés",

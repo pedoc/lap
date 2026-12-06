@@ -2807,7 +2807,10 @@
       "category_sort_options": [
         "Name",
         "Count"
-      ]
+      ],
+      "section_album": "Album folder",
+      "show_subfolder_files_hint": "Folder view includes files in child folders",
+      "folder_sort_hint": "Sort order for folders shown under albums"
     },
     "close": "Close Settings",
     "cuda": {
@@ -2878,7 +2881,8 @@
       "restore_restart_hint": "Libraries restored. Application settings will apply on next startup. You can restart now or close this dialog and restart later.",
       "restore_restart": "Restart Lap",
       "restore_close": "Done",
-      "restore_apply_failed": "Application settings could not be restored. Previous settings and the pending restore were retained. Check file permissions or files in use, then restart to retry."
+      "restore_apply_failed": "Application settings could not be restored. Previous settings and the pending restore were retained. Check file permissions or files in use, then restart to retry.",
+      "restore_created_at": "Created: {date}"
     },
     "face_recognition": {
       "title": "People search",

@@ -2807,7 +2807,10 @@
       "category_sort_options": [
         "名称",
         "数量"
-      ]
+      ],
+      "section_album": "相册文件夹",
+      "show_subfolder_files_hint": "文件夹视图包含子文件夹内的文件",
+      "folder_sort_hint": "相册下显示的文件夹排序方式"
     },
     "close": "关闭设置",
     "cuda": {
@@ -2878,7 +2881,8 @@
       "restore_restart_hint": "资料库已恢复。应用设置将在下次启动时生效，可立即重启或关闭对话框后稍后重启。",
       "restore_restart": "重启 Lap",
       "restore_close": "完成",
-      "restore_apply_failed": "无法应用恢复的设置，已保留原配置和待恢复文件。请检查文件权限或占用后重启重试。"
+      "restore_apply_failed": "无法应用恢复的设置，已保留原配置和待恢复文件。请检查文件权限或占用后重启重试。",
+      "restore_created_at": "创建时间：{date}"
     },
     "face_recognition": {
       "title": "人物搜索",

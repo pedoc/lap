@@ -1409,7 +1409,10 @@
       "category_sort_options": [
         "Tên",
         "Số lượng"
-      ]
+      ],
+      "section_album": "Thư mục album",
+      "show_subfolder_files_hint": "Chế độ xem thư mục bao gồm cả tệp trong các thư mục con",
+      "folder_sort_hint": "Thứ tự sắp xếp các thư mục hiển thị trong album"
     },
     "grid": {
       "title": "Bố cục",
@@ -1746,7 +1749,8 @@
       "restore_conflict": "Đã tồn tại → sẽ được đổi tên",
       "restore_restoring": "Đang khôi phục...",
       "restore_success": "Đã khôi phục xong. Đã khôi phục {count} thư viện: {names}",
-      "restore_note": "Các thư viện trùng tên sẽ được đổi tên và dữ liệu hiện có sẽ không bị ghi đè."
+      "restore_note": "Các thư viện trùng tên sẽ được đổi tên và dữ liệu hiện có sẽ không bị ghi đè.",
+      "restore_created_at": "Ngày tạo: {date}"
     },
     "face_recognition": {
       "title": "Tìm kiếm người",
