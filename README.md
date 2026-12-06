@@ -19,9 +19,13 @@ Lap is a free, open-source, local-first photo manager for macOS, Windows, and Li
 
 This fork builds on [julyx10/lap](https://github.com/julyx10/lap), with thanks to its original author and contributors. It adds richer search, media understanding, model management, and recoverable media workflows.
 
+> [!IMPORTANT]
+> Lap’s only official website is currently [julyx10.github.io/lap](https://julyx10.github.io/lap/).
+> `lapphotos.com` is not an official website, has no affiliation with the Lap project, and is neither authorized nor endorsed by the project.
+
 ## Download Lap
 
-Open the [latest release page](https://github.com/pedoc/lap/releases/latest), then download the file that matches your system:
+Open the [latest release page](https://github.com/pedoc/lap/releases/latest), then download the file that matches your system. Please download directly from GitHub Releases whenever possible, rather than from third-party websites.
 
 | Platform | Package | Note |
 | :-- | :-- | :-- |

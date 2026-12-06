@@ -5,7 +5,7 @@ import ts from 'typescript';
 
 const source = fs.readFileSync(new URL('../src/components/Thumbnail.vue', import.meta.url), 'utf8');
 const body = ts.transpile(source.slice(source.indexOf('let animatedImagePreviewRequest ='),
-  source.indexOf('function handleDoubleClick(')), { target: ts.ScriptTarget.ES2022 });
+  source.indexOf('// --- Hover info tooltip')), { target: ts.ScriptTarget.ES2022 });
 function fixture() {
   let timer;
   const checks = [];

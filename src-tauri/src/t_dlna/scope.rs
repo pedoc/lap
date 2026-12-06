@@ -406,6 +406,7 @@ pub(super) mod tests {
             UPDATE afiles SET folder_id=2 WHERE id=11;
             UPDATE afiles SET folder_id=3 WHERE id=12;
             UPDATE albums SET excluded_folders='[\"skip\"]' WHERE id=1;
+            CREATE TABLE IF NOT EXISTS atags(id INTEGER PRIMARY KEY,name TEXT NOT NULL,parent_id INTEGER);
             PRAGMA user_version=23;",
         )
         .unwrap();
@@ -419,7 +420,7 @@ pub(super) mod tests {
         assert_eq!(
             conn.query_row("PRAGMA user_version", [], |row| row.get::<_, i64>(0))
                 .unwrap(),
-            24
+            29
         );
         assert_eq!(
             conn.query_row(

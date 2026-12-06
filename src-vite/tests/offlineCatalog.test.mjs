@@ -71,21 +71,68 @@ test('cast actions launch directly from single and selection menus and reject a 
   libConfig._libraryId = library;
 });
 
-test('single-file menu retains catalog organization and blocks original-file operations while offline', () => {
+test('single-file collection removal follows the active scope and works offline', () => {
+  const file = ref({ id: 42, file_type: 1, album_accessible: false, file_path: '/offline.jpg' });
+  const inCollection = ref(false);
+  const called = [];
+  const menu = useFileMenuItems(file, locale, true, key => key, name => called.push(name), { inCollection });
+  assert.equal(action(menu.value, 'remove-from-collection').hidden, true);
+  inCollection.value = true;
+  const item = action(menu.value, 'remove-from-collection');
+  assert.equal(item.hidden, false);
+  assert.equal(item.disabled, false);
+  item.action();
+  assert.deepEqual(called, ['remove-from-collection']);
+  const viewerMenu = useFileMenuItems(file, locale, true, key => key, () => {});
+  assert.equal(action(viewerMenu.value, 'remove-from-collection').hidden, true);
+});
+
+test('single and selection menus omit duplicate organization controls and keep collection removal above trash', () => {
+  for (const selectMode of [false, true]) {
+    const menu = useFileMenuItems(ref({ id: 42, file_type: 1 }), locale, true, key => key, () => {}, {
+      selectMode: ref(selectMode), selectionCount: ref(2), selectionMediaKind: ref('image'),
+      inCollection: ref(true), selectionInCollection: ref(true),
+    }).value;
+    for (const name of ['favorite', 'favorite-all', 'unfavorite-all', 'rating-5', 'culling-pick', 'tag', 'add-to-collection']) {
+      assert.equal(action(menu, name), undefined, name);
+    }
+    const trashIndex = menu.findIndex(item => item.action?.actionName === 'trash');
+    assert.equal(menu[trashIndex - 1].action.actionName, selectMode ? 'remove-selected-from-collection' : 'remove-from-collection');
+    assert.ok(menu.every((item, index) => item.label !== '-' || menu[index + 1]?.label !== '-'));
+  }
+});
+
+test('folder exploration follows similar and person search and works without the original', () => {
+  const file = ref({ id: 42, album_id: 1, album_accessible: false, file_type: 1, file_path: '/photos/image.jpg' });
+  const called = [];
+  const menu = useFileMenuItems(file, locale, true, key => key, name => called.push(name));
+  const actions = menu.value.map(item => item.action?.actionName);
+  const similar = actions.indexOf('search-similar');
+  const person = actions.indexOf('find-person');
+  const folder = actions.indexOf('explore-same-folder');
+  assert.ok(similar >= 0 && similar < person && person < folder,
+    `Expected similar < person < folder, got ${actions.slice(similar, folder + 1)}`);
+  const item = action(menu.value, 'explore-same-folder');
+  assert.equal(item.disabled, false);
+  item.action();
+  assert.deepEqual(called, ['explore-same-folder']);
+});
+
+test('single-file menu retains preview and catalog actions and blocks original-file operations while offline', () => {
   const file = ref({ id: 42, album_id: 1, album_accessible: false, file_type: 1, has_embedding: true, file_path: '/photos/offline.jpg' });
   setAlbumAccessibility(1, false);
   const called = [];
   const menu = useFileMenuItems(file, locale, true, key => key, name => called.push(name));
-  for (const name of ['edit', 'print', 'rename', 'copy', 'move-within-library', 'move-to-folder', 'copy-to-folder', 'trash', 'reveal', 'refresh-file-info', 'set-desktop-wallpaper', 'open-external-app:editor', 'cast-media']) {
+  for (const name of ['edit', 'print', 'rename', 'copy', 'move-within-library', 'move-to-folder', 'copy-to-folder', 'trash', 'reveal', 'refresh-file-info', 'set-desktop-wallpaper', 'open-external-app:editor']) {
     assert.equal(action(menu.value, name).disabled, true, name);
     action(menu.value, name).action();
   }
   assert.deepEqual(called, []);
-  for (const name of ['favorite', 'rating-5', 'tag', 'comment', 'add-to-collection', 'rotate', 'open', 'set-album-cover']) {
+  for (const name of ['open', 'set-album-cover']) {
     assert.equal(action(menu.value, name).disabled, false, name);
     action(menu.value, name).action();
   }
-  assert.ok(called.includes('tag'));
+  assert.ok(called.includes('set-album-cover'));
 
   setAlbumAccessibility(1, true);
   assert.equal(action(menu.value, 'copy').disabled, false);
@@ -288,18 +335,15 @@ test('RAW grouping reconciles catalog pairs before refreshing the current view',
 });
 
 test('complete RAW pairs use the file clipboard format without a single-image preview', () => {
-  const config = { settings: { groupRawJpegPairs: true } };
-  const resolve = new Function('config', 'getClipboardItemPaths',
-    extractFunction(contentSource, 'const getClipboardFilePaths =', 'async function clickCopyFilePaths')
-    + '; return getClipboardFilePaths;'
-  )(config, getClipboardItemPaths);
+  const resolve = new Function('getClipboardItemPaths',
+    moduleBody('../src/common/fileActions.ts') + '; return getClipboardFilePaths;'
+  )(getClipboardItemPaths);
   const pair = { file_path: '/photos/a.nef', media_subtype: 'raw_jpeg_pair', live_photo_video_path: '/photos/a.jpg' };
-  assert.deepEqual(resolve([pair]), { paths: ['/photos/a.nef', '/photos/a.jpg'], filesOnly: true });
-  assert.deepEqual(resolve([pair], 1), { paths: [], filesOnly: false });
-  config.settings.groupRawJpegPairs = false;
-  assert.deepEqual(resolve([pair]), { paths: ['/photos/a.nef'], filesOnly: false });
+  assert.deepEqual(resolve([pair], true), { paths: ['/photos/a.nef', '/photos/a.jpg'], filesOnly: true });
+  assert.deepEqual(resolve([pair], true, 1), { paths: [], filesOnly: false });
+  assert.deepEqual(resolve([pair], false), { paths: ['/photos/a.nef'], filesOnly: false });
   const live = { file_path: '/photos/live.heic', media_subtype: 'live_photo', live_photo_video_path: '/photos/live.mov' };
-  assert.deepEqual(resolve([live]), { paths: ['/photos/live.heic', '/photos/live.mov'], filesOnly: true });
+  assert.deepEqual(resolve([live], true), { paths: ['/photos/live.heic', '/photos/live.mov'], filesOnly: true });
 });
 
 test('clipboard selection checks and hydrates only the items it can copy', async () => {
@@ -357,13 +401,17 @@ test('image viewer copy action follows RAW grouping for the active file', async 
   const viewer = fs.readFileSync(new URL('../src/views/ImageViewer.vue', import.meta.url), 'utf8');
   const calls = [];
   const file = { file_path: '/photos/active.nef', live_photo_video_path: '/photos/active.jpg', media_subtype: 'raw_jpeg_pair' };
+  const config = { settings: { groupRawJpegPairs: false } };
   const deps = {
     getActiveFilePane: () => 'right',
     getFileInfoByPane: pane => { assert.equal(pane, 'right'); return file; },
-    isOriginalStorageUnavailable: () => false, getClipboardItemPaths,
-    config: { settings: { groupRawJpegPairs: false } },
-    checkFileAccessibility: async path => { calls.push(['check', path]); return true; },
-    copyImages: async paths => { calls.push(['copy', paths]); return paths.length; },
+    computed, useFileMenuItems: () => ({ value: [] }),
+    contextMenuFile: { value: null }, localeMsg: { value: {} }, isMac: false,
+    config,
+    copyFilesToClipboard: async (files, options) => {
+      calls.push(['copy', files.map(item => item.file_path), options.groupRawJpegPairs]);
+      return { copiedCount: files.length, offline: false };
+    },
     toast: { success: () => {}, warning: () => {}, error: () => {} },
     t: key => key,
     // Fork media-usage and title trackers run after the copied handler.
@@ -377,7 +425,10 @@ test('image viewer copy action follows RAW grouping for the active file', async 
     + '; return handleItemAction;'
   )(...Object.values(deps));
   await handle({ action: 'copy' });
-  assert.deepEqual(calls, [['check', '/photos/active.nef'], ['copy', ['/photos/active.nef']]]);
+  assert.deepEqual(calls, [['copy', ['/photos/active.nef'], false]]);
+  config.settings.groupRawJpegPairs = true;
+  await handle({ action: 'copy' });
+  assert.deepEqual(calls[1], ['copy', ['/photos/active.nef'], true]);
 });
 
 test('clipboard paste distinguishes an unavailable destination from an empty clipboard', async () => {

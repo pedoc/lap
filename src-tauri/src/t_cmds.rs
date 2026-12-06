@@ -341,10 +341,7 @@ fn ensure_db_storage_change_allowed(
         return Err("Database storage migration is already in progress.".to_string());
     }
 
-    let is_library_indexing = t_config::get_current_library_state()
-        .map(|state| state.index.status == 1)
-        .unwrap_or(false);
-    if is_library_indexing {
+    if t_utils::has_active_album_scans() {
         return Err(
             "Cannot change database storage while library indexing is running.".to_string(),
         );
@@ -646,6 +643,13 @@ pub async fn switch_library(app_handle: tauri::AppHandle, id: String) -> Result<
     Ok(())
 }
 
+#[tauri::command]
+pub async fn get_thumbnail_cache_size() -> Result<u64, String> {
+    tauri::async_runtime::spawn_blocking(t_config::get_thumbnail_cache_size)
+        .await
+        .map_err(|error| format!("Failed to join thumbnail cache size task: {error}"))?
+}
+
 async fn refresh_library_runtime(app_handle: tauri::AppHandle) -> Result<(), String> {
     t_utils::restore_album_scopes(&app_handle)?;
     tauri::async_runtime::spawn_blocking(|| -> Result<(), String> {
@@ -905,20 +909,23 @@ pub async fn cancel_indexing(state:State<'_,IndexCancellation>,album_id:i64,libr
         if let Some(flag)=state.0.lock().map_err(|e|e.to_string())?.get_mut(&album_id){*flag=true;}
         Ok(crate::t_scan::active_session(album_id).map(|session|{session.pause_requested();session.snapshot().id}))
     })?;
+    match std::fs::remove_file(t_utils::index_marker_path(&library, album_id)?) {
+        Ok(()) => {}
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+        Err(error) => return Err(error.to_string()),
+    }
     t_utils::wait_for_album_scan_end(album_id).await?;
     with_current_library(&library,||Ok(crate::t_scan::history_on(&*t_sqlite::open_conn()?,&library,album_id,None)?.into_iter().find(|r|Some(&r.id)==run_id.as_ref())))
 }
 
 #[tauri::command]
-pub fn get_index_recovery_info(library_id:Option<String>) -> Result<Option<crate::t_utils::IndexRecoveryInfo>,String> {
-    let library=library_id.unwrap_or(t_config::current_library_id()?);
-    with_current_library(&library,||Ok(crate::t_utils::read_index_trace()))
-}
-
-#[tauri::command]
-pub fn clear_index_recovery_info(library_id:Option<String>) -> Result<(), String> {
-    let library=library_id.unwrap_or(t_config::current_library_id()?);
-    with_current_library(&library,||{t_utils::clear_index_trace();Ok(())})
+pub fn get_index_recovery_info(album_id: i64, library_id: Option<String>) -> Result<Option<String>, String> {
+    let library = library_id.unwrap_or(t_config::current_library_id()?);
+    match std::fs::read_to_string(t_utils::index_marker_path(&library, album_id)?) {
+        Ok(path) => Ok(Some(path)),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(None),
+        Err(error) => Err(error.to_string()),
+    }
 }
 
 // folder
@@ -995,12 +1002,16 @@ pub fn select_folder(
 
 /// fetch folder and build a FileNode
 #[tauri::command]
-pub fn fetch_folder(
-    path: &str,
+pub async fn fetch_folder(
+    path: String,
     is_recursive: bool,
     sort: i64,
 ) -> Result<t_utils::FileNode, String> {
-    t_utils::FileNode::build_nodes(path, is_recursive, sort)
+    tauri::async_runtime::spawn_blocking(move || {
+        t_utils::FileNode::build_nodes(&path, is_recursive, sort)
+    })
+    .await
+    .map_err(|e| format!("Failed to fetch folder: {}", e))?
 }
 
 /// count all files in a folder (include all sub-folders)
@@ -1634,13 +1645,124 @@ pub fn open_files_with_app(file_paths: Vec<String>, app_path: &str) -> Result<()
 
     #[cfg(not(target_os = "macos"))]
     {
-        Command::new(app_path)
-            .args(&file_paths)
-            .spawn()
-            .map_err(|e| e.to_string())?;
+        let mut command = Command::new(app_path);
+        command.args(&file_paths);
+
+        // An AppImage exports its own library paths. Passing those to a system
+        // application makes the dynamic loader mix Lap's bundled libraries
+        // with the system's, which can fail before the external app starts.
+        #[cfg(target_os = "linux")]
+        sanitize_linux_external_app_env(&mut command);
+
+        command.spawn().map_err(|e| e.to_string())?;
     }
 
     Ok(())
+}
+
+#[cfg(target_os = "linux")]
+fn sanitize_linux_external_app_env(command: &mut Command) {
+    let app_dir = std::env::var_os("APPDIR").map(PathBuf::from);
+
+    for key in ["APPIMAGE", "APPDIR", "ARGV0", "OWD"] {
+        command.env_remove(key);
+    }
+
+    for key in ["LD_LIBRARY_PATH", "LD_PRELOAD", "GIO_EXTRA_MODULES"] {
+        let Some(value) = std::env::var_os(key) else { continue };
+        let filtered = filter_external_app_paths(&value, app_dir.as_deref(), key == "LD_PRELOAD", key == "LD_LIBRARY_PATH");
+
+        if let Some(filtered) = filtered {
+            command.env(key, filtered);
+        } else {
+            command.env_remove(key);
+        }
+    }
+}
+
+// Work on Unix bytes so valid non-UTF-8 paths survive unchanged. LD_PRELOAD
+// accepts spaces as separators. preserve_empty selects LD_LIBRARY_PATH
+// semantics, including current-directory entries.
+#[cfg(any(target_os = "linux", all(test, unix)))]
+fn filter_external_app_paths(
+    value: &std::ffi::OsStr,
+    app_dir: Option<&Path>,
+    preload: bool,
+    preserve_empty: bool,
+) -> Option<std::ffi::OsString> {
+    use std::os::unix::ffi::{OsStrExt, OsStringExt};
+    let mut filtered = Vec::new();
+    let mut retained = false;
+    for entry in value.as_bytes().split(|byte| *byte == b':' || (preload && *byte == b' ')) {
+        if entry.is_empty() && !preserve_empty {
+            continue;
+        }
+        let path = Path::new(std::ffi::OsStr::from_bytes(entry));
+        if app_dir.is_some_and(|dir| path == dir || path.starts_with(dir))
+            || entry.windows(b"/.mount_".len()).any(|part| part == b"/.mount_")
+        {
+            continue;
+        }
+        if retained {
+            filtered.push(b':');
+        }
+        retained = true;
+        filtered.extend_from_slice(entry);
+    }
+    retained.then(|| std::ffi::OsString::from_vec(filtered))
+}
+
+#[cfg(all(test, unix))]
+mod external_app_env_tests {
+    use super::filter_external_app_paths;
+    use std::ffi::OsStr;
+    use std::os::unix::ffi::OsStrExt;
+    use std::path::Path;
+
+    #[test]
+    fn preserves_spaces_and_non_utf8_search_paths() {
+        let value = OsStr::from_bytes(b"/tmp/.mount_Lap_123/usr/lib:/opt/Photo Tools/lib:/opt/\xff/lib");
+        let filtered = filter_external_app_paths(value, None, false, false).unwrap();
+        assert_eq!(filtered.as_bytes(), b"/opt/Photo Tools/lib:/opt/\xff/lib");
+    }
+
+    #[test]
+    fn removes_only_bundle_paths_and_respects_path_boundaries() {
+        let value = OsStr::new("/opt/Lap/usr/lib:/opt/Lap-tools/lib:/usr/lib");
+        assert_eq!(filter_external_app_paths(value, Some(Path::new("/opt/Lap")), false, false).unwrap(),
+            OsStr::new("/opt/Lap-tools/lib:/usr/lib"));
+        assert!(filter_external_app_paths(OsStr::new("/opt/Lap/lib"), Some(Path::new("/opt/Lap")), false, false).is_none());
+    }
+
+    #[test]
+    fn library_search_preserves_empty_entries_and_order() {
+        for (input, expected) in [
+            (":/opt/custom/lib", ":/opt/custom/lib"),
+            ("/opt/Lap/lib:/usr/local/lib", "/usr/local/lib"),
+            (":/opt/Lap/lib::/usr/lib:", "::/usr/lib:"),
+            ("/usr/lib::/opt/custom/lib:", "/usr/lib::/opt/custom/lib:"),
+            ("/opt/Lap/lib:", ""),
+            ("", ""),
+        ] {
+            assert_eq!(filter_external_app_paths(OsStr::new(input), Some(Path::new("/opt/Lap")), false, true),
+                Some(OsStr::new(expected).to_os_string()));
+        }
+        assert_eq!(filter_external_app_paths(OsStr::new("/opt/Lap/lib"), Some(Path::new("/opt/Lap")), false, true), None);
+    }
+
+    #[test]
+    fn semicolons_are_literal_in_external_app_paths() {
+        let value = OsStr::new("/opt/custom;name/lib");
+        assert_eq!(filter_external_app_paths(value, None, false, false), Some(value.to_os_string()));
+        assert_eq!(filter_external_app_paths(value, None, true, false), Some(value.to_os_string()));
+        assert_eq!(filter_external_app_paths(value, None, false, true), Some(value.to_os_string()));
+    }
+
+    #[test]
+    fn preload_accepts_both_space_and_colon_separators() {
+        let value = OsStr::new("/tmp/.mount_Lap_123/lib/hook.so /usr/lib/a.so:/usr/lib/b.so");
+        assert_eq!(filter_external_app_paths(value, None, true, false).unwrap(), OsStr::new("/usr/lib/a.so:/usr/lib/b.so"));
+    }
 }
 
 // file
@@ -3933,6 +4055,82 @@ fn delete_selected_file_targets(
 mod raw_pair_delete_tests {
     use super::*;
 
+    // The delete preflight loads catalog rows through the shared base query, so the
+    // fixture needs the columns that query reads (including the location subquery).
+    const FIXTURE_SCHEMA: &str = "
+        CREATE TABLE albums(id INTEGER PRIMARY KEY, name TEXT, path TEXT, file_types INTEGER, small_image_filter INTEGER, excluded_folders TEXT);
+        INSERT INTO albums VALUES(1,'Fixtures','/fixtures',7,0,'[]');
+        CREATE TABLE afolders(id INTEGER PRIMARY KEY, album_id INTEGER, path TEXT);
+        INSERT INTO afolders VALUES(1,1,'/fixtures');
+        CREATE TABLE afiles(
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            folder_id INTEGER NOT NULL,
+            name TEXT NOT NULL,
+            title TEXT,
+            title_sort_key TEXT,
+            view_count INTEGER NOT NULL DEFAULT 0,
+            last_viewed_at INTEGER,
+            name_pinyin TEXT,
+            size INTEGER NOT NULL,
+            file_type INTEGER,
+            format_label TEXT,
+            created_at INTEGER,
+            modified_at INTEGER,
+            inode INTEGER,
+            taken_date INTEGER,
+            width INTEGER,
+            height INTEGER,
+            duration INTEGER,
+            icc_profile TEXT,
+            color_space TEXT,
+            bit_depth INTEGER,
+            is_favorite INTEGER,
+            rating INTEGER NOT NULL DEFAULT 0,
+            culling_flag INTEGER NOT NULL DEFAULT 0,
+            rotate INTEGER,
+            comments TEXT,
+            has_tags INTEGER,
+            has_faces INTEGER DEFAULT 0,
+            e_make TEXT,
+            e_model TEXT,
+            e_lens_make TEXT,
+            e_lens_model TEXT,
+            e_date_time TEXT,
+            e_exposure_bias TEXT,
+            e_exposure_time TEXT,
+            e_f_number TEXT,
+            e_focal_length TEXT,
+            e_iso_speed TEXT,
+            e_flash TEXT,
+            e_orientation INTEGER,
+            e_title TEXT,
+            e_headline TEXT,
+            e_description TEXT,
+            e_artist TEXT,
+            e_copyright TEXT,
+            e_software TEXT,
+            gps_latitude REAL,
+            gps_longitude REAL,
+            gps_altitude REAL,
+            geo_name TEXT,
+            geo_admin1 TEXT,
+            geo_admin2 TEXT,
+            geo_cc TEXT,
+            embeds BLOB,
+            last_scan_time INTEGER DEFAULT 0,
+            content_identifier TEXT,
+            media_subtype TEXT,
+            live_photo_video_id INTEGER,
+            motion_photo_offset INTEGER,
+            cloud_only INTEGER NOT NULL DEFAULT 0,
+            metadata_pending INTEGER NOT NULL DEFAULT 0
+        );
+        CREATE TABLE athumbs(file_id INTEGER PRIMARY KEY);
+        CREATE TABLE media_states(file_id INTEGER PRIMARY KEY, hidden INTEGER NOT NULL DEFAULT 0, deleted_at INTEGER, trash_group TEXT, original_name TEXT, visibility_group TEXT);
+        CREATE TABLE acollections_files(collection_id INTEGER, file_id INTEGER);
+        CREATE TABLE file_locations(file_id INTEGER PRIMARY KEY, latitude REAL, longitude REAL, address_json TEXT);
+    ";
+
     #[test]
     fn raw_pair_scope_only_removes_selected_files_and_orphaned_sidecars() {
         for (scope, expected) in [
@@ -3963,12 +4161,11 @@ mod raw_pair_delete_tests {
         };
         crate::t_sqlite::TEST_DB_PATH.with(|path| path.replace(Some(library.0.join("catalog.db").to_str().unwrap().into())));
         let conn = crate::t_sqlite::open_conn().unwrap();
-        conn.execute_batch(
-            "CREATE TABLE afolders(id INTEGER PRIMARY KEY, path TEXT);
-             INSERT INTO afolders VALUES(1,'/fixtures');
-             CREATE TABLE afiles(id INTEGER PRIMARY KEY, name TEXT, folder_id INTEGER, media_subtype TEXT, live_photo_video_id INTEGER);
-             CREATE TABLE athumbs(file_id INTEGER PRIMARY KEY);
-             INSERT INTO afiles VALUES(1,'image.nef',1,'raw_jpeg_pair',2),(2,'image.jpg',1,NULL,NULL),(3,'single.jpg',1,NULL,NULL);",
+        conn.execute_batch(FIXTURE_SCHEMA).unwrap();
+        conn.execute(
+            "INSERT INTO afiles(id,name,folder_id,size,media_subtype,live_photo_video_id)
+             VALUES(1,'image.nef',1,5,'raw_jpeg_pair',2),(2,'image.jpg',1,5,NULL,NULL),(3,'single.jpg',1,5,NULL,NULL)",
+            [],
         ).unwrap();
         let raw = write("image.nef");
         let companion = write("image.jpg");
@@ -3977,6 +4174,9 @@ mod raw_pair_delete_tests {
         let single_aae = write("single.aae");
         let xmp = write("image.xmp");
         let aae = write("image.aae");
+        let library_path = library.0.to_str().unwrap();
+        conn.execute("UPDATE afolders SET path=?1", [library_path]).unwrap();
+        conn.execute("UPDATE albums SET path=?1", [library_path]).unwrap();
         let catalog = HashMap::from([
             (1, AFile {
                 media_subtype: Some("raw_jpeg_pair".into()),
@@ -4040,14 +4240,14 @@ mod raw_pair_delete_tests {
         };
         crate::t_sqlite::TEST_DB_PATH.with(|path| path.replace(Some(library.0.join("catalog.db").to_str().unwrap().into())));
         let conn = crate::t_sqlite::open_conn().unwrap();
-        conn.execute_batch(
-            "CREATE TABLE afolders(id INTEGER PRIMARY KEY, path TEXT);
-             INSERT INTO afolders VALUES(1,'/fixtures');
-             CREATE TABLE afiles(id INTEGER PRIMARY KEY, name TEXT, folder_id INTEGER, media_subtype TEXT, live_photo_video_id INTEGER);
-             CREATE TABLE athumbs(file_id INTEGER PRIMARY KEY);
-             INSERT INTO afiles VALUES(1,'image.nef',1,'raw_jpeg_pair',2),(2,'image.jpg',1,NULL,NULL),(4,'image.heic',1,NULL,NULL);",
+        conn.execute_batch(FIXTURE_SCHEMA).unwrap();
+        conn.execute(
+            "INSERT INTO afiles(id,name,folder_id,size,media_subtype,live_photo_video_id)
+             VALUES(1,'image.nef',1,5,'raw_jpeg_pair',2),(2,'image.jpg',1,5,NULL,NULL),(4,'image.heic',1,5,NULL,NULL)",
+            [],
         ).unwrap();
         conn.execute("UPDATE afolders SET path=?1", [library.0.to_str().unwrap()]).unwrap();
+        conn.execute("UPDATE albums SET path=?1", [library.0.to_str().unwrap()]).unwrap();
         let raw = write("image.nef");
         let companion = write("image.jpg");
         // The HEIC row is intentionally cloud-only: no file exists on disk.
@@ -4908,10 +5108,22 @@ pub fn set_folder_search_excluded(
         .map_err(|e| format!("Error while setting folder search exclusion: {}", e))
 }
 
+fn update_file_metadata_column(
+    file_id: i64,
+    column: &str,
+    value: &dyn rusqlite::ToSql,
+) -> Result<usize, String> {
+    let updated = AFile::update_column(file_id, column, value)?;
+    if updated == 0 {
+        return Err(format!("No file record found for id {}", file_id));
+    }
+    Ok(updated)
+}
+
 /// set a file's favorite status (true or false)
 #[tauri::command]
 pub fn set_file_favorite(file_id: i64, is_favorite: bool) -> Result<usize, String> {
-    AFile::update_column(file_id, "is_favorite", &is_favorite)
+    update_file_metadata_column(file_id, "is_favorite", &is_favorite)
         .map_err(|e| format!("Error while setting file favorite: {}", e))
 }
 
@@ -4919,7 +5131,7 @@ pub fn set_file_favorite(file_id: i64, is_favorite: bool) -> Result<usize, Strin
 #[tauri::command]
 pub fn set_file_rating(file_id: i64, rating: i32) -> Result<usize, String> {
     let clamped = rating.clamp(0, 5);
-    AFile::update_column(file_id, "rating", &clamped)
+    update_file_metadata_column(file_id, "rating", &clamped)
         .map_err(|e| format!("Error while setting file rating: {}", e))
 }
 
@@ -4927,7 +5139,7 @@ pub fn set_file_rating(file_id: i64, rating: i32) -> Result<usize, String> {
 #[tauri::command]
 pub fn set_file_culling_flag(file_id: i64, culling_flag: i32) -> Result<usize, String> {
     let clamped = culling_flag.clamp(0, 2);
-    AFile::update_column(file_id, "culling_flag", &clamped)
+    update_file_metadata_column(file_id, "culling_flag", &clamped)
         .map_err(|e| format!("Error while setting file culling flag: {}", e))
 }
 
@@ -6151,5 +6363,60 @@ mod raw_display_library_tests {
         drop(writer);
         drop(paused);
         assert!(foreground_task_admission(None).is_ok());
+    }
+}
+
+#[cfg(test)]
+mod culling_persistence_tests {
+    use super::{set_file_culling_flag, set_file_rating, set_file_favorite};
+    use crate::t_sqlite::{TEST_DB_PATH, clear_conn_pool, open_conn};
+
+    struct TestDbDir(std::path::PathBuf);
+    impl Drop for TestDbDir {
+        fn drop(&mut self) {
+            clear_conn_pool();
+            TEST_DB_PATH.with(|path| path.replace(None));
+            let _ = std::fs::remove_dir_all(&self.0);
+        }
+    }
+
+    #[test]
+    fn set_file_culling_flag_rejects_missing_id_and_persists_valid_updates() {
+        let unique = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let dir = TestDbDir(std::env::temp_dir().join(format!("lap-culling-test-{unique}")));
+        std::fs::create_dir(&dir.0).unwrap();
+        let db_path = dir.0.join("catalog.db");
+        TEST_DB_PATH.with(|path| path.replace(Some(db_path.to_str().unwrap().into())));
+
+        {
+            let conn = open_conn().unwrap();
+            conn.execute_batch(
+                "CREATE TABLE afiles(id INTEGER PRIMARY KEY, culling_flag INTEGER NOT NULL DEFAULT 0, rating INTEGER NOT NULL DEFAULT 0, is_favorite INTEGER NOT NULL DEFAULT 0);
+                 INSERT INTO afiles(id, culling_flag) VALUES (42, 0);",
+            )
+            .unwrap();
+        }
+
+        assert!(set_file_culling_flag(999, 2).is_err());
+        assert!(set_file_rating(999, 5).is_err());
+        assert!(set_file_favorite(999, true).is_err());
+        assert_eq!(set_file_rating(42, 99).unwrap(), 1);
+        assert_eq!(set_file_favorite(42, true).unwrap(), 1);
+        assert_eq!(set_file_culling_flag(42, 2).unwrap(), 1);
+        assert_eq!(set_file_culling_flag(42, 99).unwrap(), 1);
+
+        let verify_conn = rusqlite::Connection::open(&db_path).unwrap();
+        let persisted: i32 = verify_conn
+            .query_row("SELECT culling_flag FROM afiles WHERE id = 42", [], |row| row.get(0))
+            .unwrap();
+        assert_eq!(persisted, 2);
+        let (rating, favorite): (i32, bool) = verify_conn
+            .query_row("SELECT rating, is_favorite FROM afiles WHERE id = 42", [], |row| Ok((row.get(0)?, row.get(1)?)))
+            .unwrap();
+        assert_eq!(rating, 5);
+        assert!(favorite);
     }
 }

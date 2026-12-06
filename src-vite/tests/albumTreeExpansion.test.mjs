@@ -57,7 +57,9 @@ function fixture(online = true) {
   const calls = [];
   const config = { settings: { folderSort: 0 } };
   const cached = [root, `${root}/旅行`, `${root}/家庭`, `${root}/旅行/2025`].map((path, index) => ({ ...node(path, index === 0 || index === 1), id: index + 1, album_id: 1 }));
-  const buildFilteredFolderTree = bind(list, 'buildFilteredFolderTree', { config, folderSearchCollator: new Intl.Collator('zh-CN') });
+  const folderSearchCollator = new Intl.Collator('zh-CN');
+  const sortFolderTree = bind(list, 'sortFolderTree', { folderSearchCollator });
+  const buildFilteredFolderTree = bind(list, 'buildFilteredFolderTree', { config, folderSearchCollator, sortFolderTree });
   const loadCachedAlbumTree = bind(list, 'loadCachedAlbumTree', { getAllAlbumFolders: async () => cached, getFolderName: path => path.split('/').at(-1), buildFilteredFolderTree });
   const context = {
     config, loadCachedAlbumTree,

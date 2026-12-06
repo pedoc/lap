@@ -1,5 +1,5 @@
 <template>
-  <ModalDialog :title="isFilterMode ? $t('structured_search.title') : isThemeMode ? $t(isNew ? 'themes.add' : 'themes.edit') : isNew ? $t('album.smart_edit.title_add') : $t('album.smart_edit.title_edit')" :width="620" :position-key="isFilterMode ? 'structured-search' : 'smart-album-edit'" @cancel="clickCancel">
+  <ModalDialog class="w-160" :title="isFilterMode ? $t('structured_search.title') : isThemeMode ? $t(isNew ? 'themes.add' : 'themes.edit') : isNew ? $t('album.smart_edit.title_add') : $t('album.smart_edit.title_edit')" :position-key="isFilterMode ? 'structured-search' : 'smart-album-edit'" @cancel="clickCancel">
     <SmartAlbumPhotoPicker v-if="referenceRule" @select="(id:number)=>{referenceRule.value.fileId=id;referenceRule=null;}" @cancel="referenceRule=null" />
     <section
       class="min-h-0 max-h-[50vh] overflow-y-auto pr-1"
@@ -106,7 +106,7 @@
     <p v-if="hasSemanticRules(rules) && (!preview || previewStale)" class="text-xs mt-2 text-warning">{{ $t('smart_albums.preview_required') }}</p>
     <div v-if="validationMessage" class="mt-3 text-xs text-warning">{{ validationMessage }}</div>
 
-    <div class="mt-4 flex justify-end space-x-4">
+    <div class="mt-2 p-2 flex justify-end space-x-4">
       <button class="t-button-default" @click="clickCancel">{{ $t('msgbox.cancel') }}</button>
       <button class="t-button-primary" :disabled="!canSave || (isFilterMode && optionsBusy)" @click="clickOk"><span v-if="isFilterMode && optionsBusy" class="loading loading-spinner loading-xs"></span>{{ $t(isFilterMode ? 'structured_search.apply' : 'msgbox.ok') }}</button>
     </div>
@@ -132,7 +132,7 @@ import { getSmartQueryCountAndSum, getSmartQueryFiles, getSmartAlbumStatus, getF
 import { getThumbnailDataUrl, isWin, getThumbUrl } from '@/common/utils';
 import { locationNodePath } from '@/common/locationNames';
 import { getAllTags, getCameraInfo, getLensInfo, getLocationInfo, getPersons, getSupportedFormatExtensions, listAlbums, listCollections } from '@/common/api';
-import { IconAdd, IconEdit, IconRemove } from '@/common/icons';
+import { IconAdd, IconEdit, IconTrash } from '@/common/icons';
 import { useUIStore } from '@/stores/uiStore';
 import { GROUP } from '@/common/constants';
 import ModalDialog from '@/components/ModalDialog.vue';
@@ -482,13 +482,14 @@ function getOperatorOptions(field: string) {
   if (field === 'object_class') return [op('has'),op('not_has')];
   if (field === 'object_count') return [{value:'eq',label:'='},{value:'gte',label:'≥'},{value:'lte',label:'≤'}];
   if (field === 'ocr_state') return [op('is'), op('is_not')];
-  if (['file_type', 'media_subtype', 'extension', 'camera', 'lens', 'location', 'album', 'collection'].includes(field)) return [op('is'), op('is_not')];
+  if (['file_type', 'media_subtype', 'extension', 'album'].includes(field)) return [op('is'), op('is_not')];
+  if (['collection', 'camera', 'lens', 'location'].includes(field)) return [op('is'), op('is_not'), op('empty'), op('not_empty')];
   if (field === 'favorite' || field === 'has_gps') return [op('is')];
   if (field === 'culling') return [op('is'), op('is_not')];
   if (field === 'orientation') return [op('is')];
   if (['rating', 'view_count'].includes(field)) return [op('is'), op('is_not'), op('gt'), op('gte'), op('lt'), op('lte'), op('between'), op('empty'), op('not_empty')];
-  if (isDateRuleField(field)) return [op('is'), op('before'), op('after'), op('between'), op('in_last'), op('older_than')];
-  if (['size', 'width', 'height', 'duration'].includes(field)) return [op('gt'), op('gte'), op('lt'), op('lte'), op('between'), op('empty'), op('not_empty')];
+  if (isDateRuleField(field)) return [{ value: 'is', label: t('album.smart_edit.operators.in_period') }, op('on'), op('before'), op('after'), op('between'), op('in_last'), op('older_than')];
+  if (['size', 'width', 'height', 'duration'].includes(field)) return [op('is'), op('is_not'), op('gt'), op('gte'), op('lt'), op('lte'), op('between'), op('empty'), op('not_empty')];
   if (field === 'tag' || field === 'person') return [op('has'), op('not_has'), op('empty'), op('not_empty')];
   return [op('is')];
 }
@@ -560,18 +561,24 @@ function isRuleValid(rule: any) {
       : ['is', 'is_not', 'gt', 'gte', 'lt', 'lte'].includes(rule.operator) && valid(rule.value);
   }
   if (['empty', 'not_empty'].includes(rule.operator)) return true;
-  if (rule.operator === 'between') {
-    return Boolean(
-      (rule.value && rule.value.min !== '' && rule.value.max !== '')
-      || (rule.value && rule.value.start && rule.value.end)
-    );
+  if (['rating', 'width', 'height', 'duration', 'size', 'culling'].includes(rule.field)) {
+    const validNumber = (value: any) => typeof value === 'number' && Number.isFinite(value) && value >= 0
+      && (rule.field === 'size' ? Number.isSafeInteger(Math.round(value * 1_000_000)) : Number.isSafeInteger(value))
+      && (rule.field !== 'rating' || value <= 5) && (rule.field !== 'culling' || value <= 2);
+    return rule.operator === 'between'
+      ? validNumber(rule.value?.min) && validNumber(rule.value?.max) && rule.value.min <= rule.value.max
+      : validNumber(rule.value);
+  }
+  if (isDateRuleField(rule.field) && rule.operator === 'between') {
+    return isDateTimestampValid(rule.value?.start) && isDateTimestampValid(rule.value?.end)
+      && rule.value.start < rule.value.end;
   }
   if (isDateRuleField(rule.field) && isRelativeDateOperator(rule.operator)) return isRelativeDateValueValid(rule.value);
   if (isDateRuleField(rule.field) && rule.operator === 'is') return isDatePeriodValueValid(rule.value);
   if (rule.field === 'orientation') return isOrientationValueValid(rule.value);
   if (rule.field === 'file_type') return Boolean(getFileTypeValue(rule.value));
   if (rule.field === 'media_subtype') return mediaSubtypeOptions.value.some(option => option.value === rule.value);
-  if (isDateRuleField(rule.field)) return Boolean(rule.value?.value);
+  if (isDateRuleField(rule.field)) return isDateTimestampValid(rule.value?.value);
   return rule.value !== null && rule.value !== undefined && rule.value !== '';
 }
 
@@ -717,13 +724,19 @@ function isDateRuleField(field: string) {
   return ['date_taken', 'date_created', 'date_modified', 'date_viewed'].includes(field);
 }
 
+function isDateTimestampValid(value: any) {
+  return Number.isSafeInteger(value) && Number.isFinite(new Date(value * 1000).getTime());
+}
+
 function isRelativeDateOperator(operator: string) {
   return ['in_last', 'older_than'].includes(operator);
 }
 
 function isRelativeDateValueValid(value: any) {
   const amount = Number(value?.amount);
-  return Number.isFinite(amount) && amount > 0 && ['day', 'month', 'year'].includes(value?.unit);
+  const daysPerUnit: Record<string, number> = { day: 1, month: 30, year: 365 };
+  return Number.isSafeInteger(amount) && amount > 0
+    && Number.isSafeInteger(amount * daysPerUnit[value?.unit] * 86_400);
 }
 
 function isDatePeriodValueValid(value: any) {
@@ -774,7 +787,7 @@ function addDays(date: Date, days: number) {
 }
 
 function unixToDateInput(value: number) {
-  if (!value) return '';
+  if (!isDateTimestampValid(value)) return '';
   const date = new Date(value * 1000);
   const month = `${date.getMonth() + 1}`.padStart(2, '0');
   const day = `${date.getDate()}`.padStart(2, '0');
@@ -782,7 +795,7 @@ function unixToDateInput(value: number) {
 }
 
 function dateInputToUnix(value: string) {
-  if (!value) return 0;
+  if (!value) return null;
   const [year, month, day] = value.split('-').map(Number);
   return Math.floor(new Date(year, month - 1, day).getTime() / 1000);
 }
@@ -795,13 +808,13 @@ function isValidDateInput(value: string) {
 }
 
 function unixToDateInputInclusiveEnd(value: number) {
-  if (!value) return '';
+  if (!isDateTimestampValid(value)) return '';
   return unixToDateInput(value - 1);
 }
 
 function dateInputToUnixExclusiveEnd(value: string) {
-  if (!value) return 0;
-  return dateInputToUnix(value) + 86400;
+  const timestamp = dateInputToUnix(value);
+  return timestamp === null ? null : dateToUnix(addDays(new Date(timestamp * 1000), 1));
 }
 
 async function loadOptions() {
@@ -928,8 +941,8 @@ const RuleValueControl = defineComponent({
   },
   setup(props: any) {
     const suppressDatePopoverUntil = ref(0);
-    const inputClass = 'input input-sm text-xs w-full';
-    const selectClass = 'select select-sm text-xs w-full';
+    const inputClass = 'input input-sm text-sm w-full';
+    const selectClass = 'select select-sm text-sm w-full';
     const numberInput = (value: any, onInput: any, attrs: Record<string, any> = {}) => h('input', { class: inputClass, type: 'number', value, onInput, ...attrs });
     const inputWithUnit = (inputNode: any, unit: string) => {
       if (!unit) return inputNode;
@@ -937,12 +950,12 @@ const RuleValueControl = defineComponent({
         h('div', { class: 'min-w-0 flex-1' }, [
           inputNode,
         ]),
-        h('span', { class: 'pr-2 text-[10px] uppercase text-base-content/40 shrink-0' }, unit),
+        h('span', { class: 'pr-2 text-xs uppercase text-base-content/40 shrink-0' }, unit),
       ]);
     };
     const unitNumberInput = (value: any, unit: string, onInput: any, attrs: Record<string, any> = {}) => inputWithUnit(
       h('input', {
-        class: 'w-full min-w-0 bg-transparent px-2 text-xs outline-none',
+        class: 'w-full min-w-0 bg-transparent px-2 text-sm outline-none',
         type: 'number',
         value,
         onInput,
@@ -994,7 +1007,7 @@ const RuleValueControl = defineComponent({
       return h('div', { class: 'w-full' }, [
         h('input', {
           type: 'text',
-          class: 'input input-sm w-full text-xs',
+          class: 'input input-sm w-full text-sm',
           value,
           placeholder: 'YYYY-MM-DD',
           style: `anchor-name:${anchorName}`,
@@ -1086,11 +1099,11 @@ const RuleValueControl = defineComponent({
     ]);
     const rangeInput = (unit = '', scale = 1, attrs: Record<string, any> = {}) => h('div', { class: 'grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-1' }, [
       unitNumberInput(scaleValue(props.rule.value?.min, scale), unit, (event: any) => {
-        props.rule.value = { ...(props.rule.value || {}), min: Number(event.target.value) };
+        props.rule.value = { ...(props.rule.value || {}), min: readNumberInput(event) };
       }, attrs),
       h('span', { class: 'text-base-content/40 select-none' }, '-'),
       unitNumberInput(scaleValue(props.rule.value?.max, scale), unit, (event: any) => {
-        props.rule.value = { ...(props.rule.value || {}), max: Number(event.target.value) };
+        props.rule.value = { ...(props.rule.value || {}), max: readNumberInput(event) };
       }, attrs),
     ]);
     const dateControl = () => {
@@ -1103,7 +1116,7 @@ const RuleValueControl = defineComponent({
         }, ['this_week', 'this_month', 'this_year'].map(period => h('option', { value: period }, t(`album.smart_edit.date_periods.${period}`))));
       }
       if (isRelativeDateOperator(props.rule.operator)) {
-        return h('div', { class: 'grid grid-cols-[minmax(0,1fr)_110px] gap-1' }, [
+        return h('div', { class: 'grid grid-cols-[minmax(0,1fr)_6.875rem] gap-1' }, [
           h('input', {
             class: inputClass,
             type: 'number',
@@ -1111,7 +1124,7 @@ const RuleValueControl = defineComponent({
             step: 1,
             value: value.amount ?? 7,
             onInput: (event: any) => {
-              props.rule.value = { amount: Number(event.target.value), unit: value.unit || 'day' };
+              props.rule.value = { amount: readNumberInput(event), unit: value.unit || 'day' };
             },
           }),
           h('select', {
@@ -1148,7 +1161,7 @@ const RuleValueControl = defineComponent({
         ...(props.rule.field==='semantic' ? [h('select',{class:selectClass,value:'',onChange:(e:any)=>{props.rule.value.prompt=e.target.value;}},[h('option',{value:''},t('smart_albums.template')),...SMART_TAG_CATEGORIES.flatMap(category=>category.items.map(item=>h('option',{value:item.prompt},t(`subject.items.${item.id}`))))]),h('input',{class:inputClass,value:props.rule.value.prompt,placeholder:t('smart_albums.prompt'),maxlength:1000,onInput:(e:any)=>{props.rule.value.prompt=e.target.value;}})] : [h('div',{class:'flex gap-1'},[numberInput(props.rule.value.fileId,(e:any)=>{props.rule.value.fileId=Number(e.target.value);},{min:1,step:1,placeholder:t('smart_albums.reference_id')}),h('button',{type:'button',class:'btn btn-sm',onClick:()=>{referenceRule.value=props.rule;}},t('smart_albums.choose_reference'))])]),
         h('label',{class:'flex items-center gap-2 text-xs'},[t('smart_albums.threshold'),numberInput(props.rule.value.threshold,(e:any)=>{props.rule.value.threshold=Number(e.target.value);},{min:0,max:1,step:0.01})]),
       ]);
-      if (['empty', 'not_empty'].includes(props.rule.operator) && !isDateRuleField(props.rule.field)) return h('span', { class: 'text-xs text-base-content/30' }, '-');
+      if (['empty', 'not_empty'].includes(props.rule.operator) && !isDateRuleField(props.rule.field)) return null;
       if (props.rule.field === 'object_state') return selectInput(OBJECT_STATES.filter(s=>s!=='all').map(value=>({value,label:t('objects.state_'+value)})));
       if (['object_class','object_count'].includes(props.rule.field)) {
         const selected=props.rule.field==='object_class'?props.rule.value:props.rule.value?.classKey;
@@ -1165,11 +1178,11 @@ const RuleValueControl = defineComponent({
       if (props.rule.field === 'extension') return extensionInput();
       if (props.rule.field === 'favorite' || props.rule.field === 'has_gps') return boolSelect();
       if (props.rule.field === 'orientation') return orientationSelect();
-      if (props.rule.field === 'view_count') return props.rule.operator === 'between' ? rangeInput('', 1, { min: 0, step: 1 }) : numberInput(props.rule.value, (event: any) => { props.rule.value = Number(event.target.value); }, { min: 0, step: 1 });
-      if (props.rule.field === 'rating') return props.rule.operator === 'between' ? rangeInput('', 1, { min: 0, max: 5, step: 1 }) : numberInput(props.rule.value, (event: any) => { props.rule.value = Number(event.target.value); }, { min: 0, max: 5, step: 1 });
+      if (props.rule.field === 'view_count') return props.rule.operator === 'between' ? rangeInput('', 1, { min: 0, step: 1 }) : numberInput(props.rule.value, (event: any) => { props.rule.value = readNumberInput(event); }, { min: 0, step: 1 });
+      if (props.rule.field === 'rating') return props.rule.operator === 'between' ? rangeInput('', 1, { min: 0, max: 5, step: 1 }) : numberInput(props.rule.value, (event: any) => { props.rule.value = readNumberInput(event); }, { min: 0, max: 5, step: 1 });
       if (isDateRuleField(props.rule.field)) return dateControl();
-      if (props.rule.field === 'size') return props.rule.operator === 'between' ? rangeInput(valueUnit()) : unitNumberInput(props.rule.value, valueUnit(), (event: any) => { props.rule.value = Number(event.target.value); });
-      if (['width', 'height', 'duration'].includes(props.rule.field)) return props.rule.operator === 'between' ? rangeInput(valueUnit()) : unitNumberInput(props.rule.value, valueUnit(), (event: any) => { props.rule.value = Number(event.target.value); });
+      if (props.rule.field === 'size') return props.rule.operator === 'between' ? rangeInput(valueUnit()) : unitNumberInput(props.rule.value, valueUnit(), (event: any) => { props.rule.value = readNumberInput(event); });
+      if (['width', 'height', 'duration'].includes(props.rule.field)) return props.rule.operator === 'between' ? rangeInput(valueUnit()) : unitNumberInput(props.rule.value, valueUnit(), (event: any) => { props.rule.value = readNumberInput(event); });
       if (props.rule.field === 'tag') return searchableInput(props.tagOptions);
       if (props.rule.field === 'person') return searchableInput(props.personOptions);
       if (props.rule.field === 'album') return searchableInput(props.albumOptions);
@@ -1181,6 +1194,11 @@ const RuleValueControl = defineComponent({
     };
   },
 });
+
+function readNumberInput(event: Event) {
+  const input = event.target as HTMLInputElement;
+  return input.value === '' ? '' : input.valueAsNumber;
+}
 
 function scaleValue(value: any, scale: number) {
   return typeof value === 'number' && scale !== 1 ? value / scale : value;

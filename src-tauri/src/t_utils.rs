@@ -369,6 +369,8 @@ pub struct FileNode {
     is_dir: bool, // is directory
     is_expanded: bool,
     has_subfolders: bool,
+    is_favorite: bool,
+    is_excluded_from_search: bool,
     children: Option<Vec<Self>>,
 }
 
@@ -390,6 +392,8 @@ impl FileNode {
             is_dir,
             is_expanded,
             has_subfolders: false,
+            is_favorite: false,
+            is_excluded_from_search: false,
             children: None,
         }
     }
@@ -431,7 +435,38 @@ impl FileNode {
             .as_ref()
             .is_some_and(|children| !children.is_empty());
 
+        let mut paths = vec![root_node.path.clone()];
+        if let Some(children) = &root_node.children {
+            Self::collect_paths(children, &mut paths);
+        }
+        let flags = AFolder::get_flags_many(&paths).unwrap_or_else(|error| {
+            eprintln!("Failed to read folder flags: {}", error);
+            HashMap::new()
+        });
+        root_node.apply_flags(&flags);
+
         Ok(root_node)
+    }
+
+    fn collect_paths(nodes: &[Self], paths: &mut Vec<String>) {
+        for node in nodes {
+            paths.push(node.path.clone());
+            if let Some(children) = &node.children {
+                Self::collect_paths(children, paths);
+            }
+        }
+    }
+
+    fn apply_flags(&mut self, flags: &HashMap<String, (bool, bool)>) {
+        if let Some((favorite, excluded)) = flags.get(&self.path) {
+            self.is_favorite = *favorite;
+            self.is_excluded_from_search = *excluded;
+        }
+        if let Some(children) = self.children.as_mut() {
+            for child in children {
+                child.apply_flags(flags);
+            }
+        }
     }
 
     /// Recurse sub-folders
@@ -2428,6 +2463,10 @@ pub(crate) struct AlbumScanGuard {
     cancellation: Arc<Mutex<HashMap<i64,bool>>>,
 }
 
+pub(crate) fn has_active_album_scans() -> bool {
+    !ACTIVE_ALBUM_SCANS.lock().unwrap().is_empty()
+}
+
 impl AlbumScanGuard {
     pub(crate) fn acquire(album_id: i64, cancellation: Arc<Mutex<HashMap<i64,bool>>>) -> Result<Self, String> {
         let sync_lock = album_sync_lock(album_id);
@@ -4088,56 +4127,48 @@ pub fn clear_album_accessibility() {
     INACCESSIBLE_ALBUM_IDS.lock().unwrap().clear();
 }
 
-#[derive(serde::Serialize, serde::Deserialize, Clone, Default)]
-pub struct IndexRecoveryInfo {
-    pub album_id: i64,
-    pub file_name: String,
-    pub file_path: String,
-    pub time: String,
-}
-
-fn get_index_trace_path() -> Result<PathBuf, String> {
+pub(crate) fn index_marker_path(library_id: &str, album_id: i64) -> Result<PathBuf, String> {
     let app_dir = crate::t_config::get_app_data_dir()?;
-    fs::create_dir_all(&app_dir).map_err(|e| {
-        format!(
-            "Failed to create AppData directory for index recovery: {}",
-            e
-        )
-    })?;
-
-    // Make trace library-specific so switching libraries doesn't overwrite it
-    let config = crate::t_config::load_app_config().map_err(|e| e.to_string())?;
-    let prefix = if config.current_library_id.is_empty() {
-        "default".to_string()
-    } else {
-        config.current_library_id
-    };
-
-    Ok(app_dir.join(format!("index-recovery-{}.json", prefix)))
+    Ok(app_dir.join(format!("index-recovery-v2-{library_id}-{album_id}")))
 }
 
-fn write_index_trace(album_id: i64, file_path: &str) {
-    let payload = IndexRecoveryInfo {
-        album_id,
-        file_name: get_file_name(file_path),
-        file_path: file_path.to_string(),
-        time: Local::now().format("%Y-%m-%d %H:%M:%S%.3f").to_string(),
-    };
-    if let (Ok(path), Ok(content)) = (get_index_trace_path(), serde_json::to_string(&payload)) {
-        let _ = fs::write(path, content);
+struct IndexMarker(PathBuf);
+
+static ACTIVE_INDEX_MARKERS: Lazy<Mutex<Option<HashSet<PathBuf>>>> =
+    Lazy::new(|| Mutex::new(Some(HashSet::new())));
+
+impl IndexMarker {
+    fn start(path: PathBuf) -> std::io::Result<Option<Self>> {
+        let mut active = ACTIVE_INDEX_MARKERS.lock().unwrap();
+        let Some(paths) = active.as_mut() else { return Ok(None) };
+        fs::write(&path, [])?;
+        paths.insert(path.clone());
+        Ok(Some(Self(path)))
+    }
+
+    fn record_file(&self, path: &str) {
+        // Opening without create prevents recreating a marker removed by cancel or quit.
+        if let Ok(mut file) = fs::OpenOptions::new().write(true).truncate(true).open(&self.0) {
+            let _ = std::io::Write::write_all(&mut file, path.as_bytes());
+        }
     }
 }
 
-pub fn read_index_trace() -> Option<IndexRecoveryInfo> {
-    let path = get_index_trace_path().ok()?;
-    fs::read_to_string(path)
-        .ok()
-        .and_then(|content| serde_json::from_str::<IndexRecoveryInfo>(&content).ok())
+impl Drop for IndexMarker {
+    fn drop(&mut self) {
+        let mut active = ACTIVE_INDEX_MARKERS.lock().unwrap();
+        let _ = fs::remove_file(&self.0);
+        if let Some(paths) = active.as_mut() {
+            paths.remove(&self.0);
+        }
+    }
 }
 
-pub fn clear_index_trace() {
-    if let Ok(path) = get_index_trace_path() {
-        let _ = fs::remove_file(path);
+pub(crate) fn clear_active_index_markers_on_exit() {
+    if let Some(paths) = ACTIVE_INDEX_MARKERS.lock().unwrap().take() {
+        for path in paths {
+            let _ = fs::remove_file(path);
+        }
     }
 }
 
@@ -4663,6 +4694,18 @@ pub async fn index_album_worker(
     let album = crate::t_cmds::with_current_library(&scan_library_id, || {
         Album::get_album_by_id(album_id)
     })?;
+    let index_marker = {
+        let flags = cancellation_token.lock().unwrap();
+        if flags.get(&album_id) == Some(&true) {
+            None
+        } else {
+            let path = index_marker_path(&scan_library_id, album_id)?;
+            IndexMarker::start(path).unwrap_or_else(|error| {
+                eprintln!("Failed to record active album scan: {error}");
+                None
+            })
+        }
+    };
     let scan_start = std::time::Instant::now();
     // Generate a unique scan time for this session (current timestamp)
     let current_scan_time = Utc::now().timestamp_millis();
@@ -4692,9 +4735,6 @@ pub async fn index_album_worker(
         scan_total_size,
     )));
     with_progress_tracker(&tracker, |tracker| tracker.emit_now());
-
-    // update progress to db
-    let _ = Album::update_progress(album_id, 0, total_files);
 
     // 4. Traverse and index
     let mut is_cancelled = false;
@@ -4775,9 +4815,6 @@ pub async fn index_album_worker(
                 if !album.allows_file_type(ftype) || skip_excluded_image(&album, &path_str, ftype)?.is_some() { continue; }
                 mark_existing_scan_file(album_id,&path_str,current_scan_time)?;
 
-                // Persist current file pointer for post-crash diagnosis.
-                write_index_trace(album_id, &path_str);
-
                 if skip_file_path.as_deref() == Some(path_str.as_str()) {
                     eprintln!(
                         "Skipping suspected problematic file during recovered indexing: {}",
@@ -4798,6 +4835,9 @@ pub async fn index_album_worker(
                     continue;
                 }
 
+                if let Some(marker) = &index_marker {
+                    marker.record_file(&path_str);
+                }
                 let mut metadata_error=None;
                 if let Ok(outcome) = index_single_file(
                     &album.path,
@@ -4854,14 +4894,6 @@ pub async fn index_album_worker(
                         });
                         tracker.maybe_emit();
                     });
-                    let processed_now =
-                        with_progress_tracker(&tracker, |tracker| tracker.snapshot.processed);
-                    let discovered_now =
-                        with_progress_tracker(&tracker, |tracker| tracker.snapshot.discovered);
-                    if discovered_now % 50 == 0 || processed_now % 50 == 0 {
-                        let current_total = with_progress_tracker(&tracker, |tracker| tracker.snapshot.total);
-                        let _ = Album::update_progress(album_id, processed_now, current_total);
-                    }
                 } else {
                     journal.metadata(&path_str,ftype,false,false,false,false);
                     journal.error(&path_str,"metadata",metadata_error.as_deref().unwrap_or("Unable to read file metadata"));
@@ -4912,7 +4944,12 @@ pub async fn index_album_worker(
     with_progress_tracker(&tracker, |tracker| tracker.emit_now());
     let mut final_snapshot = with_progress_tracker(&tracker, |tracker| tracker.snapshot());
     let scan_failed = traversal_failed || !directory_accessible(&album.path);
-    is_cancelled = is_cancelled || scan_cancelled(&cancellation_token,album_id) && !scan_failed;
+    // Cancellation can arrive after traversal while the last tasks are draining.
+    // A traversal failure stays a failure even when the cancel flag is also set.
+    is_cancelled |= !scan_failed && cancellation_token
+        .lock()
+        .map(|flags| flags.get(&album_id) == Some(&true))
+        .unwrap_or(true);
     let scan_complete = !is_cancelled && !scan_failed;
     if scan_complete {
         let _ = Album::update_progress(album_id, final_snapshot.processed, final_snapshot.total);
@@ -4920,8 +4957,6 @@ pub async fn index_album_worker(
         final_snapshot.failed += 1;
         let _ = Album::update_progress(album_id, previous_indexed, previous_total);
     }
-
-    clear_index_trace();
 
     // Delete files that are in DB but not in file system (Mark-and-Sweep)
     if scan_complete {
@@ -4989,10 +5024,7 @@ pub async fn index_album_worker(
         let _ = Album::recount_album(album_id);
     }
 
-    // After a clean completed scan, align indexed with total so the next
-    // scan does not incorrectly resume from a progress-milestone value
-    // (update_progress writes indexed every 50 files during the scan,
-    // and recount_album clamps without distinguishing complete vs partial).
+    // Record the final indexed count after recounting the visible files.
     if scan_complete {
         if let Ok(album) = Album::get_album_by_id(album_id) {
             let total = album.total.unwrap_or(0) as u64;
@@ -5506,7 +5538,18 @@ mod import_file_concurrency_tests {
                 assert_eq!(fs::read(&companion_xmp).unwrap(), b"companion metadata");
                 assert!(AFile::get_file_info(companion.id.unwrap()).unwrap().is_some());
                 let companion_id = companion.id.unwrap();
-                let retried = crate::t_cmds::delete_file_permanently(companion_id, companion_path, true).unwrap();
+                let companion_path_owned = companion_path.to_string();
+                let retried = thread::spawn(move || {
+                    tauri::async_runtime::block_on(crate::t_cmds::delete_file_permanently(
+                        t_config::current_library_id().unwrap(),
+                        companion_id,
+                        companion_path_owned,
+                        true,
+                    ))
+                })
+                .join()
+                .unwrap()
+                .unwrap();
                 assert_eq!(retried.failed_count, 0);
                 assert_eq!(retried.deleted_file_ids, [companion_id]);
                 assert!(!Path::new(companion_path).exists());

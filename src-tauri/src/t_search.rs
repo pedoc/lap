@@ -147,7 +147,7 @@ mod tests {
             INSERT INTO afiles VALUES(1,100,10,30,120,'Canon','EOS R6','Sigma','Art 35',1),(2,100,10,31,121,NULL,NULL,NULL,NULL,1),(3,100,10,0,0,NULL,NULL,NULL,NULL,1),(4,100,10,30,120,NULL,NULL,NULL,NULL,1);
             CREATE TABLE afolders(id INTEGER PRIMARY KEY,album_id INTEGER,name TEXT); INSERT INTO afolders VALUES(1,1,'Mountains');
             CREATE TABLE albums(id INTEGER PRIMARY KEY,name TEXT); INSERT INTO albums VALUES(1,'Summer');
-            CREATE TABLE atags(id INTEGER PRIMARY KEY,name TEXT,parent_id INTEGER); INSERT INTO atags VALUES(1,'100%旅行',NULL),(2,'100x旅行',NULL),(3,'Themes',NULL);
+            CREATE TABLE atags(id INTEGER PRIMARY KEY,name TEXT,parent_id INTEGER); INSERT INTO atags VALUES(1,'100%旅行',3),(2,'100x旅行',3),(3,'Themes',NULL);
             CREATE TABLE afile_tags(file_id INTEGER,tag_id INTEGER); INSERT INTO afile_tags VALUES(1,1),(2,2);
             CREATE TABLE ai_index_profiles(task TEXT,fingerprint TEXT); INSERT INTO ai_index_profiles VALUES('face','fixture');
             CREATE TABLE persons(id INTEGER PRIMARY KEY,name TEXT,hidden INTEGER); INSERT INTO persons VALUES(1,'小明',0),(2,'Private',1),(3,'Manual',0),(4,'Stale',0);

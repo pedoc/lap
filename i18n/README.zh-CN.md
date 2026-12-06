@@ -19,9 +19,13 @@ Lap 是一款免费、开源、本地优先的照片管理工具，支持 macOS�
 
 本 fork 基于 [julyx10/lap](https://github.com/julyx10/lap)，感谢原作者与贡献者，并在此基础上扩展了检索、媒体理解、模型管理和可恢复的媒体整理流程。
 
+> [!IMPORTANT]
+> Lap 目前唯一的官方网站是 [julyx10.github.io/lap](https://julyx10.github.io/lap/)。
+> `lapphotos.com` 并非官方网站，与 Lap 项目无关，也未获得本项目的授权或认可。
+
 ## 下载 Lap
 
-打开 [最新版本发布页面](https://github.com/pedoc/lap/releases/latest)，下载匹配您系统的文件：
+打开 [最新版本发布页面](https://github.com/pedoc/lap/releases/latest)，下载匹配您系统的文件。请尽可能直接从 GitHub Releases 下载，而非第三方网站。
 
 | 平台 | 安装包 | 备注 |
 | :-- | :-- | :-- |

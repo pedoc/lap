@@ -6,6 +6,7 @@ import { stripTypeScriptTypes } from 'node:module';
 import { parse, compileScript, compileTemplate } from '@vue/compiler-sfc';
 import * as Vue from 'vue';
 import * as constants from '../src/common/constants.ts';
+import { findTheme, sanitizeCustomTheme } from '../src/common/themes.ts';
 import { createPendingChangesRegistry } from '../src/common/pendingChanges.ts';
 
 const chatBody = stripTypeScriptTypes(readFileSync(new URL('../src/common/mediaChat.ts', import.meta.url), 'utf8'))
@@ -327,6 +328,10 @@ function settingsHarness(embedded = true) {
     toast: { error: (message: string) => events.push(['error', message]) }, t: (key: string) => key,
     getAppConfig: async () => ({ libraries: [{ id: 'library-a' }] }),
     getNetworkProxy: async () => '', getAppResourcesStatus: async () => ({}),
+    listen: async (name: string, callback: any) => {
+      listeners.set(name, callback);
+      return () => listeners.delete(name);
+    },
     listenAppResourcesDownloadProgress: async () => () => {}, getDbStorageDir: async () => '', isUsingCustomDbStorage: async () => false,
     getThumbnailCacheLocation: async () => ({ path: 'system-cache', custom: false, available: true }),
   };
@@ -449,7 +454,7 @@ test('Settings tab and close checks include map drafts without asking unrelated 
 
 test('embedded settings apply local appearance and user language without broadcasting changes back to the same window', async () => {
   const { source, nodes } = script('views/Settings');
-  const watchers = nodes.filter((node: any) => node.type === 'ExpressionStatement' && node.expression.callee?.name === 'watch' && /settings-(language|appearance|scale)-changed/.test(source.slice(node.start!, node.end!)));
+  const watchers = nodes.filter((node: any) => node.type === 'ExpressionStatement' && node.expression.callee?.name === 'watch' && /settings-(theme|language|appearance|scale)-changed/.test(source.slice(node.start!, node.end!)));
   assert.equal(watchers.length, 2);
   const appearanceSource = stripTypeScriptTypes(readFileSync(new URL('../src/composables/useAppearance.ts', import.meta.url), 'utf8'))
     .replace(/^import[\s\S]*?from\s*['"][^'"]+['"];?\r?\n/gm, '').replace(/^export /gm, '');
@@ -468,7 +473,9 @@ test('embedded settings apply local appearance and user language without broadca
       // Every window, embedded Settings included, applies the theme through App's
       // shared appearance watcher instead of broadcasting the change to itself.
       scope.run(() => runInNewContext(`${appearanceSource};useAppTheme()`, {
-        ...Vue, useConfigStore: () => h.context.config, setTheme: (...args: any[]) => themes.push(args),
+        ...Vue, useConfigStore: () => h.context.config,
+        applyTheme: (theme: any) => themes.push([theme.appearance === 'light' ? 0 : 1, theme.appearance]),
+        findTheme, sanitizeCustomTheme,
         window: { matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }) },
       }));
       runInNewContext(stripTypeScriptTypes(watchers.map((node: any) => source.slice(node.start, node.end)).join('\n')), { ...h.context, watch: Vue.watch });

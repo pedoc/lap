@@ -5,9 +5,38 @@
       <button type="button" class="btn btn-ghost btn-xs" :title="$t('location_batch.title')" @click="showLocationResolution = true"><IconRefresh class="w-4 h-4" /></button>
       <SortMenuButton v-model="config.settings.locationSort" kind="category" />
     </div>
-    <div v-if="locations.length" class="mx-2 mb-2 flex items-center gap-1">
-      <IconSearch class="w-4 h-4 shrink-0 opacity-50" />
-      <input v-model="search" type="search" :placeholder="$t('menu.location.search')" class="input input-sm w-full min-w-0" maxlength="255" />
+    <!-- search -->
+    <div v-if="locations.length > 0" class="mx-1 mb-2 px-1 shrink-0">
+      <div
+        :class="[
+          'h-8 flex items-center rounded-box transition-colors bg-base-100/40',
+          isSearchFocused ? 'border-2 border-primary' : 'border border-base-content/10 hover:border-base-content/30',
+        ]"
+        @click="searchInputRef?.focus()"
+      >
+        <IconSearch
+          class="ml-2 w-4 h-4 shrink-0"
+          :class="isSearchFocused ? 'text-primary/70' : 'text-base-content/30'"
+        />
+        <input
+          ref="searchInputRef"
+          type="text"
+          v-model="search"
+          :placeholder="$t('menu.location.search')"
+          class="w-full min-w-0 bg-transparent border-none focus:ring-0 px-2 text-sm placeholder-base-content/30 focus:outline-none"
+          maxlength="255"
+          @focus="isSearchFocused = true"
+          @blur="isSearchFocused = false"
+        />
+        <button
+          v-if="search"
+          type="button"
+          class="cursor-pointer mr-1 p-1 rounded-box text-base-content/30 hover:text-base-content/70"
+          @click.stop="search = ''; searchInputRef?.focus()"
+        >
+          <IconClose class="w-4 h-4" />
+        </button>
+      </div>
     </div>
     <div v-if="rows.length" class="flex-1 overflow-auto" role="tree">
       <div v-for="node in rows" :key="node.id" role="treeitem" :aria-level="node.depth + 1" :aria-selected="libConfig.location.nodeId === node.id" :aria-expanded="node.hasChildren ? (expanded.has(node.id) || !!search.trim()) : undefined">
@@ -32,12 +61,14 @@ import { getLocationInfo } from '@/common/api';
 import { getCountryName } from '@/common/utils';
 import { fileInfoRevision } from '@/common/fileInfoRefresh';
 import { visibleLocationRows, locationNodePath, locationNodeChain } from '@/common/locationNames';
-import { IconLocation, IconRight, IconSearch, IconRefresh } from '@/common/icons';
+import { IconLocation, IconRight, IconSearch, IconClose, IconRefresh } from '@/common/icons';
 import SortMenuButton from './SortMenuButton.vue';
 import LocationResolutionDialog from './LocationResolutionDialog.vue';
 defineProps({titlebar: String});
 const locations = ref<any[]>([]);
 const expanded = ref(new Set<number>()), search = ref(''), loading = ref(false), error = ref('');
+const searchInputRef = ref<HTMLInputElement | null>(null);
+const isSearchFocused = ref(false);
 const showLocationResolution = ref(false);
 // Country rows group their regions; show the localized country name for the
 // ISO code the provider stored instead of the raw token.

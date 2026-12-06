@@ -25,7 +25,7 @@ function hostHandler(viewer, mode, toggle, overrides = {}) {
   const source = read(viewer ? '../src/views/ImageViewer.vue' : '../src/components/Content.vue');
   const start = source.indexOf(viewer ? 'function handleKeyDown(event:' : 'function handleLocalKeyDown(event:');
   const end = source.indexOf(viewer ? "  if (matchesShortcut('meta.favorite'" : "  if (getActivePreviewMode() !== 'none' && matchesShortcut('view.zoomFit'", start);
-  const deps = { HTMLElement: HTMLElementStub, matchesShortcut, shortcutPlatform: 'mac', uiStore: { inputStack: [], activePane: 'content' },
+  const deps = { HTMLElement: HTMLElementStub, matchesShortcut, shortcutPlatform: 'mac', uiStore: { inputStack: [], activePane: 'content', isInputActive: () => false },
     isUpdatingRawGrouping: { value: false }, isSlideShow: { value: false }, splitCount: { value: 2 }, isMapVisible: { value: false },
     selectedItemIndex: { value: 0 }, fileList: { value: [{ file_type: 1 }] }, selectMode: { value: false },
     showQuickView: { value: mode === 'quick-view' }, getActivePreviewMode: () => mode,
@@ -74,7 +74,7 @@ test('grid-only browsing, dialogs, and slideshow never toggle AF through A', () 
   const toggle = () => { calls++; };
   hostHandler(false, 'none', toggle)(event({ altKey: true }));
   for (const viewer of [false, true]) {
-    hostHandler(viewer, 'quick-view', toggle, { uiStore: { inputStack: ['dialog'] } })(event({ altKey: true }));
+    hostHandler(viewer, 'quick-view', toggle, { uiStore: { inputStack: ['dialog'], isInputActive: () => false } })(event({ altKey: true }));
     hostHandler(viewer, 'quick-view', toggle, { isSlideShow: { value: true } })(event({ altKey: true }));
   }
   assert.equal(calls, 0);

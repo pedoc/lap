@@ -1260,6 +1260,7 @@ mod tests {
         let c = db();
         c.execute_batch("INSERT INTO afiles(id,folder_id,file_type,width,height,modified_at,size)
             VALUES(3,1,1,100,100,10,20),(4,1,1,100,100,10,20);
+            CREATE TABLE IF NOT EXISTS atags(id INTEGER PRIMARY KEY,name TEXT NOT NULL,parent_id INTEGER);
             INSERT INTO ocr_annotations(file_id,modified_at,size,base_profile,model_name,source,edits,document,text,revision)
             VALUES(4,10,20,'model-a','Fixture','{}','[]','{}','Manual text','manual-1');
             PRAGMA user_version=23;").unwrap();
@@ -1278,7 +1279,7 @@ mod tests {
         assert_eq!(
             c.query_row("PRAGMA user_version", [], |r| r.get::<_, i64>(0))
                 .unwrap(),
-            24
+            29
         );
         assert_eq!(resume(), vec![2, 3, 4]);
         assert_eq!(

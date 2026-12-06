@@ -1,8 +1,6 @@
 <template>
-  <ModalDialog
+  <ModalDialog class="w-130 h-105"
     :title="$t('settings.database.restore_dialog_title')"
-    :width="520"
-    :height="520"
     @cancel="clickCancel"
   >
     <div v-if="completed" class="flex flex-col items-center justify-center flex-1 gap-4 text-center">
@@ -28,7 +26,7 @@
       <p class="text-xs text-base-content/60 mb-2">{{ $t(parsed.formatVersion >= 2 ? 'settings.database.restore_checksum_hint' : 'settings.database.restore_legacy_hint') }}</p>
       <p v-if="parsed.recoveryReports?.length" class="text-xs text-warning whitespace-pre-wrap max-h-20 overflow-auto">{{ parsed.recoveryReports.join('\n') }}</p>
       <!-- Library list -->
-      <div class="flex-1 overflow-y-auto border border-base-content/5 bg-base-300/30 shadow-sm rounded-box p-1">
+      <div class="flex-1 overflow-y-auto border border-base-content/5 bg-base-300/30 rounded-box p-1">
         <div
           v-for="lib in parsed.libraries"
           :key="lib.entry"
@@ -70,7 +68,7 @@
     </div>
 
     <!-- Buttons -->
-    <div class="flex justify-end items-center gap-2 shrink-0 pt-2">
+    <div class="flex justify-end items-center gap-2 shrink-0 pt-2 select-none">
       <button
         class="px-4 py-1.5 rounded-box text-base-content/70 hover:bg-base-100/30 cursor-pointer text-sm"
         :disabled="isProcessing"

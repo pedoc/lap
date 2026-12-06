@@ -1434,6 +1434,33 @@ impl AFolder {
         Ok(result)
     }
 
+    pub fn get_flags_many(paths: &[String]) -> Result<HashMap<String, (bool, bool)>, String> {
+        let mut flags = HashMap::new();
+        if paths.is_empty() {
+            return Ok(flags);
+        }
+        let conn = open_conn()?;
+        for path_chunk in paths.chunks(500) {
+            let placeholders = vec!["?"; path_chunk.len()].join(", ");
+            let query = format!(
+                "SELECT path, COALESCE(is_favorite, 0), COALESCE(is_excluded_from_search, 0)
+                FROM afolders WHERE path IN ({})",
+                placeholders
+            );
+            let mut stmt = conn.prepare(&query).map_err(|e| e.to_string())?;
+            let rows = stmt
+                .query_map(rusqlite::params_from_iter(path_chunk.iter()), |row| {
+                    Ok((row.get::<_, String>(0)?, row.get::<_, i64>(1)? != 0, row.get::<_, i64>(2)? != 0))
+                })
+                .map_err(|e| e.to_string())?;
+            for row in rows {
+                let (path, favorite, excluded) = row.map_err(|e| e.to_string())?;
+                flags.insert(path, (favorite, excluded));
+            }
+        }
+        Ok(flags)
+    }
+
     // get a folder's is_excluded_from_search status
     pub fn get_is_excluded_from_search(folder_path: &str) -> Result<Option<bool>, String> {
         let conn = open_conn()?;
@@ -2131,10 +2158,29 @@ pub struct ATimeLine {
     pub position: i64, // Row index in the sorted fileList
 }
 
+#[derive(Debug, Serialize, Deserialize, Clone)]
+pub struct TagFilter {
+    pub ids: Vec<i64>,
+    #[serde(default)]
+    pub any: bool,
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone, Default)]
+pub struct BrowserFilters {
+    pub favorite: Option<i64>,
+    pub rating: Option<i64>,
+    pub culling: Option<i64>,
+    pub tags: Option<i64>,
+    #[serde(default, rename = "ratingOp")]
+    pub rating_op: String,
+}
+
 /// Define the query parameters struct for file queries
 #[derive(Debug, Serialize, Deserialize, Clone)]
 #[serde(rename_all = "camelCase")]
 pub struct QueryParams {
+    #[serde(default)]
+    pub browser_filters: BrowserFilters,
     pub search_file_name: String, // filename and metadata text search
     #[serde(default)]
     pub search_metadata: bool, // unified search also matches tags, people, locations and equipment
@@ -2147,6 +2193,8 @@ pub struct QueryParams {
     pub search_folder: String,
     pub start_date: i64,
     pub end_date: i64,
+    #[serde(default)]
+    pub added_since: i64,
     pub calendar_sort: i64, // 0=taken asc … 5=modified desc (sort / 2 → column)
     #[serde(default)]
     pub folder_sort: i64, // 0=name asc, 1=name desc, 2=date asc, 3=date desc
@@ -2162,13 +2210,17 @@ pub struct QueryParams {
     pub location_cc: Option<String>,
     #[serde(default)]
     pub location_depth: i64,
+    #[serde(default)]
     pub location_admin1: String,
+    #[serde(default)]
     pub location_name: String,
     pub is_favorite: bool,
     pub rating: i64,
     #[serde(default = "default_culling_flag")]
     pub culling_flag: i64,
     pub tag_id: i64,
+    #[serde(default)]
+    pub tag_filter: Option<TagFilter>,
     #[serde(default)]
     pub person_id: i64,
     #[serde(default)]
@@ -2216,6 +2268,8 @@ pub struct SmartRule {
 #[derive(Debug, Serialize, Deserialize, Clone)]
 #[serde(rename_all = "camelCase")]
 pub struct SmartQueryParams {
+    #[serde(default)]
+    pub browser_filters: BrowserFilters,
     #[serde(default = "default_smart_query_version")]
     pub version: i32,
     #[serde(default = "default_smart_query_match")]
@@ -2323,6 +2377,8 @@ const GROUP_BY_CULLING: i64 = 10;
 #[derive(Debug, Serialize, Deserialize, Clone)]
 #[serde(rename_all = "camelCase")]
 pub struct ImageSearchParams {
+    #[serde(default)]
+    pub scope_file_ids: Option<Vec<i64>>,
     pub search_text: String,  // search image text (for AI search)
     pub file_id: Option<i64>, // file id (for similar image search)
     pub threshold: f32,       // search threshold
@@ -2333,9 +2389,20 @@ pub struct ImageSearchParams {
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LibraryVisibleCounts {
-    pub all: i64, pub favorite: i64, pub today: i64, pub rated: i64, pub unrated: i64,
-    pub rating_1: i64, pub rating_2: i64, pub rating_3: i64, pub rating_4: i64, pub rating_5: i64,
-    pub pick: i64, pub reject: i64, pub unreviewed: i64,
+    pub all: i64,
+    pub favorite: i64,
+    pub today: i64,
+    pub rated: i64,
+    pub unrated: i64,
+    pub recently_added: i64,
+    pub rating_1: i64,
+    pub rating_2: i64,
+    pub rating_3: i64,
+    pub rating_4: i64,
+    pub rating_5: i64,
+    pub pick: i64,
+    pub reject: i64,
+    pub unreviewed: i64,
 }
 
 impl LibraryVisibleCounts {
@@ -2346,6 +2413,7 @@ impl LibraryVisibleCounts {
             today: row.get("today_count")?,
             rated: row.get("rated_count")?,
             unrated: row.get("unrated_count")?,
+            recently_added: row.get("recently_added_count")?,
             rating_1: row.get("rating_1_count")?,
             rating_2: row.get("rating_2_count")?,
             rating_3: row.get("rating_3_count")?,
@@ -2420,14 +2488,19 @@ impl AFile {
                 COALESCE(SUM(a.rating=5),0) AS rating_5_count,
                 COALESCE(SUM(a.culling_flag=1),0) AS pick_count,
                 COALESCE(SUM(a.culling_flag=2),0) AS reject_count,
-                COALESCE(SUM(a.culling_flag=0),0) AS unreviewed_count
+                COALESCE(SUM(a.culling_flag=0),0) AS unreviewed_count,
+                COALESCE(SUM(a.added_at >= ?2),0) AS recently_added_count
              FROM afiles a JOIN afolders b ON b.id=a.folder_id WHERE {} AND {}{}",
             Self::search_exclusion_condition("b"),
             Self::live_photo_companion_exclusion_condition(),
             Self::album_filter_sql("a"),
         );
-        conn.query_row(&query, params![today], LibraryVisibleCounts::from_row)
-            .map_err(|e| e.to_string())
+        conn.query_row(
+            &query,
+            params![today, chrono::Utc::now().timestamp() - 30 * 24 * 60 * 60],
+            LibraryVisibleCounts::from_row,
+        )
+        .map_err(|e| e.to_string())
     }
 
     /// Exclude files whose folder path is the excluded folder itself or one of its children.
@@ -5624,6 +5697,21 @@ impl AFile {
             params![width, height, name.as_ref(), album_id, parent.as_ref()]).map_err(|e| e.to_string())
     }
 
+    pub(crate) fn retain_skipped_scan_file(
+        album_id: i64,
+        path: &Path,
+        scan_time: i64,
+    ) -> Result<(), String> {
+        let parent = path.parent().ok_or("File has no parent folder")?.to_string_lossy();
+        let name = path.file_name().ok_or("File has no filename")?.to_string_lossy();
+        open_conn()?.execute(
+            "UPDATE afiles SET last_scan_time = ?1 WHERE name = ?2
+             AND folder_id IN (SELECT id FROM afolders WHERE album_id = ?3 AND path = ?4)",
+            params![scan_time, name.as_ref(), album_id, parent.as_ref()],
+        ).map_err(|error| error.to_string())?;
+        Ok(())
+    }
+
     /// delete unseen files in an album (database only)
     pub fn delete_unseen_in_album(album_id: i64, current_scan_time: i64) -> Result<usize, String> {
         crate::t_media_recovery::assert_cleanup_safe(&*open_conn()?,album_id)?;
@@ -5804,6 +5892,11 @@ impl AFile {
             sql_params.push(Box::new(params.search_folder.clone()));
         }
 
+        if params.added_since > 0 {
+            conditions.push("a.added_at >= ?".to_string());
+            sql_params.push(Box::new(params.added_since));
+        }
+
         if params.start_date > 0 && params.end_date > 0 {
             let date_col = match params.calendar_sort / 2 {
                 0 => "a.taken_date",
@@ -5886,6 +5979,7 @@ impl AFile {
             }
         }
 
+        Self::append_browser_filters(&params.browser_filters, &mut conditions);
         if params.is_favorite {
             conditions.push("a.is_favorite = 1".to_string());
         }
@@ -5904,8 +5998,20 @@ impl AFile {
             sql_params.push(Box::new(params.culling_flag));
         }
 
-        if params.tag_id > 0 {
-            conditions.push("EXISTS (WITH RECURSIVE descendants(id) AS (SELECT id FROM atags WHERE id=? UNION ALL SELECT t.id FROM atags t JOIN descendants d ON t.parent_id=d.id) SELECT 1 FROM afile_tags ft JOIN descendants d ON d.id=ft.tag_id WHERE ft.file_id=a.id)".to_string());
+        const TAG_SUBTREE_MATCH: &str = "EXISTS (WITH RECURSIVE descendants(id) AS (SELECT id FROM atags WHERE id=? UNION ALL SELECT t.id FROM atags t JOIN descendants d ON t.parent_id=d.id) SELECT 1 FROM afile_tags ft JOIN descendants d ON d.id=ft.tag_id WHERE ft.file_id=a.id)";
+        if let Some(filter) = &params.tag_filter {
+            let ids: std::collections::BTreeSet<i64> = filter.ids.iter().copied().filter(|id| *id > 0).collect();
+            if ids.is_empty() {
+                conditions.push("0".to_string());
+            } else {
+                let parts: Vec<&str> = ids.iter().map(|id| {
+                    sql_params.push(Box::new(*id));
+                    TAG_SUBTREE_MATCH
+                }).collect();
+                conditions.push(format!("({})", parts.join(if filter.any { " OR " } else { " AND " })));
+            }
+        } else if params.tag_id > 0 {
+            conditions.push(TAG_SUBTREE_MATCH.to_string());
             sql_params.push(Box::new(params.tag_id));
         }
 
@@ -5991,6 +6097,26 @@ impl AFile {
         final_params.push(&resolved_limit);
         final_params.push(&offset);
         Self::query_files(&query, &final_params)
+    }
+
+    fn append_browser_filters(filters: &BrowserFilters, conditions: &mut Vec<String>) {
+        for (value, column, max) in [(filters.favorite, "is_favorite", 1), (filters.culling, "culling_flag", 2)] {
+            if let Some(value) = value.filter(|value| (0..=max).contains(value)) {
+                conditions.push(format!("COALESCE(a.{column}, 0) = {value}"));
+            }
+        }
+        if let Some(rating) = filters.rating.filter(|value| (0..=5).contains(value)) {
+            let op = if rating == 0 { "=" } else { match filters.rating_op.as_str() { "eq" => "=", "lte" => "<=", _ => ">=" } };
+            conditions.push(format!("COALESCE(a.rating, 0) {op} {rating}"));
+        }
+        if filters.rating == Some(-2) {
+            conditions.push("COALESCE(a.rating, 0) > 0".into());
+        }
+        match filters.tags {
+            Some(0) => conditions.push("NOT EXISTS (SELECT 1 FROM afile_tags ft WHERE ft.file_id=a.id)".into()),
+            Some(1) => conditions.push("EXISTS (SELECT 1 FROM afile_tags ft WHERE ft.file_id=a.id)".into()),
+            _ => {}
+        }
     }
 
     pub(crate) fn group_key_and_sort_expr(
@@ -6095,21 +6221,35 @@ impl AFile {
         }
     }
 
+    fn synchronized_group_order(group_by: i64, folder_sort: i64, calendar_sort: i64, category_sort: i64, sort_order: i64) -> String {
+        let order = i64::from(sort_order != 0);
+        let dir = if order == 0 { "ASC" } else { "DESC" };
+        match group_by {
+            GROUP_BY_RATING => format!("CAST(group_id AS INTEGER) {dir}"),
+            GROUP_BY_FILE_TYPE => format!("CASE group_id WHEN 'image' THEN 0 WHEN 'raw' THEN 1 WHEN 'video' THEN 2 ELSE 3 END {dir}"),
+            GROUP_BY_CULLING => format!("CASE group_id WHEN '1' THEN 0 WHEN '2' THEN 1 ELSE 2 END {dir}"),
+            _ => Self::group_order_clause_values(group_by,
+                folder_sort / 2 * 2 + order, calendar_sort / 2 * 2 + order, category_sort / 2 * 2 + order),
+        }
+    }
+
     fn group_order_clause(params: &QueryParams) -> String {
-        Self::group_order_clause_values(
+        Self::synchronized_group_order(
             params.group_by,
             params.folder_sort,
             params.calendar_sort,
             params.category_sort,
+            params.sort_order,
         )
     }
 
     fn smart_group_order_clause(params: &SmartQueryParams) -> String {
-        Self::group_order_clause_values(
+        Self::synchronized_group_order(
             params.group_by,
             params.folder_sort,
             params.calendar_sort,
             params.category_sort,
+            params.sort_order,
         )
     }
 
@@ -6558,6 +6698,18 @@ impl AFile {
 
     fn smart_rule_date_value(value: &JsonValue, key: &str) -> Option<i64> {
         value.get(key).and_then(Self::smart_rule_i64)
+            .filter(|timestamp| chrono::Local.timestamp_opt(*timestamp, 0).single().is_some())
+    }
+
+    fn smart_rule_day_range(timestamp: i64) -> Result<(i64, i64), String> {
+        let date = chrono::Local.timestamp_opt(timestamp, 0).single()
+            .ok_or_else(|| "Invalid date value".to_string())?.date_naive();
+        let next = date.succ_opt().ok_or_else(|| "Date out of range".to_string())?;
+        let midnight = |date: chrono::NaiveDate| {
+            chrono::Local.from_local_datetime(&date.and_hms_opt(0, 0, 0).unwrap())
+                .earliest().map(|dt| dt.timestamp()).ok_or_else(|| "Invalid local date".to_string())
+        };
+        Ok((midnight(date)?, midnight(next)?))
     }
 
     fn smart_rule_relative_date_cutoff(value: &JsonValue) -> Result<i64, String> {
@@ -6570,17 +6722,19 @@ impl AFile {
             .get("unit")
             .and_then(JsonValue::as_str)
             .unwrap_or("day");
-        let days = match unit {
-            "day" | "days" => amount,
-            "month" | "months" => amount * 30,
-            "year" | "years" => amount * 365,
+        let days_per_unit = match unit {
+            "day" | "days" => 1,
+            "month" | "months" => 30,
+            "year" | "years" => 365,
             _ => return Err(format!("Unsupported relative date unit: {}", unit)),
         };
         let now = SystemTime::now()
             .duration_since(UNIX_EPOCH)
             .map_err(|e| e.to_string())?
             .as_secs() as i64;
-        Ok(now - days * 86_400)
+        amount.checked_mul(days_per_unit).and_then(|days| days.checked_mul(86_400))
+            .and_then(|seconds| now.checked_sub(seconds))
+            .ok_or_else(|| "Relative date amount too large".to_string())
     }
 
     fn smart_rule_date_period_range(value: &JsonValue) -> Result<(i64, i64), String> {
@@ -6624,9 +6778,9 @@ impl AFile {
         let orientation = Self::smart_rule_string(value)
             .ok_or_else(|| "Orientation value required".to_string())?;
         match orientation.as_str() {
-            "landscape" => Ok("(a.width > a.height)".to_string()),
-            "portrait" => Ok("(a.height > a.width)".to_string()),
-            "square" => Ok("(a.width = a.height)".to_string()),
+            "landscape" => Ok("(a.width > 0 AND a.height > 0 AND a.width > a.height)".to_string()),
+            "portrait" => Ok("(a.width > 0 AND a.height > 0 AND a.height > a.width)".to_string()),
+            "square" => Ok("(a.width > 0 AND a.height > 0 AND a.width = a.height)".to_string()),
             _ => Err(format!("Unsupported orientation value: {}", orientation)),
         }
     }
@@ -6712,6 +6866,22 @@ impl AFile {
         let field = rule.field.as_str();
         let operator = rule.operator.as_str();
         let value = &rule.value;
+
+        if matches!(field, "rating" | "culling" | "width" | "height" | "duration" | "size")
+            && !matches!(operator, "empty" | "not_empty") {
+            let number = |value: &JsonValue| -> Result<i64, String> {
+                Self::smart_rule_i64(value)
+                    .filter(|v| *v >= 0 && (field != "rating" || *v <= 5) && (field != "culling" || *v <= 2))
+                    .ok_or_else(|| format!("Invalid {} value", field))
+            };
+            if operator == "between" {
+                let start = number(value.get("min").or_else(|| value.get("start")).unwrap_or(&JsonValue::Null))?;
+                let end = number(value.get("max").or_else(|| value.get("end")).unwrap_or(&JsonValue::Null))?;
+                if start > end { return Err("Range start must not exceed end".to_string()); }
+            } else {
+                number(value)?;
+            }
+        }
 
         match field {
             "object_state" | "object_class" | "object_count" => {
@@ -6804,7 +6974,7 @@ impl AFile {
             }
             "rating" => {
                 let mut conditions = Vec::new();
-                Self::push_numeric_rule(&mut conditions, sql_params, "a.rating", operator, value)?;
+                Self::push_numeric_rule(&mut conditions, sql_params, "COALESCE(a.rating, 0)", operator, value)?;
                 Ok(conditions.pop().unwrap_or_else(|| "1 = 1".to_string()))
             }
             "culling" => {
@@ -6833,17 +7003,27 @@ impl AFile {
                         sql_params.push(Box::new(v));
                         Ok(format!("{} < ?", date_col))
                     }
+                    "on" => {
+                        let v = Self::smart_rule_date_value(value, "value")
+                            .ok_or_else(|| "Date value required".to_string())?;
+                        let (start, end) = Self::smart_rule_day_range(v)?;
+                        sql_params.push(Box::new(start));
+                        sql_params.push(Box::new(end));
+                        Ok(format!("({} >= ? AND {} < ?)", date_col, date_col))
+                    }
                     "after" | "gt" => {
                         let v = Self::smart_rule_date_value(value, "value")
                             .ok_or_else(|| "Date value required".to_string())?;
-                        sql_params.push(Box::new(v));
-                        Ok(format!("{} > ?", date_col))
+                        let (_, end) = Self::smart_rule_day_range(v)?;
+                        sql_params.push(Box::new(end));
+                        Ok(format!("{} >= ?", date_col))
                     }
                     "between" => {
                         let start = Self::smart_rule_date_value(value, "start")
                             .ok_or_else(|| "Date start value required".to_string())?;
                         let end = Self::smart_rule_date_value(value, "end")
                             .ok_or_else(|| "Date end value required".to_string())?;
+                        if start >= end { return Err("Date range start must precede end".to_string()); }
                         sql_params.push(Box::new(start));
                         sql_params.push(Box::new(end));
                         Ok(format!("{} >= ? AND {} < ?", date_col, date_col))
@@ -6973,6 +7153,14 @@ impl AFile {
                 }
             }
             "collection" => {
+                if matches!(operator, "empty" | "not_empty") {
+                    let condition = "EXISTS (SELECT 1 FROM acollections_files cf WHERE cf.file_id = a.id)";
+                    return Ok(if operator == "empty" {
+                        format!("NOT ({})", condition)
+                    } else {
+                        condition.to_string()
+                    });
+                }
                 let id = Self::smart_rule_i64(value)
                     .ok_or_else(|| "Collection id required".to_string())?;
                 sql_params.push(Box::new(id));
@@ -6986,6 +7174,21 @@ impl AFile {
                 }
             }
             "camera" | "lens" | "location" => {
+                if matches!(operator, "empty" | "not_empty") {
+                    let columns: &[&str] = match field {
+                        "camera" => &["a.e_make", "a.e_model"],
+                        "lens" => &["a.e_lens_make", "a.e_lens_model"],
+                        _ => &["a.geo_cc", "a.geo_admin1", "a.geo_name"],
+                    };
+                    let condition = columns.iter()
+                        .map(|column| format!("TRIM(COALESCE({}, '')) != ''", column))
+                        .collect::<Vec<_>>().join(" OR ");
+                    return Ok(if operator == "empty" {
+                        format!("NOT ({})", condition)
+                    } else {
+                        format!("({})", condition)
+                    });
+                }
                 let id = Self::smart_rule_string(value)
                     .ok_or_else(|| format!("{} id required", field))?;
                 let parts: Vec<&str> = id.split("||").collect();
@@ -7024,7 +7227,7 @@ impl AFile {
                 }
                 let condition = format!("({})", conditions.join(" AND "));
                 Ok(if matches!(operator, "not_has" | "is_not" | "neq") {
-                    format!("NOT {}", condition)
+                    format!("NOT COALESCE({}, 0)", condition)
                 } else {
                     condition
                 })
@@ -7174,6 +7377,7 @@ impl AFile {
         if let Some(condition) = Self::build_browser_file_type_condition(params.file_type) {
             conditions.push(condition);
         }
+        Self::append_browser_filters(&params.browser_filters, &mut conditions);
         if params.favorites_only {
             conditions.push("a.is_favorite = 1".to_string());
         }
@@ -7901,11 +8105,24 @@ impl AFile {
         Ok(embedding)
     }
 
+    fn image_search_scope_condition(scope_file_ids: Option<&[i64]>) -> Result<(String, Option<String>), String> {
+        let scope_json = scope_file_ids
+            .map(|ids| serde_json::to_string(ids).map_err(|error| error.to_string()))
+            .transpose()?;
+        let clause = if scope_json.is_some() {
+            " AND a.id IN (SELECT value FROM json_each(?))".to_string()
+        } else {
+            String::new()
+        };
+        Ok((clause, scope_json))
+    }
+
     /// search similar images
     pub fn search_similar_images(
         state: &t_ai::AiState,
         params: ImageSearchParams,
     ) -> Result<Vec<Self>, String> {
+        if params.scope_file_ids.as_ref().is_some_and(Vec::is_empty) { return Ok(Vec::new()); }
         // 1. Determine Target Embedding
         let embedding_opt = Self::get_query_embedding(state, &params)?;
         let embedding =
@@ -7930,10 +8147,12 @@ impl AFile {
             query.push_str(&ft_condition);
         }
 
+        let (scope_clause, scope_json) = Self::image_search_scope_condition(params.scope_file_ids.as_deref())?;
+        query.push_str(&scope_clause);
         let mut stmt = conn.prepare(&query).map_err(|e| e.to_string())?;
 
         let rows = stmt
-            .query_map([], |row| {
+            .query_map(rusqlite::params_from_iter(scope_json.iter()), |row| {
                 let id: i64 = row.get(0)?;
                 let embeds_blob: Vec<u8> = row.get(1)?;
                 Ok((id, embeds_blob))
@@ -11741,10 +11960,11 @@ mod afile_row_mapping_tests {
         // Distinct sentinel values also detect accidental aliases between integer fields.
         let rows = assert_order_independent(
             &conn,
-            "SELECT 1 AS all_count, 2 AS favorite_count, 3 AS today_count, 4 AS rated_count, 5 AS unrated_count, 6 AS rating_1_count, 7 AS rating_2_count, 8 AS rating_3_count, 9 AS rating_4_count, 10 AS rating_5_count, 11 AS pick_count, 12 AS reject_count, 13 AS unreviewed_count",
+            "SELECT 1 AS all_count, 2 AS favorite_count, 3 AS today_count, 4 AS rated_count, 5 AS unrated_count, 14 AS recently_added_count, 6 AS rating_1_count, 7 AS rating_2_count, 8 AS rating_3_count, 9 AS rating_4_count, 10 AS rating_5_count, 11 AS pick_count, 12 AS reject_count, 13 AS unreviewed_count",
             LibraryVisibleCounts::from_row,
         );
         assert_eq!(rows[0].all, 1);
+        assert_eq!(rows[0].recently_added, 14);
         assert_eq!(rows[0].unreviewed, 13);
     }
     #[test]
@@ -11889,7 +12109,7 @@ mod afile_row_mapping_tests {
     #[test]
     fn view_statistics_migration_is_restartable_and_preserves_existing_values() {
         let conn=Connection::open_in_memory().unwrap();
-        conn.execute_batch("CREATE TABLE afiles(id INTEGER PRIMARY KEY,name TEXT,title TEXT,file_type INTEGER,metadata_pending INTEGER DEFAULT 0); INSERT INTO afiles(id,name,title) VALUES(1,'old.jpg','Keep'); PRAGMA user_version=20;").unwrap();
+        conn.execute_batch("CREATE TABLE afiles(id INTEGER PRIMARY KEY,name TEXT,title TEXT,file_type INTEGER,metadata_pending INTEGER DEFAULT 0); INSERT INTO afiles(id,name,title) VALUES(1,'old.jpg','Keep'); CREATE TABLE IF NOT EXISTS atags(id INTEGER PRIMARY KEY,name TEXT NOT NULL,parent_id INTEGER); CREATE TABLE afolders(id INTEGER PRIMARY KEY, album_id INTEGER, path TEXT, is_excluded_from_search INTEGER); PRAGMA user_version=20;").unwrap();
         crate::t_migration::check_and_migrate(&conn).unwrap();
         assert_eq!(conn.query_row("SELECT view_count FROM afiles WHERE id=1",[],|r|r.get::<_,i64>(0)).unwrap(),0);
         conn.execute_batch("UPDATE afiles SET view_count=7,last_viewed_at=1000; PRAGMA user_version=20;").unwrap();
@@ -11900,7 +12120,7 @@ mod afile_row_mapping_tests {
     #[test]
     fn media_title_migration_preserves_legacy_rows_and_is_restartable() {
         let conn = Connection::open_in_memory().unwrap();
-        conn.execute_batch("CREATE TABLE afiles(id INTEGER PRIMARY KEY,name TEXT,file_type INTEGER,metadata_pending INTEGER DEFAULT 0); INSERT INTO afiles(id,name) VALUES(1,'old.jpg'); PRAGMA user_version=19;").unwrap();
+        conn.execute_batch("CREATE TABLE afiles(id INTEGER PRIMARY KEY,name TEXT,file_type INTEGER,metadata_pending INTEGER DEFAULT 0); INSERT INTO afiles(id,name) VALUES(1,'old.jpg'); CREATE TABLE IF NOT EXISTS atags(id INTEGER PRIMARY KEY,name TEXT NOT NULL,parent_id INTEGER); CREATE TABLE afolders(id INTEGER PRIMARY KEY, album_id INTEGER, path TEXT, is_excluded_from_search INTEGER); PRAGMA user_version=19;").unwrap();
         crate::t_migration::check_and_migrate(&conn).unwrap();
         assert_eq!(
             conn.query_row("SELECT title FROM afiles WHERE id=1", [], |r| r
@@ -11938,6 +12158,7 @@ mod favorites_filter_tests {
             INSERT INTO albums VALUES(1, '/', 7, NULL, '[]');
             CREATE TABLE afolders(id INTEGER PRIMARY KEY, album_id INTEGER, path TEXT, is_excluded_from_search INTEGER);
             INSERT INTO afolders VALUES(1, 1, '/photos', 0);
+            CREATE TABLE IF NOT EXISTS media_states(file_id INTEGER PRIMARY KEY,hidden INTEGER NOT NULL DEFAULT 0,deleted_at INTEGER,trash_group TEXT,original_name TEXT);
             CREATE TABLE afiles(id INTEGER PRIMARY KEY, folder_id INTEGER, live_photo_video_id INTEGER, width INTEGER, height INTEGER, file_type INTEGER, rating INTEGER, is_favorite INTEGER);
             INSERT INTO afiles VALUES(1,1,NULL,1000,1000,1,5,1), (2,1,NULL,1000,1000,1,4,0), (3,1,NULL,1000,1000,1,0,1);").unwrap();
         let mut params: SmartQueryParams = serde_json::from_value(serde_json::json!({
@@ -12059,7 +12280,11 @@ mod album_filter_tests {
                 (4,1,'/photos/Other/Exports'),(5,1,'/photos/100%_done'),(6,1,'/photos/100XXdone'),
                 (7,1,'/photos/客户/深层'),(8,2,'/other');
             CREATE TABLE IF NOT EXISTS media_states(file_id INTEGER PRIMARY KEY,hidden INTEGER NOT NULL DEFAULT 0,deleted_at INTEGER,trash_group TEXT,original_name TEXT); CREATE TABLE afiles(id INTEGER PRIMARY KEY, folder_id INTEGER, file_type INTEGER,
-                width INTEGER, height INTEGER, live_photo_video_id INTEGER, last_scan_time INTEGER DEFAULT 0, rating INTEGER DEFAULT 5);
+                width INTEGER, height INTEGER, live_photo_video_id INTEGER, last_scan_time INTEGER DEFAULT 0, rating INTEGER DEFAULT 5,
+                modified_at INTEGER, size INTEGER);
+            CREATE TABLE IF NOT EXISTS ai_index_profiles(task TEXT PRIMARY KEY, fingerprint TEXT NOT NULL);
+            CREATE TABLE IF NOT EXISTS ocr_index(file_id INTEGER, profile TEXT, modified_at INTEGER, size INTEGER, text TEXT, document TEXT, error TEXT, PRIMARY KEY(file_id,profile));
+            CREATE TABLE IF NOT EXISTS ocr_annotations(file_id INTEGER PRIMARY KEY, modified_at INTEGER, size INTEGER, base_profile TEXT, model_name TEXT, source TEXT, edits TEXT, document TEXT, text TEXT, revision TEXT);
             INSERT INTO afiles(id,folder_id,file_type,width,height,live_photo_video_id) VALUES
                 (1,1,1,159,159,NULL),(2,1,1,160,100,NULL),(3,1,1,100,160,NULL),(4,1,1,NULL,100,NULL),
                 (5,1,1,0,100,NULL),(6,2,1,1000,1000,NULL),(7,3,1,1000,1000,NULL),(8,4,1,1000,1000,NULL),
@@ -12074,11 +12299,48 @@ mod album_filter_tests {
     }
 
     #[test]
+    fn recently_added_query_uses_insertion_time_and_keeps_other_scope_filters() {
+        let conn = fixture();
+        conn.execute_batch(
+            "ALTER TABLE afolders ADD COLUMN is_excluded_from_search INTEGER DEFAULT 0;
+            ALTER TABLE afiles ADD COLUMN added_at INTEGER DEFAULT 0;
+            UPDATE afiles SET added_at=100 WHERE id=2;
+            UPDATE afiles SET added_at=99 WHERE id=3;
+            UPDATE afiles SET added_at=101 WHERE id IN (6,7);",
+        )
+        .unwrap();
+        let mut params: QueryParams = serde_json::from_value(serde_json::json!({
+            "searchFileName":"","searchFileType":0,"sortType":0,"sortOrder":0,
+            "searchAllSubfolders":"","searchFolder":"","startDate":0,"endDate":0,
+            "calendarSort":0,"make":"","model":"","lensMake":"","lensModel":"",
+            "locationAdmin1":"","locationName":"","isFavorite":false,"rating":-1,
+            "tagId":0,"addedSince":100
+        }))
+        .unwrap();
+        let query = |params: &QueryParams| {
+            let (joins, conditions, values) = AFile::build_search_query_parts(params).unwrap();
+            let sql = format!(
+                "SELECT a.id FROM afiles a JOIN afolders b ON b.id=a.folder_id {joins}{conditions} ORDER BY a.id"
+            );
+            conn.prepare(&sql)
+                .unwrap()
+                .query_map(params_from_iter(values.iter()), |row| row.get::<_, i64>(0))
+                .unwrap()
+                .collect::<Result<Vec<_>, _>>()
+                .unwrap()
+        };
+        assert_eq!(query(&params), vec![2, 7]); // Excluded subfolders stay excluded.
+        params.search_folder = "/photos".into();
+        assert_eq!(query(&params), vec![2]);
+    }
+
+    #[test]
     fn text_search_matches_creator_copyright_and_software() {
         let conn = fixture();
         conn.execute_batch(
             "ALTER TABLE afolders ADD COLUMN is_excluded_from_search INTEGER DEFAULT 0;
              ALTER TABLE afiles ADD COLUMN name TEXT;
+             ALTER TABLE afiles ADD COLUMN title TEXT;
              ALTER TABLE afiles ADD COLUMN comments TEXT;
              ALTER TABLE afiles ADD COLUMN e_title TEXT;
              ALTER TABLE afiles ADD COLUMN e_headline TEXT;
@@ -12106,7 +12368,7 @@ mod album_filter_tests {
             ("unmatched", vec![]),
         ] {
             params.search_file_name = term.into();
-            let (joins, conditions, values) = AFile::build_search_query_parts(&params);
+            let (joins, conditions, values) = AFile::build_search_query_parts(&params).unwrap();
             let mut stmt = conn.prepare(&format!(
                 "SELECT a.id FROM afiles a JOIN afolders b ON b.id=a.folder_id {joins}{conditions} ORDER BY a.id"
             )).unwrap();
@@ -12123,7 +12385,8 @@ mod album_filter_tests {
             "ALTER TABLE afolders ADD COLUMN is_excluded_from_search INTEGER DEFAULT 0;
             ALTER TABLE afiles ADD COLUMN is_favorite INTEGER DEFAULT 1;
             ALTER TABLE afiles ADD COLUMN taken_date INTEGER DEFAULT 0;
-            ALTER TABLE afiles ADD COLUMN culling_flag INTEGER DEFAULT 0;",
+            ALTER TABLE afiles ADD COLUMN culling_flag INTEGER DEFAULT 0;
+            ALTER TABLE afiles ADD COLUMN added_at INTEGER DEFAULT 0;",
         )
         .unwrap();
         let before = AFile::get_library_visible_counts_on(&conn).unwrap().all;
@@ -12576,6 +12839,130 @@ mod object_query_contract_tests {
                 AFile::build_search_query_parts(&query).is_err(),
                 "Invalid counts must not become successful empty results"
             );
+        }
+    }
+}
+
+#[cfg(test)]
+mod smart_rule_semantics_tests {
+    use super::*;
+
+    fn condition(field: &str, operator: &str, value: JsonValue) -> Result<(String, Vec<Box<dyn ToSql>>), String> {
+        let rule = SmartRule { id: "test".into(), field: field.into(), operator: operator.into(), value };
+        let mut values = Vec::new();
+        let sql = AFile::build_smart_rule_condition(&rule, &mut Vec::new(), &mut false, &mut values)?;
+        Ok((sql, values))
+    }
+
+    #[test]
+    fn missing_metadata_and_zero_dimensions_have_consistent_semantics() {
+        let conn = Connection::open_in_memory().unwrap();
+        conn.execute_batch("CREATE TABLE afiles(id INTEGER, rating INTEGER, width INTEGER, height INTEGER,
+            e_make TEXT, e_model TEXT, e_lens_make TEXT, e_lens_model TEXT, geo_cc TEXT, geo_admin1 TEXT, geo_name TEXT);
+            INSERT INTO afiles VALUES
+                (1,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL),
+                (2,0,0,0,'Canon',NULL,'Canon',NULL,'JP',NULL,NULL),
+                (3,3,100,100,'Nikon','Z','Nikon','Lens','US','CA','LA'),
+                (4,5,100,0,'Canon','R','Canon','Lens','JP','Tokyo','Tokyo');").unwrap();
+        for (field, operator, value, expected) in [
+            ("rating", "is", serde_json::json!(0), vec![1_i64,2]),
+            ("rating", "is_not", serde_json::json!(0), vec![3,4]),
+            ("rating", "empty", JsonValue::Null, vec![1,2]),
+            ("orientation", "is", serde_json::json!("square"), vec![3]),
+            ("orientation", "is", serde_json::json!("landscape"), vec![]),
+            ("camera", "is_not", serde_json::json!("Canon||R"), vec![1,2,3]),
+            ("lens", "is_not", serde_json::json!("Canon||Lens"), vec![1,2,3]),
+            ("width", "is", serde_json::json!(100), vec![3,4]),
+        ] {
+            let (sql, values) = condition(field, operator, value).unwrap();
+            let mut stmt = conn.prepare(&format!("SELECT a.id FROM afiles a WHERE {sql} ORDER BY a.id")).unwrap();
+            let actual = stmt.query_map(params_from_iter(values.iter()), |row| row.get::<_,i64>(0))
+                .unwrap().collect::<Result<Vec<_>,_>>().unwrap();
+            assert_eq!(actual, expected, "{field} {operator}");
+        }
+    }
+
+    #[test]
+    fn invalid_numbers_ranges_and_relative_overflow_are_rejected() {
+        for (field, operator, value) in [
+            ("width", "is", serde_json::json!(-1)),
+            ("height", "is", serde_json::json!(1.5)),
+            ("duration", "is", serde_json::json!("")),
+            ("rating", "is", serde_json::json!(6)),
+            ("culling", "is", serde_json::json!(3)),
+            ("size", "between", serde_json::json!({})),
+            ("width", "between", serde_json::json!({"min":2000,"max":1000})),
+            ("date_taken", "between", serde_json::json!({"start":20,"end":10})),
+            ("date_taken", "in_last", serde_json::json!({"amount":i64::MAX,"unit":"year"})),
+        ] {
+            assert!(condition(field, operator, value).is_err(), "{field} {operator}");
+        }
+    }
+
+    #[test]
+    fn date_on_and_after_use_local_day_boundaries_and_keep_period_rules() {
+        let chosen = chrono::Local.with_ymd_and_hms(2024, 3, 10, 12, 0, 0).earliest().unwrap().timestamp();
+        let (start, end) = AFile::smart_rule_day_range(chosen).unwrap();
+        assert_eq!(chrono::Local.timestamp_opt(start,0).unwrap().date_naive(), chrono::NaiveDate::from_ymd_opt(2024,3,10).unwrap());
+        assert_eq!(chrono::Local.timestamp_opt(end,0).unwrap().date_naive(), chrono::NaiveDate::from_ymd_opt(2024,3,11).unwrap());
+        let conn = Connection::open_in_memory().unwrap();
+        conn.execute_batch("CREATE TABLE afiles(id INTEGER, taken_date INTEGER);").unwrap();
+        for (id, timestamp) in [(1,start-1),(2,start),(3,chosen),(4,end-1),(5,end)] {
+            conn.execute("INSERT INTO afiles VALUES (?,?)", params![id,timestamp]).unwrap();
+        }
+        for (operator, expected) in [("on",vec![2_i64,3,4]),("after",vec![5]),("before",vec![1])] {
+            let (sql, values) = condition("date_taken", operator, serde_json::json!({"value":start})).unwrap();
+            let mut stmt = conn.prepare(&format!("SELECT a.id FROM afiles a WHERE {sql} ORDER BY a.id")).unwrap();
+            let actual = stmt.query_map(params_from_iter(values.iter()), |row| row.get::<_,i64>(0))
+                .unwrap().collect::<Result<Vec<_>,_>>().unwrap();
+            assert_eq!(actual, expected, "{operator}");
+        }
+        for period in ["this_week","this_month","this_year"] {
+            assert!(condition("date_taken", "is", serde_json::json!(period)).is_ok());
+        }
+    }
+}
+
+#[cfg(test)]
+mod smart_empty_metadata_tests {
+    use super::*;
+
+    #[test]
+    fn empty_rules_handle_missing_partial_and_multiple_memberships() {
+        let conn = Connection::open_in_memory().unwrap();
+        conn.execute_batch(
+            "CREATE TABLE afiles(id INTEGER PRIMARY KEY, e_make TEXT, e_model TEXT,
+                e_lens_make TEXT, e_lens_model TEXT, geo_cc TEXT, geo_admin1 TEXT, geo_name TEXT);
+             CREATE TABLE acollections_files(file_id INTEGER, collection_id INTEGER);
+             INSERT INTO afiles VALUES
+                (1,NULL,NULL,NULL,NULL,NULL,NULL,NULL),
+                (2,'','','','','','',''),
+                (3,' ',' ',' ',' ',' ',' ',' '),
+                (4,'Canon',NULL,'Canon',NULL,'JP',NULL,NULL),
+                (5,NULL,'Model',NULL,'Lens',NULL,NULL,'Tokyo'),
+                (6,NULL,NULL,NULL,NULL,NULL,'Tokyo',NULL);
+             INSERT INTO acollections_files VALUES(4,10),(4,20),(5,20);"
+        ).unwrap();
+        for (field, present) in [
+            ("collection", vec![4_i64, 5]),
+            ("camera", vec![4, 5]),
+            ("lens", vec![4, 5]),
+            ("location", vec![4, 5, 6]),
+        ] {
+            for operator in ["empty", "not_empty"] {
+                // Empty operators must not require a picker value, nor use a stale one.
+                for value in [JsonValue::Null, serde_json::json!(123)] {
+                    let rule = SmartRule { id: "test".into(), field: field.into(), operator: operator.into(), value };
+                    let mut values = Vec::new();
+                    let condition = AFile::build_smart_rule_condition(&rule, &mut Vec::new(), &mut false, &mut values).unwrap();
+                    assert!(values.is_empty());
+                    let mut stmt = conn.prepare(&format!("SELECT a.id FROM afiles a WHERE {condition} ORDER BY a.id")).unwrap();
+                    let actual = stmt.query_map([], |row| row.get::<_, i64>(0)).unwrap()
+                        .collect::<Result<Vec<_>, _>>().unwrap();
+                    let expected: Vec<i64> = (1..=6).filter(|id| present.contains(id) == (operator == "not_empty")).collect();
+                    assert_eq!(actual, expected, "{field} {operator}");
+                }
+            }
         }
     }
 }
@@ -13300,7 +13687,7 @@ mod organized_import_date_tests {
             assert_ne!(t_utils::FileInfo::new(path_str).unwrap().modified, Some(expected));
             assert_eq!(AFile::capture_timestamp_with_raw_info(path_str, 1, None).unwrap(), expected);
             let imported = t_utils::import_and_organize(1, source.to_str().unwrap(),
-                album.to_str().unwrap(), "day", HashSet::new(), |_| {}, || false).unwrap();
+                album.to_str().unwrap(), "day", HashSet::new(), false, |_| {}, || false).unwrap();
             assert_eq!((imported.imported, imported.skipped, imported.failed), (1, 0, 0));
             let destination = album.join("2012").join("2012-02-03").join("capture.jpg");
             assert_eq!(fs::read(&destination).unwrap(), bytes);
@@ -13342,145 +13729,156 @@ mod organized_import_date_tests {
 }
 
 #[cfg(test)]
-mod location_group_tests {
+mod multi_tag_filter_tests {
     use super::*;
 
-    struct Fixture(PathBuf);
-    impl Fixture {
-        fn new() -> Self {
-            let path =
-                std::env::temp_dir().join(format!("lap-location-group-{}", uuid::Uuid::new_v4()));
-            fs::create_dir(&path).unwrap();
-            Self(path)
-        }
-    }
-    impl Drop for Fixture {
-        fn drop(&mut self) {
-            TEST_DB_PATH.with(|path| path.replace(None));
-            clear_conn_pool();
-            let _ = fs::remove_dir_all(&self.0);
-        }
-    }
-
-    fn seed(conn: &Connection) {
-        conn.execute_batch(
-            "CREATE TABLE albums (id INTEGER PRIMARY KEY, path TEXT,
-                file_types INTEGER NOT NULL DEFAULT 7,
-                small_image_filter INTEGER NOT NULL DEFAULT 0,
-                excluded_folders TEXT NOT NULL DEFAULT '[]');
-             CREATE TABLE afolders (id INTEGER PRIMARY KEY, album_id INTEGER, path TEXT,
-                is_excluded_from_search INTEGER NOT NULL DEFAULT 0);
-             CREATE TABLE afiles (id INTEGER PRIMARY KEY, folder_id INTEGER, file_type INTEGER,
-                width INTEGER, height INTEGER, geo_cc TEXT, geo_admin1 TEXT, geo_name TEXT,
-                live_photo_video_id INTEGER);
-             INSERT INTO albums (id, path) VALUES (1, '/library');
-             INSERT INTO afolders (id, album_id, path) VALUES (1, 1, '/library');
-             -- No location at all: must never reach the sidebar.
-             INSERT INTO afiles (id, folder_id, file_type) VALUES (1, 1, 1);
-             INSERT INTO afiles (id, folder_id, file_type, geo_cc) VALUES (2, 1, 1, 'US');
-             INSERT INTO afiles (id, folder_id, file_type, geo_cc, geo_admin1)
-                 VALUES (3, 1, 1, 'US', 'California');
-             INSERT INTO afiles (id, folder_id, file_type, geo_cc, geo_admin1, geo_name)
-                 VALUES (4, 1, 1, 'US', 'California', 'San Francisco');
-             INSERT INTO afiles (id, folder_id, file_type, geo_cc, geo_admin1, geo_name)
-                 VALUES (5, 1, 1, 'DE', 'Berlin', 'Berlin');
-             -- Live Photo video components stay out of the counts.
-             INSERT INTO afiles (id, folder_id, file_type, geo_cc, geo_admin1, geo_name)
-                 VALUES (6, 1, 1, 'IT', 'Lazio', 'Rome');
-             INSERT INTO afiles (id, folder_id, file_type, live_photo_video_id) VALUES (7, 1, 2, 6);",
-        )
-        .unwrap();
-    }
-
     #[test]
-    fn unknown_country_query_matches_sidebar_count() {
-        let fixture = Fixture::new();
-        TEST_DB_PATH.with(|path| {
-            path.replace(Some(
-                fixture.0.join("catalog.db").to_str().unwrap().to_string(),
-            ))
-        });
-        let conn = open_conn().unwrap();
-        seed(&conn);
-        conn.execute_batch("INSERT INTO afiles (id, folder_id, file_type, geo_admin1) VALUES (8, 1, 1, 'California');
-            INSERT INTO afiles (id, folder_id, file_type, geo_cc, geo_admin1, geo_name) VALUES (9, 1, 1, '', '', 'Paris');
-            INSERT INTO afiles (id, folder_id, file_type, geo_cc, geo_admin1, geo_name) VALUES (10, 1, 1, '', '', '');").unwrap();
+    fn all_any_empty_and_subtree_filters() {
+        let conn = Connection::open_in_memory().unwrap();
+        conn.execute_batch("CREATE TABLE albums(id INTEGER PRIMARY KEY, path TEXT, file_types INTEGER, small_image_filter INTEGER, excluded_folders TEXT);
+            INSERT INTO albums VALUES(1,'/',7,NULL,'[]');
+            CREATE TABLE afolders(id INTEGER PRIMARY KEY, album_id INTEGER, path TEXT, is_excluded_from_search INTEGER);
+            INSERT INTO afolders VALUES(1,1,'/photos',0);
+            CREATE TABLE IF NOT EXISTS media_states(file_id INTEGER PRIMARY KEY,hidden INTEGER NOT NULL DEFAULT 0,deleted_at INTEGER,trash_group TEXT,original_name TEXT);
+            CREATE TABLE afiles(id INTEGER PRIMARY KEY, folder_id INTEGER, live_photo_video_id INTEGER, width INTEGER, height INTEGER, file_type INTEGER);
+            INSERT INTO afiles VALUES(1,1,NULL,1000,1000,1),(2,1,NULL,1000,1000,1),(3,1,NULL,1000,1000,1);
+            CREATE TABLE atags(id INTEGER PRIMARY KEY,parent_id INTEGER);
+            INSERT INTO atags VALUES(10,NULL),(11,10),(20,NULL);
+            CREATE TABLE afile_tags(file_id INTEGER, tag_id INTEGER, PRIMARY KEY(file_id,tag_id));
+            INSERT INTO afile_tags VALUES(1,11),(1,20),(2,10),(3,20);").unwrap();
         let mut params: QueryParams = serde_json::from_value(serde_json::json!({
-            "searchFileName":"", "searchFileType":0, "sortType":0, "sortOrder":0,
-            "searchAllSubfolders":"", "searchFolder":"", "startDate":0, "endDate":0,
-            "calendarSort":0, "make":"", "model":"", "lensMake":"", "lensModel":"",
-            "locationCc":"", "locationDepth":1, "locationAdmin1":"", "locationName":"",
-            "isFavorite":false, "rating":-1, "tagId":0, "personId":0
-        }))
-        .unwrap();
-        let sidebar_count: i64 = ALocation::get_from_db(0)
-            .unwrap()
-            .iter()
-            .filter(|location| location.cc.is_empty())
-            .flat_map(|location| location.counts.iter())
-            .sum();
-        assert_eq!(sidebar_count, 2);
-        for (depth, admin1, name, expected) in [
-            (1, "", "", vec![8_i64, 9]),
-            (2, "", "", vec![9]),
-            (3, "", "Paris", vec![9]),
+            "searchFileName":"","searchFileType":0,"sortType":0,"sortOrder":0,
+            "searchAllSubfolders":"","searchFolder":"","startDate":0,"endDate":0,
+            "calendarSort":0,"make":"","model":"","lensMake":"","lensModel":"",
+            "locationAdmin1":"","locationName":"","isFavorite":false,"rating":-1,"tagId":0
+        })).unwrap();
+        for (ids, any, expected) in [
+            (vec![10,20],false,vec![1_i64]),
+            (vec![10,20],true,vec![1,2,3]),
+            (vec![10,11],false,vec![1]),
+            (vec![10,10],true,vec![1,2]),
+            (vec![],false,vec![]),
+            (vec![],true,vec![]),
         ] {
-            params.location_depth = depth;
-            params.location_admin1 = admin1.into();
-            params.location_name = name.into();
-            let (joins, conditions, values) = AFile::build_search_query_parts(&params);
-            let mut stmt = conn.prepare(&format!("SELECT a.id FROM afiles a JOIN afolders b ON b.id = a.folder_id {joins} {conditions} ORDER BY a.id")).unwrap();
-            let ids: Vec<i64> = stmt
-                .query_map(rusqlite::params_from_iter(values.iter()), |r| r.get(0))
-                .unwrap()
-                .collect::<Result<_, _>>()
-                .unwrap();
-            assert_eq!(ids, expected);
-            if depth == 1 {
-                assert_eq!(ids.len() as i64, sidebar_count);
-            }
+            params.tag_filter = Some(TagFilter { ids, any });
+            let (joins, conditions, values) = AFile::build_search_query_parts(&params).unwrap();
+            let mut stmt = conn.prepare(&format!("SELECT a.id FROM afiles a JOIN afolders b ON b.id=a.folder_id {joins}{conditions} ORDER BY a.id")).unwrap();
+            let actual = stmt.query_map(rusqlite::params_from_iter(values.iter()), |row| row.get::<_,i64>(0)).unwrap().collect::<Result<Vec<_>,_>>().unwrap();
+            assert_eq!(actual, expected);
+        }
+    }
+}
+
+#[cfg(test)]
+mod browser_filter_tests {
+    use super::*;
+
+    #[test]
+    fn rating_comparisons() {
+        let conn = rusqlite::Connection::open_in_memory().unwrap();
+        conn.execute_batch("CREATE TABLE afiles(id INTEGER, rating INTEGER); CREATE TABLE atags(id INTEGER, parent_id INTEGER);
+            CREATE TABLE afile_tags(file_id INTEGER, tag_id INTEGER);
+            INSERT INTO afiles VALUES(1,0),(2,3),(3,4),(4,5);
+            INSERT INTO atags VALUES(10,NULL),(11,10),(20,NULL);
+            INSERT INTO afile_tags VALUES(2,11),(3,10),(3,20),(4,20);").unwrap();
+        let count = |filters: BrowserFilters| {
+            let mut conditions = Vec::new();
+            AFile::append_browser_filters(&filters, &mut conditions);
+            conn.query_row(&format!("SELECT COUNT(*) FROM afiles a WHERE {}", conditions.join(" AND ")), [], |row| row.get::<_, i64>(0)).unwrap()
+        };
+        for (op, expected) in [("gte", 2), ("eq", 1), ("lte", 3)] {
+            assert_eq!(count(BrowserFilters { rating: Some(4), rating_op: op.into(), ..Default::default() }), expected);
         }
     }
 
     #[test]
-    fn sidebar_groups_partial_locations_and_skips_files_without_any_location() {
-        let fixture = Fixture::new();
-        TEST_DB_PATH.with(|path| {
-            path.replace(Some(
-                fixture.0.join("catalog.db").to_str().unwrap().to_string(),
-            ))
-        });
-        {
-            let conn = open_conn().unwrap();
-            seed(&conn);
+    fn filters_intersect_and_untagged_uses_membership() {
+        let conn = rusqlite::Connection::open_in_memory().unwrap();
+        conn.execute_batch("CREATE TABLE afiles(id INTEGER, is_favorite INTEGER, rating INTEGER, culling_flag INTEGER);
+            CREATE TABLE afile_tags(file_id INTEGER, tag_id INTEGER);
+            INSERT INTO afiles VALUES(1,1,0,1),(2,1,0,1),(3,0,0,1),(4,1,5,1);
+            INSERT INTO afile_tags VALUES(2,10);").unwrap();
+        let filters = BrowserFilters { favorite: Some(1), rating: Some(0), culling: Some(1), tags: Some(0), ..Default::default() };
+        let mut conditions = Vec::new();
+        AFile::append_browser_filters(&filters, &mut conditions);
+        let sql = format!("SELECT a.id FROM afiles a WHERE {}", conditions.join(" AND "));
+        let ids = conn.prepare(&sql).unwrap().query_map([], |row| row.get::<_, i64>(0)).unwrap()
+            .collect::<Result<Vec<_>, _>>().unwrap();
+        assert_eq!(ids, vec![1]);
+        conditions.clear();
+        AFile::append_browser_filters(&BrowserFilters::default(), &mut conditions);
+        assert!(conditions.is_empty());
+        AFile::append_browser_filters(&BrowserFilters { rating: Some(-2), ..Default::default() }, &mut conditions);
+        let sql = format!("SELECT COUNT(*) FROM afiles a WHERE {}", conditions.join(" AND "));
+        assert_eq!(conn.query_row(&sql, [], |row| row.get::<_, i64>(0)).unwrap(), 1);
+    }
+}
+
+#[cfg(test)]
+mod synchronized_group_sort_tests {
+    use super::*;
+
+    #[test]
+    fn group_direction_follows_item_direction_without_changing_group_basis() {
+        for group in [GROUP_BY_DATE_DAY, GROUP_BY_DATE_MONTH, GROUP_BY_DATE_YEAR, GROUP_BY_FOLDER_PATH,
+            GROUP_BY_RATING, GROUP_BY_FILE_TYPE, GROUP_BY_CULLING, GROUP_BY_LOCATION, GROUP_BY_CAMERA, GROUP_BY_LENS] {
+            let asc = AFile::synchronized_group_order(group, 0, 0, 0, 0);
+            let desc = AFile::synchronized_group_order(group, 0, 0, 0, 1);
+            assert_ne!(asc, desc, "group {group}");
+            assert!(asc.contains("ASC"), "{asc}");
+            assert!(desc.contains("DESC"), "{desc}");
         }
+        assert!(AFile::synchronized_group_order(GROUP_BY_FOLDER_PATH, 3, 0, 0, 0).contains("MAX(group_sort) ASC"));
+        assert!(AFile::synchronized_group_order(GROUP_BY_CAMERA, 0, 0, 2, 1).contains("COUNT(*) DESC"));
+    }
 
-        let mut grouped: Vec<(String, String, Vec<String>, Vec<i64>)> = ALocation::get_from_db(0)
-            .unwrap()
-            .into_iter()
-            .map(|location| {
-                (
-                    location.cc,
-                    location.admin1,
-                    location.names,
-                    location.counts,
-                )
-            })
-            .collect();
-        grouped.sort();
+    #[test]
+    fn group_order_applies_to_real_sqlite_rows() {
+        let conn = rusqlite::Connection::open_in_memory().unwrap();
+        conn.execute_batch(
+            "CREATE TABLE grouped(group_id TEXT, label TEXT, group_sort TEXT);
+             INSERT INTO grouped VALUES
+                ('folder-b', 'B', '2'),
+                ('folder-a', 'A', '1'),
+                ('5', 'Five', '5'),
+                ('1', 'One', '1'),
+                ('unknown-camera', 'Unknown', '0'),
+                ('Canon', 'Canon', '2'),
+                ('Sony', 'Sony', '1');"
+        ).unwrap();
 
-        assert_eq!(
-            grouped,
-            vec![
-                ("DE".into(), "Berlin".into(), vec!["Berlin".into()], vec![1]),
-                ("US".into(), "".into(), vec!["".into()], vec![1]),
-                (
-                    "US".into(),
-                    "California".into(),
-                    vec!["".into(), "San Francisco".into()],
-                    vec![1, 1]
-                ),
-            ]
-        );
+        let ids = |group_by: i64, folder_sort: i64, category_sort: i64, sort_order: i64, scope: &str| {
+            let order = AFile::synchronized_group_order(group_by, folder_sort, 0, category_sort, sort_order);
+            let sql = format!("SELECT group_id FROM grouped WHERE {scope} GROUP BY group_id, label ORDER BY {order}");
+            conn.prepare(&sql).unwrap()
+                .query_map([], |row| row.get::<_, String>(0)).unwrap()
+                .collect::<Result<Vec<_>, _>>().unwrap()
+        };
+
+        assert_eq!(ids(GROUP_BY_FOLDER_PATH, 2, 0, 0, "group_id LIKE 'folder-%'"), vec!["folder-a", "folder-b"]);
+        assert_eq!(ids(GROUP_BY_FOLDER_PATH, 2, 0, 1, "group_id LIKE 'folder-%'"), vec!["folder-b", "folder-a"]);
+        assert_eq!(ids(GROUP_BY_RATING, 0, 0, 0, "group_id IN ('1','5')"), vec!["1", "5"]);
+        assert_eq!(ids(GROUP_BY_RATING, 0, 0, 1, "group_id IN ('1','5')"), vec!["5", "1"]);
+        assert_eq!(ids(GROUP_BY_CAMERA, 0, 0, 0, "group_id IN ('Canon','Sony','unknown-camera')"), vec!["Sony", "Canon", "unknown-camera"]);
+        assert_eq!(ids(GROUP_BY_CAMERA, 0, 0, 1, "group_id IN ('Canon','Sony','unknown-camera')"), vec!["Canon", "Sony", "unknown-camera"]);
+    }
+}
+
+#[cfg(test)]
+mod scoped_image_search_tests {
+    use super::*;
+
+    #[test]
+    fn scope_restricts_embedding_candidates_including_empty_scope() {
+        let conn = rusqlite::Connection::open_in_memory().unwrap();
+        conn.execute_batch("CREATE TABLE afiles(id INTEGER, embeds BLOB); INSERT INTO afiles VALUES(1,x'00'),(2,x'00'),(3,x'00');").unwrap();
+        for (scope, expected) in [(Some(&[1_i64, 3][..]), vec![1, 3]), (Some(&[][..]), vec![])] {
+            let (clause, scope_json): (String, Option<String>) = AFile::image_search_scope_condition(scope).unwrap();
+            let sql = format!("SELECT a.id FROM afiles a WHERE a.embeds IS NOT NULL{clause} ORDER BY a.id");
+            let mut stmt = conn.prepare(&sql).unwrap();
+            let ids = stmt.query_map(rusqlite::params_from_iter(scope_json.iter()), |row| row.get::<_, i64>(0))
+                .unwrap().collect::<Result<Vec<_>, _>>().unwrap();
+            assert_eq!(ids, expected);
+        }
     }
 }

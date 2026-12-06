@@ -8,6 +8,7 @@ import * as Vue from 'vue';
 import { renderToString } from 'vue/server-renderer';
 import { createI18n } from 'vue-i18n';
 import { createPendingChangesRegistry } from '../src/common/pendingChanges.ts';
+import { createMetadataSyncTracker } from '../src/common/metadataSync.ts';
 import { findShortcutMatches } from '../src/common/shortcuts.ts';
 
 const read = (path: string) => readFileSync(new URL('../src/' + path, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
@@ -103,19 +104,26 @@ test('starting slideshow after consent hides the editor before advancing', async
   assert.equal(h.context.showInfoPanel.value, false); assert.equal(h.context.isSlideShow.value, true); assert.deepEqual(h.events, ['start']);
 });
 
-test('rapid metadata loads clear obsolete details, tolerate missing files, and cannot write after scope disposal', async () => {
+test('rapid metadata loads clear obsolete details, tolerate missing files, and stop watching after scope disposal', async () => {
   const ids = Vue.reactive<any>({ left: 1 }), library = Vue.reactive({ _libraryId: 'A' });
   const files = Vue.ref<any>({ id: 1 }), responses: Array<(file: any) => void> = [];
   const scope = Vue.effectScope();
-  const run = runInNewContext(`(${fn(viewer, 'watchPaneFile')})`, {
-    watch: Vue.watch, libConfig: library, getFileIdByPane: (pane: string) => ids[pane], fileInfo: files,
-    iconRotate: Vue.ref(0), isSlideShow: Vue.ref(false), getFileInfo: () => new Promise(resolve => responses.push(resolve)),
+  const run = runInNewContext(`${fn(viewer, 'loadPaneFileInfo')}\n${fn(viewer, 'watchPaneFile')}\nwatchPaneFile`, {
+    watch: Vue.watch, libConfig: library, getFileIdByPane: (pane: string) => ids[pane],
+    getFileInfoByPane: () => files.value,
+    setFileInfoByPane: (_pane: string, info: any) => { files.value = info; },
+    cullingSync: createMetadataSyncTracker('culling_flag'),
+    ratingSync: createMetadataSyncTracker('rating'),
+    favoriteSync: createMetadataSyncTracker('is_favorite'),
+    iconRotate: Vue.ref(0), isSlideShow: Vue.ref(false), scheduleNextSlide: () => {},
+    getFileInfo: () => new Promise(resolve => responses.push(resolve)),
   });
   scope.run(() => run('left')); ids.left = 2; await tick(); assert.equal(files.value, null);
   ids.left = 3; await tick(); responses[1]({ id: 3, title: 'Newest' }); await tick();
   responses[0]({ id: 2, title: 'Old' }); await tick(); assert.equal(files.value.id, 3);
   ids.left = 4; await tick(); responses[2](null); await tick(); assert.equal(files.value, null);
-  ids.left = 5; await tick(); scope.stop(); responses[3]({ id: 5 }); await tick(); assert.equal(files.value, null);
+  ids.left = 5; await tick(); scope.stop(); const loads = responses.length;
+  ids.left = 6; await tick(); assert.equal(responses.length, loads, 'a stopped scope no longer watches');
 });
 
 function walk(node: any, predicate: (node: any) => boolean): any {

@@ -18,13 +18,6 @@
         :tooltip="$t('album.add_smart_album')"
         @click="newAlbum(null)"
       />
-      <ContextMenu
-        data-smart-album-reorder-area
-        :menuItems="smartAlbumPanelMenuItems"
-        :iconMenu="IconMore"
-        :smallIcon="true"
-        @open-change="smartAlbumPanelMenuOpen = $event"
-      />
     </div>
 
     <div class="mx-1 mb-2 px-1 shrink-0">
@@ -50,7 +43,7 @@
           v-if="search"
           type="button"
           :disabled="nodes.length === 0"
-          class="mr-1 p-1 rounded-box text-base-content/30 hover:text-base-content/70 disabled:opacity-30"
+          class="cursor-pointer disabled:cursor-default mr-1 p-1 rounded-box text-base-content/30 hover:text-base-content/70 disabled:opacity-30"
           @click="search = ''"
         >
           <IconClose class="w-4 h-4" />
@@ -88,13 +81,7 @@
             (event) => menus[node.id]?.open?.(event.clientX, event.clientY)
           "
         >
-          <IconDragHandle
-            v-if="isReorderingSmartAlbums && !search.trim() && !isSmartFolder(node)"
-            class="smart-album-drag-handle p-1 w-6 h-6 shrink-0 cursor-grab text-base-content/30"
-            :title="$t('album.smart_edit.reorder')"
-            @click.stop
-          />
-          <span v-else-if="isSmartFolder(node)" class="shrink-0 w-4 text-xs">{{
+          <span v-if="isSmartFolder(node)" class="shrink-0 w-4 text-xs">{{
             node.expanded === false ? "▶" : "▼"
           }}</span>
           <IconFolder
@@ -246,7 +233,6 @@ import { getThumbUrl, getThumbnailDataUrl, getThumbnailDataUrlInflight, setThumb
 import {
   IconAdd,
   IconClose,
-  IconDragHandle,
   IconFolder,
   IconFolderCog,
   IconMore,
@@ -265,18 +251,6 @@ const uiStore = useUIStore();
 const nodes = computed<any[]>(() => libConfig.smartAlbums || []);
 const search = ref("");
 const isSearchFocused = ref(false);
-const isReorderingSmartAlbums = ref(false);
-const smartAlbumPanelMenuOpen = ref(false);
-const canReorderSmartAlbums = computed(() => !search.value.trim() && nodes.value.filter(n => !isSmartFolder(n)).length > 1);
-const smartAlbumPanelMenuItems = computed(() => [{
-  label: t('album.smart_edit.reorder'),
-  icon: IconOrder,
-  disabled: !canReorderSmartAlbums.value,
-  action: () => { isReorderingSmartAlbums.value = !isReorderingSmartAlbums.value; },
-}]);
-watch(canReorderSmartAlbums, (canReorder) => {
-  if (!canReorder) isReorderingSmartAlbums.value = false;
-});
 const rows = computed(() => smartTreeRows(nodes.value.map(node => ({ ...node, name: themeDisplayName(node, t) })), search.value));
 const menus = ref<Record<string, any>>({});
 const coverUrls = ref<Record<string, string>>({});
@@ -610,7 +584,6 @@ watch(
     deleting.value = null;
     dragId.value = null;
     coverUrls.value = {};
-    isReorderingSmartAlbums.value = false;
     scheduleCounts();
   },
 );

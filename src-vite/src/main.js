@@ -22,7 +22,6 @@ import { applyAiConfiguration } from '@/common/aiModels'
 import { applyMapServices, migrateLegacyMapServices } from '@/common/mapServices'
 import { fileInfoRevision } from '@/common/fileInfoRefresh'
 import { installDesktopCloseProtection } from '@/common/desktopClose'
-import { clearIndexRecoveryInfo } from '@/common/api'
 
 performance.mark('startup-frontend-started')
 
@@ -192,21 +191,12 @@ async function restoreUiPreferences() {
 }
 
 // Cleanup belongs to the approved exit transaction, never an independent close
-// listener: cancelling a draft dialog must not pause scans or clear recovery.
+// listener: cancelling a draft dialog must not flush state early.
+// Index progress is runtime-only and active scan markers are removed by the
+// backend on exit, so only the library state has to be flushed here.
 async function flushAppStateBeforeExit() {
   if (!faceLibrary._initialized) return;
-  const previous = faceLibrary.index.status;
-  if (previous === 1) faceLibrary.index.status = 2;
-  try {
-    await faceLibrary.save({ throwOnError: true });
-    await clearIndexRecoveryInfo();
-  } catch (error) {
-    if (previous === 1 && faceLibrary.index.status === 2) {
-      faceLibrary.index.status = previous;
-      await faceLibrary.save().catch(() => {});
-    }
-    throw error;
-  }
+  await faceLibrary.save({ throwOnError: true });
 }
 
 // Mount the app
@@ -233,15 +223,6 @@ Promise.all([
 
 // Listen for events
 if (isMainWindow) {
-  listen('settings-appearance-changed', (event) => {
-    config.setAppearance(event.payload)
-  })
-  listen('settings-lightTheme-changed', (event) => {
-    config.setLightTheme(event.payload)
-  })
-  listen('settings-darkTheme-changed', (event) => {
-    config.setDarkTheme(event.payload)
-  })
   listen('settings-scale-changed', (event) => {
     config.setScale(event.payload)
   })
@@ -310,6 +291,9 @@ if (isMainWindow) {
   listen('settings-gridThumbnailCorners-changed', (event) => {
     config.setGridThumbnailCorners(event.payload)
   })
+  listen('settings-gridSpacing-changed', (event) => {
+    config.setGridSpacing(event.payload)
+  })
   listen('settings-gridLabelPrimary-changed', (event) => {
     config.setGridLabelPrimary(event.payload)
   })
@@ -318,6 +302,9 @@ if (isMainWindow) {
   })
   listen('settings-gridThumbnailBadge-changed', (event) => {
     config.setGridThumbnailBadge(event.payload)
+  })
+  listen('settings-gridHoverInfoTooltip-changed', (event) => {
+    config.setGridHoverInfoTooltip(event.payload)
   })
   listen('settings-filmStripViewPreviewPosition-changed', (event) => {
     config.setFilmStripViewPreviewPosition(event.payload)
@@ -363,5 +350,18 @@ if (isMainWindow) {
   })
   listen('libraries-changed', () => {
     config.notifyLibrariesChanged()
+  })
+}
+
+// Theme state must reach every webview except the Settings window that emits it.
+// Listening there would echo the new array back into its own watcher and cause
+// repeated theme application/flicker.
+if (currentWindowLabel !== 'settings') {
+  listen('settings-theme-changed', (event) => {
+    const payload = event.payload || {}
+    config.setAppearance(payload.appearance)
+    config.setLightThemeId(payload.lightThemeId)
+    config.setDarkThemeId(payload.darkThemeId)
+    config.setCustomThemes(payload.customThemes)
   })
 }

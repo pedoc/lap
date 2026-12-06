@@ -102,6 +102,10 @@ export async function resetDbStorageDir() {
 export async function getNetworkProxy() {
   return await invoke('get_network_proxy');
 }
+
+export function getThumbnailCacheSize() {
+  return invoke('get_thumbnail_cache_size');
+}
 export async function setNetworkProxy(proxyUrl) {
   return await invoke('set_network_proxy', { proxyUrl: proxyUrl || null });
 }
@@ -294,7 +298,9 @@ export async function getCurrentLibraryState() {
 }
 
 // Smart query failures must remain distinct from valid empty results.
-export const getSmartQueryCountAndSum = params => invoke('get_smart_query_count_and_sum', { params });
+export async function getSmartQueryCountAndSum(params) {
+  return invoke('get_smart_query_count_and_sum', { params });
+}
 export const getSmartQueryTimeLine = params => invoke('get_smart_query_time_line', { params });
 export const getSmartQueryFiles = (params, offset, limit) => invoke('get_smart_query_files', { params, offset, limit });
 export const getSmartGroupedQueryRows = (params, offset, limit) => invoke('get_smart_grouped_query_rows', { params, offset, limit });
@@ -552,16 +558,6 @@ export async function fetchFolder(path, isRecursive, sort = 0) {
   try {
     const folder = await invoke('fetch_folder', { path, isRecursive, sort });
     if(folder) {
-      // get root folder status
-      folder.is_favorite = await getFolderFavorite(folder.path);
-      folder.is_excluded_from_search = await getFolderSearchExcluded(folder.path);
-      // get folder children's favorite status
-      for (let i = 0; i < folder.children.length; i++) {
-        const child = folder.children[i];
-        child.is_favorite = await getFolderFavorite(child.path);
-        child.is_excluded_from_search = await getFolderSearchExcluded(child.path);
-      }
-      console.log('fetchFolder:', folder);
       return folder;
     };
   } catch (error) {
@@ -1538,9 +1534,10 @@ export async function setFolderSearchExcluded(albumId, folderPath, isExcluded) {
 
 // set file favorite
 export async function setFileFavorite(fileId, isFavorite) {
+  if (!Number.isInteger(fileId) || fileId <= 0) return null;
   try {
     const result = await invoke('set_file_favorite', { fileId, isFavorite });
-    if(result) {
+    if (typeof result === 'number' && result > 0) {
       return result;
     };
   } catch (error) {
@@ -1551,9 +1548,10 @@ export async function setFileFavorite(fileId, isFavorite) {
 
 // set file rating
 export async function setFileRating(fileId, rating) {
+  if (!Number.isInteger(fileId) || fileId <= 0) return null;
   try {
     const result = await invoke('set_file_rating', { fileId, rating });
-    if(result !== null && result !== undefined) {
+    if (typeof result === 'number' && result > 0) {
       return result;
     };
   } catch (error) {
@@ -1564,9 +1562,12 @@ export async function setFileRating(fileId, rating) {
 
 // set file culling status (0: unreviewed, 1: pick, 2: reject)
 export async function setFileCullingFlag(fileId, cullingFlag) {
+  if (!Number.isInteger(fileId) || fileId <= 0) {
+    return null;
+  }
   try {
     const result = await invoke('set_file_culling_flag', { fileId, cullingFlag });
-    if (result !== null && result !== undefined) {
+    if (typeof result === 'number' && result > 0) {
       return result;
     }
   } catch (error) {
@@ -1900,23 +1901,13 @@ export async function cancelIndexing(albumId, libraryId = libConfig._libraryId) 
   }
 }
 
-export async function getIndexRecoveryInfo(libraryId = libConfig._libraryId) {
+export async function getIndexRecoveryInfo(albumId) {
   try {
-    return await invoke('get_index_recovery_info', { libraryId });
+    return await invoke('get_index_recovery_info', { albumId });
   } catch (error) {
     console.error('getIndexRecoveryInfo error:', error);
   }
   return null;
-}
-
-export async function clearIndexRecoveryInfo(libraryId = libConfig._libraryId) {
-  try {
-    await invoke('clear_index_recovery_info', { libraryId });
-    return true;
-  } catch (error) {
-    console.error('Failed to clear index recovery info:', error);
-  }
-  return false;
 }
 
 // listen index progress
