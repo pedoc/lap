@@ -15,7 +15,7 @@
 | 地点模型 | 上游仍使用扁平 `location_cc/admin1/name` 参数，fork 已改为结构化 `locationNodeId` | 保留 `t_map` 结构化节点与谓词；`QueryParams` 同时接受上游参数，并为 `location_admin1`/`location_name` 加 serde 默认值；智能规则 `location` 只接受节点 id，删除扁平模型下已退役的分组测试。 |
 | 搜索 | 上游把搜索移入工具栏并新增作用域结果，fork 有侧栏搜索面板 | 两套入口共存，共享 `libConfig.search.searchText` 与结果快照；侧栏统计与集合/智能查询显式清空 `browserFilters` 与 `searchFileType`；智能相册绕过浏览器筛选。 |
 | 扫描恢复 | 上游以标记文件驱动中断扫描恢复，fork 曾用崩溃追踪 | 采用上游 `showIndexRecoveryMsgbox`/`skipFiles` 流程，移除 fork 的 `recoverySkipFilePath`/`clearIndexRecoveryInfo` 旧路径。 |
-| 文件菜单 | 上游精简菜单并新增对象/OCR/人脸动作，fork 有 `find-person`/`explore-same-folder` 及媒体操作 | 保留 fork 的菜单内容与顺序，接入上游 `RenameFileDialog` 单文件改名；不恢复已退役的批量改名。 |
+| 文件菜单 | 上游精简菜单（移除收藏/评分/标签/评论/加入集合等元数据项）并新增对象/OCR/人脸动作，fork 有 `find-person`/`explore-same-folder` 及媒体操作 | 跟随上游精简菜单，元数据操作改由 FileInfo 面板与快捷键承担；保留 fork 特有的 `find-person`/`explore-same-folder` 等条目，接入上游 `RenameFileDialog` 单文件改名；不恢复已退役的批量改名。 |
 | 标签 | 上游引入层级标签与 AND/OR 多标签筛选 | 采用上游标签树与筛选；标签分组保持退役。 |
 | 主题 | 上游新增稳定主题 ID、自定义主题与多窗口同步 | 采用上游主题实现；保留 fork 内嵌设置不广播守卫（`Settings.vue` 在 `embedded` 时直接返回），各窗口本地应用主题。 |
 | 元数据写入 | 上游用 `metadataSync` 跟踪器统一评分/收藏/剔除，删除 fork 的异步写入函数 | 采用上游 `setSelectedMetadata`/`setCurrentMetadata` 跟踪器；在两者恢复 fork 的键盘重复按同一星级取消评分，内容网格 `setSelectedFileRating` 改为上游委托，避免旧路径绕过跟踪器。 |
@@ -37,11 +37,20 @@
 - `sidebarCounts`、`offlineCatalog`、`releaseWorkflows`、`fileInfoMetadata`、`imageNavigatorLifecycle`、`viewerInfoPanel` 等测试按上游新增参数、函数形状、菜单顺序与工作流输入更新。
 - Rust 侧补齐迁移夹具所需表与列，并为已退役的扁平地点模型删除过时测试；测试仍需串行执行（`--test-threads=1`），并行会触发全局迁移标志干扰。
 
+## 独立审查后的修复
+
+独立只读审查（2026-12-06）确认了三处合并半成品/回归，均已修复并补测：
+
+- 查看器右侧 `FileInfo` 补齐 `tag-states-changed`、`edit-metadata`、`metadata-saved` 接线：内联元数据保存后更新 pane 文件对象并向其他窗口广播；标签增删调用 `syncTagStates`；面板“编辑元数据”按钮复用查看器已有的 `EditMetadataDialog`（`metadataFocus` 改为响应式）。
+- 恢复 fork 的查看器作用域释放守卫：`watchPaneFile` 注册 `onCleanup` 使在途 `getFileInfo` 失效，`loadPaneFileInfo` 在写入前检查释放状态，避免组件卸载或作用域停止后回写并重启幻灯片计时器；`viewerInfoPanel.test.ts` 恢复“释放后迟到响应不得写入”断言，并新增查看器内联标签处理测试。
+- 从 fork 恢复被上游语言文件遗漏的 4 个 key（`settings.browse.section_album`、`settings.browse.show_subfolder_files_hint`、`settings.browse.folder_sort_hint`、`settings.database.restore_created_at`），覆盖全部 17 种语言。
+- 修正本记录中“保留 fork 的菜单内容与顺序”的不准确表述：收藏/评分/标签/评论/加入集合等右键菜单项由上游有意移除，合并结果跟随上游设计，相关操作保留在 FileInfo 面板与快捷键中。
+
 ## 验证记录
 
 | 检查 | 结果 |
 | --- | --- |
-| 前端全量 Node 测试 | 1703 通过，0 失败（`tagFilter.browser.test.mjs` 为上游可选 Playwright 用例，未安装依赖，未计入） |
+| 前端全量 Node 测试 | 1704 通过，0 失败（`tagFilter.browser.test.mjs` 为上游可选 Playwright 用例，未安装依赖，未计入） |
 | 前端生产构建 | 通过 |
 | AI runtime wire | 2 通过，0 失败 |
 | Rust 全量串行测试 | 1013 通过，0 失败，28 项按条件忽略（`--test-threads=1`） |
