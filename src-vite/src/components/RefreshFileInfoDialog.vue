@@ -9,8 +9,9 @@
             <span class="tabular-nums">{{ processed.toLocaleString() }} / {{ activeIds.length.toLocaleString() }}</span>
           </div>
           <progress class="progress progress-primary w-full" :value="processed" :max="Math.max(activeIds.length, 1)"></progress>
-          <div v-if="!checking" class="flex gap-3 text-base-content/60">
+          <div v-if="!checking" class="flex flex-wrap gap-x-3 gap-y-1 text-base-content/60">
             <span>{{ $t('msgbox.file_refresh.succeeded', { count: succeeded.toLocaleString() }) }}</span>
+            <span v-if="warned" class="text-warning">{{ $t('msgbox.file_refresh.metadata_failed', { count: warned.toLocaleString() }) }}</span>
             <span v-if="skipped">{{ $t('msgbox.file_refresh.skipped', { count: skipped.toLocaleString() }) }}</span>
             <span :class="{ 'text-error/70': failed > 0 }">{{ $t('msgbox.file_refresh.failed', { count: failed.toLocaleString() }) }}</span>
           </div>
@@ -37,11 +38,11 @@
 <script setup lang="ts">
 import { onMounted, onBeforeUnmount, ref, watch } from 'vue';
 import { invoke } from '@tauri-apps/api/core';
-import { libConfig } from '@/common/config';
+import { config, libConfig } from '@/common/config';
 import { useUIStore } from '@/stores/uiStore';
 import ModalDialog from '@/components/ModalDialog.vue';
 
-type FileRefreshResult = { file: any; size_delta: number; skipped: boolean; error?: string | null };
+type FileRefreshResult = { file: any; size_delta: number; skipped: boolean; warning?: string | null; error?: string | null };
 const props = defineProps<{ fileIds: number[]; libraryId: string; finishRefresh: (results: FileRefreshResult[]) => Promise<void> }>();
 const emit = defineEmits(['close']);
 const uiStore = useUIStore();
@@ -58,6 +59,7 @@ const processed = ref(0);
 const succeeded = ref(0);
 const skipped = ref(0);
 const failed = ref(0);
+const warned = ref(0);
 const lastError = ref('');
 let disposed = false;
 
@@ -125,9 +127,12 @@ async function runRefresh(ids: number[]) {
         const result = await invoke<FileRefreshResult | null>('refresh_selected_file_info', { libraryId: props.libraryId, fileId, batchId, rebuildPreviews: rebuildPreviews.value });
         if (result) {
           results.push(result);
+          if (result.warning) warned.value++;
           if (result.error) {
             failed.value++;
             lastError.value = result.error;
+          } else if (result.warning) {
+            // Warning-only results are reported through the metadata warning count.
           } else if (result.skipped) skipped.value++;
           else succeeded.value++;
         }

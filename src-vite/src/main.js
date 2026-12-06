@@ -1,7 +1,7 @@
+import { createApp, watch } from 'vue'
 import { libConfig as faceLibrary } from '@/common/config'
 import { recordFaceDiagnostic } from '@/common/faceDiagnostics'
 import { useToast } from '@/common/toast'
-import { createApp } from 'vue'
 import { i18n, initializeLanguage, resolveSystemLanguage } from '@/common/i18n'
 import { locale as getSystemLanguage } from '@tauri-apps/plugin-os'
 import { createPinia } from 'pinia'
@@ -9,10 +9,13 @@ import piniaPersistedState from 'pinia-plugin-persistedstate'
 import { emit, listen } from '@tauri-apps/api/event'
 import { invoke } from '@tauri-apps/api/core'
 import { getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow'
+import { message } from '@tauri-apps/plugin-dialog'
+import { initializeOriginalMedia } from '@/common/utils'
 import { getSystemRegionLocale } from '@/common/api'
 import 'cally'
 import router from '@/common/router'
 import App from '@/App.vue'
+import { normalizeStatusBarFields } from '@/common/statusBarFields'
 import { useConfigStore } from '@/stores/configStore'
 import '@/assets/app.css'
 import { applyAiConfiguration } from '@/common/aiModels'
@@ -61,6 +64,17 @@ void refreshAiConfiguration()
 listen('ai-configuration-changed', () => { void refreshAiConfiguration() })
 listen('library-switched', () => { void refreshAiConfiguration() })
 let settingsSyncRequest = 0
+const originalMediaReady = initializeOriginalMedia().then(() => true, error => {
+  console.error(error)
+  return false
+})
+
+listen('status-bar-fields-changed', ({ payload }) => {
+  const fields = normalizeStatusBarFields(payload)
+  if (JSON.stringify(config.settings.statusBarFields) !== JSON.stringify(fields)) {
+    config.settings.statusBarFields = fields
+  }
+})
 
 listen('montage-config-changed', (event) => {
   // Keep other windows current so their later writes preserve collage preferences.
@@ -76,6 +90,20 @@ listen('image-editor-config-changed', (event) => {
   }
 })
 
+listen('dedup-config-changed', (event) => {
+  // Keep other windows current so their later writes preserve dedup keep rules.
+  if (currentWindowLabel !== 'main') {
+    Object.assign(config.dedup, event.payload)
+  }
+})
+
+listen('af-area-display-changed', (event) => {
+  // All open windows keep the same preference so later store writes preserve it.
+  if (typeof event.payload === 'boolean' && config.mediaViewer.showAfAreas !== event.payload) {
+    config.mediaViewer.showAfAreas = event.payload
+  }
+})
+
 // Resolve Regional Format before components first render dates.
 await getSystemRegionLocale().then((loc) => config.setSystemLocale(loc)).catch(() => {})
 
@@ -83,11 +111,17 @@ if (isMainWindow) {
   config.$subscribe((_mutation, state) => {
     void emit('config-settings-synced', JSON.parse(JSON.stringify(state.settings)))
   })
+  watch(() => config.dedup.keepRules, () => {
+    void emit('dedup-config-changed', JSON.parse(JSON.stringify(config.dedup)))
+  }, { deep: true })
 } else {
   listen('config-settings-synced', async (event) => {
     const request = ++settingsSyncRequest
     if (isSettingsWindow) {
-      // Settings receives application language updates without replacing unsaved fields.
+      // Keep shared preferences in sync while preserving other edits in Settings.
+      if (event.payload.fileDeleteBehavior === 'trash' || event.payload.fileDeleteBehavior === 'permanent') {
+        config.settings.fileDeleteBehavior = event.payload.fileDeleteBehavior
+      }
       config.setLanguage(event.payload.language)
       config.setMediaChat(event.payload.mediaChat)
       if (Object.hasOwn(event.payload, 'sidebarOrder')) config.setSidebarOrder(event.payload.sidebarOrder)
@@ -183,12 +217,19 @@ function mountApp() {
 }
 // Wait for both restored preferences and the shared draft/exit transaction.
 // A close-protection failure must not bypass a still-pending settings restore.
+// The original-media server must settle before the first viewer mounts.
 Promise.all([
   restoreUiPreferences(),
   installDesktopCloseProtection(key => i18n.global.t(key), flushAppStateBeforeExit).catch(error => {
     console.error('Window close protection could not be initialized', error);
   }),
-]).then(mountApp);
+]).then(async () => {
+  const originalMediaAvailable = await originalMediaReady;
+  mountApp();
+  if (!originalMediaAvailable && isMainWindow) {
+    void message(i18n.global.t('image_viewer.media_server_unavailable'), { title: 'Lap', kind: 'error' }).catch(console.error);
+  }
+});
 
 // Listen for events
 if (isMainWindow) {
@@ -209,6 +250,11 @@ if (isMainWindow) {
   })
   listen('settings-language-changed', (event) => {
     config.setLanguage(event.payload, { fromUser: true })
+  })
+  listen('settings-fileDeleteBehavior-changed', (event) => {
+    if (event.payload === 'trash' || event.payload === 'permanent') {
+      config.settings.fileDeleteBehavior = event.payload
+    }
   })
   listen('settings-showToolTip-changed', (event) => {
     config.setShowToolTip(event.payload)
@@ -245,9 +291,6 @@ if (isMainWindow) {
   })
   listen('settings-rawPreviewSource-changed', (event) => {
     config.setRawPreviewSource(event.payload)
-  })
-  listen('settings-rawRenderBrightness-changed', (event) => {
-    config.setRawRenderBrightness(event.payload)
   })
   listen('settings-mapProvider-changed', (event) => {
     config.setMapProvider(event.payload)

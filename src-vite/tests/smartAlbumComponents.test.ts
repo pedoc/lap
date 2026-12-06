@@ -309,6 +309,7 @@ test("actual sidebar template keeps collapsed children hidden and shows explicit
       IconEdit: stub,
       IconTrash: stub,
       IconOrder: stub,
+      IconSearch: stub,
     },
     "SmartAlbumList.vue",
   );

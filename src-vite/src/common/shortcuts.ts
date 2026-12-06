@@ -22,14 +22,15 @@ export type ShortcutActionId =
   | 'file.openExternalApp'
   | 'file.editImage'
   | 'file.copy'
+  | 'file.copyPath'
   | 'file.paste'
   | 'file.selectAll'
   | 'file.selectNone'
   | 'file.invertSelection'
   | 'file.rename'
   | 'file.moveTo'
-  | 'file.moveToFolder'
   | 'file.trash'
+  | 'file.deletePermanently'
   | 'file.reveal'
   | 'file.searchSimilar'
   | 'meta.favorite'
@@ -44,11 +45,12 @@ export type ShortcutActionId =
   | 'meta.culling.unreviewed'
   | 'meta.tag'
   | 'meta.collection'
-  | 'meta.comment'
+  | 'meta.edit'
   | 'meta.rotate'
   | 'meta.rotateCounterclockwise'
   | 'meta.info'
   | 'view.quickPreview'
+  | 'view.togglePlayback'
   | 'view.close'
   | 'view.next'
   | 'view.previous'
@@ -61,6 +63,9 @@ export type ShortcutActionId =
   | 'view.zoomInDirectional'
   | 'view.zoomOutDirectional'
   | 'view.zoomFit'
+  | 'view.cycleRawPreview'
+  | 'view.toggleAfAreas'
+  | 'view.toggleFullscreen'
   | 'view.cycleBackground'
   | 'view.backgroundTheme'
   | 'view.backgroundBlack'
@@ -80,6 +85,8 @@ export interface ShortcutBinding {
   modifiers?: readonly ShortcutModifier[];
   platforms?: readonly ShortcutPlatform[];
   allowShift?: boolean;
+  /** Narrow this binding to some of the definition's contexts, e.g. an alias only the viewers accept. */
+  contexts?: readonly ShortcutContext[];
   label: ShortcutLabel;
 }
 
@@ -161,7 +168,7 @@ export const SHORTCUTS: readonly ShortcutDefinition[] = [
     id: 'app.search',
     contexts: ['global'],
     defaultBindings: [
-      { code: 'Slash', modifiers: ['cmdOrCtrl'], label: { mac: '⌘/', windows: 'Ctrl+/', linux: 'Ctrl+/' } },
+      { code: 'Slash', modifiers: ['cmdOrCtrl'], allowShift: true, label: { mac: '⌘/', windows: 'Ctrl+/', linux: 'Ctrl+/' } },
     ],
   },
   {
@@ -175,21 +182,30 @@ export const SHORTCUTS: readonly ShortcutDefinition[] = [
     id: 'file.openExternalApp',
     contexts: ['content'],
     defaultBindings: [
-      { code: 'KeyE', modifiers: ['cmdOrCtrl'], label: { mac: '⌘E', windows: 'Ctrl+E', linux: 'Ctrl+E' } },
+      { code: 'KeyE', modifiers: ['cmdOrCtrl', 'shift'], label: { mac: '⇧⌘E', windows: 'Ctrl+Shift+E', linux: 'Ctrl+Shift+E' } },
     ],
   },
   {
     id: 'file.editImage',
     contexts: ['content'],
     defaultBindings: [
-      { code: 'KeyE', allowShift: true, label: 'E' },
+      { code: 'KeyE', modifiers: ['cmdOrCtrl'], label: { mac: '⌘E', windows: 'Ctrl+E', linux: 'Ctrl+E' } },
+    ],
+  },
+  {
+    id: 'file.copyPath',
+    contexts: ['content', 'image-viewer'],
+    defaultBindings: [
+      { code: 'KeyC', modifiers: ['meta', 'alt'], platforms: ['mac'], label: '⌥⌘C' },
+      { code: 'KeyC', modifiers: ['ctrl', 'shift'], platforms: ['windows', 'linux'], label: 'Ctrl+Shift+C' },
     ],
   },
   {
     id: 'file.copy',
     contexts: ['content'],
     defaultBindings: [
-      { code: 'KeyC', modifiers: ['cmdOrCtrl'], allowShift: true, label: { mac: '⌘C', windows: 'Ctrl+C', linux: 'Ctrl+C' } },
+      { code: 'KeyC', modifiers: ['meta'], platforms: ['mac'], allowShift: true, label: '⌘C' },
+      { code: 'KeyC', modifiers: ['ctrl'], platforms: ['windows', 'linux'], label: 'Ctrl+C' },
     ],
   },
   {
@@ -231,19 +247,22 @@ export const SHORTCUTS: readonly ShortcutDefinition[] = [
   {
     id: 'file.moveTo',
     contexts: ['content'],
-    defaultBindings: [{ code: 'KeyM', allowShift: true, label: 'M' }],
-  },
-  {
-    id: 'file.moveToFolder',
-    contexts: ['content'],
     defaultBindings: [{ code: 'KeyM', modifiers: ['cmdOrCtrl', 'shift'], label: { mac: '⇧⌘M', windows: 'Ctrl+Shift+M', linux: 'Ctrl+Shift+M' } }],
   },
   {
     id: 'file.trash',
     contexts: ['content'],
     defaultBindings: [
-      { key: 'Backspace', modifiers: ['meta'], platforms: ['mac'], allowShift: true, label: { mac: '⌘⌫' } },
-      { key: 'Delete', platforms: ['windows', 'linux'], allowShift: true, label: { windows: 'Del', linux: 'Del' } },
+      { key: 'Backspace', modifiers: ['meta'], platforms: ['mac'], label: { mac: '⌘⌫' } },
+      { key: 'Delete', label: { mac: '⌦', windows: 'Del', linux: 'Del' } },
+    ],
+  },
+  {
+    id: 'file.deletePermanently',
+    contexts: ['content'],
+    defaultBindings: [
+      { key: 'Backspace', modifiers: ['meta', 'alt'], platforms: ['mac'], label: { mac: '⌘⌥⌫' } },
+      { key: 'Delete', modifiers: ['shift'], platforms: ['windows', 'linux'], label: { windows: 'Shift+Del', linux: 'Shift+Del' } },
     ],
   },
   {
@@ -337,9 +356,9 @@ export const SHORTCUTS: readonly ShortcutDefinition[] = [
     defaultBindings: [{ code: 'KeyB', label: 'B' }],
   },
   {
-    id: 'meta.comment',
+    id: 'meta.edit',
     contexts: ['content', 'media-viewer', 'image-viewer'],
-    defaultBindings: [{ code: 'KeyD', allowShift: true, label: 'D' }],
+    defaultBindings: [{ code: 'KeyM', label: 'M' }],
   },
   {
     id: 'meta.rotate',
@@ -356,7 +375,8 @@ export const SHORTCUTS: readonly ShortcutDefinition[] = [
     contexts: ['content', 'media-viewer', 'image-viewer'],
     defaultBindings: [
       { code: 'KeyI', allowShift: true, label: 'I' },
-      { code: 'KeyI', modifiers: ['cmdOrCtrl'], allowShift: true, label: { mac: '⌘I', windows: 'Ctrl+I', linux: 'Ctrl+I' } },
+      // The viewers accept the platform info shortcut; the gallery keeps Ctrl/⌘+I for invert selection.
+      { code: 'KeyI', modifiers: ['cmdOrCtrl'], allowShift: true, contexts: ['media-viewer', 'image-viewer'], label: { mac: '⌘I', windows: 'Ctrl+I', linux: 'Ctrl+I' } },
     ],
   },
   {
@@ -372,6 +392,11 @@ export const SHORTCUTS: readonly ShortcutDefinition[] = [
     id: 'view.close',
     contexts: ['content', 'image-viewer', 'settings'],
     defaultBindings: [{ key: 'Escape', label: 'Esc' }],
+  },
+  {
+    id: 'view.togglePlayback',
+    contexts: ['content', 'media-viewer', 'image-viewer'],
+    defaultBindings: [{ key: ' ', label: 'Space' }, { key: 'Space', label: 'Space' }],
   },
   {
     id: 'view.next',
@@ -435,6 +460,24 @@ export const SHORTCUTS: readonly ShortcutDefinition[] = [
     defaultBindings: [{ code: 'KeyZ', label: 'Z' }],
   },
   {
+    id: 'view.cycleRawPreview',
+    contexts: ['content', 'media-viewer', 'image-viewer'],
+    defaultBindings: [{ code: 'KeyR', modifiers: ['alt'], label: { mac: '⌥R', windows: 'Alt+R', linux: 'Alt+R' } }],
+  },
+  {
+    id: 'view.toggleFullscreen',
+    contexts: ['content', 'media-viewer', 'image-viewer'],
+    defaultBindings: [
+      { code: 'KeyF', modifiers: ['ctrl', 'meta'], platforms: ['mac'], label: '⌃⌘F' },
+      { key: 'F11', platforms: ['windows', 'linux'], label: 'F11' },
+    ],
+  },
+  {
+    id: 'view.toggleAfAreas',
+    contexts: ['content', 'media-viewer', 'image-viewer'],
+    defaultBindings: [{ code: 'KeyA', modifiers: ['alt'], label: { mac: '⌥A', windows: 'Alt+A', linux: 'Alt+A' } }],
+  },
+  {
     id: 'view.cycleBackground',
     contexts: ['content', 'media-viewer', 'image-viewer'],
     defaultBindings: [
@@ -494,13 +537,17 @@ export function matchesShortcut(
   return getShortcut(actionId).defaultBindings.some((binding) => matchesBinding(binding, event, platform));
 }
 
+function bindingAppliesToContext(binding: ShortcutBinding, context: ShortcutContext): boolean {
+  return !binding.contexts || binding.contexts.includes(context);
+}
+
 export function findShortcutMatches(
   context: ShortcutContext,
   event: ShortcutEventLike,
   platform: ShortcutPlatform = DEFAULT_PLATFORM,
 ): ShortcutActionId[] {
   return getShortcutsByContext(context)
-    .filter((shortcut) => shortcut.defaultBindings.some((binding) => matchesBinding(binding, event, platform)))
+    .filter((shortcut) => shortcut.defaultBindings.some((binding) => bindingAppliesToContext(binding, context) && matchesBinding(binding, event, platform)))
     .map((shortcut) => shortcut.id);
 }
 
@@ -512,6 +559,7 @@ export function getShortcutConflicts(
 
   for (const shortcut of getShortcutsByContext(context)) {
     for (const binding of shortcut.defaultBindings) {
+      if (!bindingAppliesToContext(binding, context)) continue;
       if (!isBindingAvailableOnPlatform(binding, platform)) continue;
       for (const signature of getBindingSignatures(binding, platform)) {
         const actions = actionsBySignature.get(signature) ?? [];
@@ -567,7 +615,7 @@ function matchesBinding(
 ): boolean {
   if (!isBindingAvailableOnPlatform(binding, platform)) return false;
   if (binding.key && event.key !== binding.key) return false;
-  if (binding.code && event.code !== binding.code) return false;
+  if (binding.code && !matchesKeyCode(binding.code, event)) return false;
 
   const modifiers = new Set(binding.modifiers ?? []);
   const expectsCtrl = modifiers.has('ctrl') || (modifiers.has('cmdOrCtrl') && platform !== 'mac');
@@ -583,4 +631,36 @@ function matchesBinding(
 
 function isBindingAvailableOnPlatform(binding: ShortcutBinding, platform: ShortcutPlatform): boolean {
   return !binding.platforms || binding.platforms.includes(platform);
+}
+
+// Bindings match the character the active layout produces, not the physical
+// QWERTY slot of event.code. On AZERTY the key labelled "Q" sits on the
+// physical KeyA position, so matching by code made Cmd-Q trigger Select All
+// (and swallowed the system quit accelerator); the comma lives on the
+// physical Semicolon slot, breaking Cmd-, too. Latin layouts (including
+// Dvorak and Colemak) therefore match by character; non-Latin layouts
+// (Cyrillic, Greek, ...) fall back to the physical key so shortcuts stay
+// reachable when event.key is not an ASCII character. Digits keep physical
+// matching because shifted digit slots produce symbols, not digits.
+const CODE_CHAR: Record<string, string> = {
+  Comma: ',',
+  Period: '.',
+  Slash: '/',
+  Semicolon: ';',
+  Quote: "'",
+  Backquote: '`',
+  Backslash: '\\',
+  BracketLeft: '[',
+  BracketRight: ']',
+  Minus: '-',
+  Equal: '=',
+};
+
+function matchesKeyCode(code: string, event: ShortcutEventLike): boolean {
+  const expected = /^Key([A-Z])$/.exec(code)?.[1]?.toLowerCase() ?? CODE_CHAR[code];
+  const key = event.key ?? '';
+  if (expected && key.length === 1 && /[\x20-\x7E]/.test(key)) {
+    return key.toLowerCase() === expected;
+  }
+  return event.code === code;
 }

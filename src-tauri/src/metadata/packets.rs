@@ -181,19 +181,10 @@ pub(super) fn extract(bytes: &[u8]) -> Vec<Vec<u8>> {
                 pos = next + (len & 1);
             }
         }
-    } else if bytes.starts_with(b"8BPS") {
-        if let Ok(Some(packet)) = exiftool_rs::writer::psd_writer::resource(bytes, 1060) {
-            push(&mut out, packet);
-        }
     } else if matches!(
         bytes.get(4..8),
         Some(b"ftyp" | b"moov" | b"mdat" | b"wide" | b"free" | b"skip" | b"jP  ")
     ) {
-        if let Ok(items) = exiftool_rs::writer::heif_writer::read_metadata(bytes) {
-            if let Some(packet) = items.xmp {
-                push(&mut out, &packet);
-            }
-        }
         boxes(bytes, 0, &mut out);
     }
     out
@@ -305,7 +296,7 @@ mod tests {
         let guid = "0123456789ABCDEF0123456789ABCDEF";
         let standard = format!(
             "<rdf:RDF xmlns:rdf=\"{}\"><rdf:Description xmlns:n=\"http://ns.adobe.com/xmp/note/\" n:HasExtendedXMP=\"{guid}\"/></rdf:RDF>",
-            crate::t_xmp::NS_RDF
+            crate::metadata::xmp::NS_RDF
         );
         let packet = b"<extended/>";
         let mut main = b"http://ns.adobe.com/xap/1.0/\0".to_vec();
@@ -430,7 +421,7 @@ mod guid_regressions {
         let guid = "0123456789ABCDEF0123456789ABCDEF";
         let xml = format!(
             "<rdf:RDF xmlns:rdf=\"{}\"><rdf:Description xmlns:n=\"http://ns.adobe.com/xmp/note/\"><n:HasExtendedXMP/><n:HasExtendedXMP>{guid}</n:HasExtendedXMP></rdf:Description></rdf:RDF>",
-            crate::t_xmp::NS_RDF
+            crate::metadata::xmp::NS_RDF
         );
         assert_eq!(extended_guid(xml.as_bytes()).as_deref(), Some(guid));
     }

@@ -347,6 +347,10 @@ export async function getAllAlbumFolders() {
   return [];
 }
 
+export async function getAllAlbumFoldersIncludingExcluded() {
+  return await invoke('get_all_album_folders', { includeExcluded: true });
+}
+
 export async function listAlbums() {
   try {
     return await invoke('get_all_albums', { refreshAccessibility: false });
@@ -705,9 +709,13 @@ export async function copyFolder(folderPath, newFolderPath, newAlbumId = 0, conf
 }
 
 // delete a folder (move to trash)
-export async function deleteFolder(folderPath) {
+export function prepareFolderDelete(folderPath, libraryId) {
+  return invoke('prepare_folder_delete', { folderPath, libraryId });
+}
+
+export async function deleteFolder(folderPath, libraryId, expectedIdentity) {
   try {
-    const result = await invoke('delete_folder', { folderPath });
+    const result = await invoke('delete_folder', { folderPath, libraryId, expectedIdentity });
     return result;
   } catch (error) {
     console.log('Failed to delete folder:', error);
@@ -716,9 +724,9 @@ export async function deleteFolder(folderPath) {
 };
 
 // permanently delete a folder (skip trash)
-export async function deleteFolderPermanently(folderPath) {
+export async function deleteFolderPermanently(folderPath, libraryId, expectedIdentity) {
   try {
-    return await invoke('delete_folder_permanently', { folderPath });
+    return await invoke('delete_folder_permanently', { folderPath, libraryId, expectedIdentity });
   } catch (error) {
     console.error('Failed to permanently delete folder:', error);
     throw error;
@@ -1068,15 +1076,24 @@ export async function syncAlbumFolderMtimes(albumId, folderId, folderPath) {
   return null;
 };
 
-export async function refreshAlbumSubfolders(albumId, folderPath) {
-  return await invoke('refresh_album_subfolders', { albumId, folderPath });
+export async function refreshAlbumFolders(albumId, folderPath, libraryId) {
+  return await invoke('refresh_album_folders', {
+    albumId,
+    folderPath,
+    libraryId,
+    groupRawJpegPairs: Boolean(config.settings.groupRawJpegPairs),
+  });
+}
+
+export async function reconcileRawJpegPairs(libraryId, enabled) {
+  return await invoke('reconcile_raw_jpeg_pairs', { libraryId, enabled });
 }
 
 // get the thumbnail count of the folder
 export async function getFolderThumbCount(folderId) {
   try {
     let count = await invoke('get_folder_thumb_count', { 
-      fileType: config.search.fileType,
+      fileType: 0,
       folderId, 
     });
     if(count) {
@@ -1115,9 +1132,9 @@ export async function copyEditedImage(params) {
 }
 
 // copy up to 10 content items to clipboard (pairs contain two files)
-export async function copyImages(filePaths) {
+export async function copyImages(filePaths, filesOnly = false) {
   try {
-    return await invoke('copy_images', { filePaths });
+    return await invoke('copy_images', { filePaths, filesOnly });
   } catch (error) {
     console.error('Failed to copy files to clipboard:', error);
     return 0;
@@ -1152,22 +1169,22 @@ export async function withFileTransferBatch(action) {
 
 // move a file
 export async function moveFile(fileId, filePath, newFolderId, newFolderPath, conflictPolicy = 'keep_both', batchId = null) {
-  return await invoke('move_file', { fileId, filePath, newFolderId, newFolderPath, conflictPolicy, batchId });
+  return await invoke('move_file', { fileId, filePath, newFolderId, newFolderPath, conflictPolicy, batchId, groupRawPairs: Boolean(config.settings.groupRawJpegPairs) });
 }
 
 export async function moveFileOutsideLibrary(fileId, filePath, newFolderPath, conflictPolicy = 'keep_both', batchId = null) {
-  return await invoke('move_file_outside_library', { fileId, filePath, newFolderPath, conflictPolicy, batchId });
+  return await invoke('move_file_outside_library', { fileId, filePath, newFolderPath, conflictPolicy, batchId, groupRawPairs: Boolean(config.settings.groupRawJpegPairs) });
 }
 
 // copy a file
 export async function copyFile(filePath, newFolderPath, conflictPolicy = 'keep_both', batchId = null) {
-  return await invoke('copy_file', { filePath, newFolderPath, conflictPolicy, batchId });
+  return await invoke('copy_file', { filePath, newFolderPath, conflictPolicy, batchId, groupRawPairs: Boolean(config.settings.groupRawJpegPairs) });
 }
 
 // delete a file
 export async function deleteFile(fileId, filePath) {
   try {
-    return await invoke('delete_file', { libraryId:libConfig._libraryId, fileId, filePath });
+    return await invoke('delete_file', { libraryId:libConfig._libraryId, fileId, filePath, groupRawPairs: Boolean(config.settings.groupRawJpegPairs) });
   } catch (error) {
     console.error('deleteFile error:', error);
     throw error;
@@ -1177,7 +1194,7 @@ export async function deleteFile(fileId, filePath) {
 // delete a file permanently
 export async function deleteFilePermanently(fileId, filePath) {
   try {
-    return await invoke('delete_file_permanently', { libraryId:libConfig._libraryId, fileId, filePath });
+    return await invoke('delete_file_permanently', { libraryId:libConfig._libraryId, fileId, filePath, groupRawPairs: Boolean(config.settings.groupRawJpegPairs) });
   } catch (error) {
     console.error('deleteFilePermanently error:', error);
     throw error;
@@ -1193,27 +1210,20 @@ export async function deleteDbFile(fileId) {
   }
 }
 
-export async function batchDeleteFiles(files, permanently = false) {
+export async function batchDeleteFiles(files, permanently = false, selection = null) {
   try {
-    if (!permanently) return { jobId: (await startMediaJob('move', {files})).jobId };
-    return await invoke('batch_delete_files', { libraryId:libConfig._libraryId, files, permanently });
+    // The trash job is a managed library move; its request schema is fixed, so
+    // RAW-pair grouping and the delete selection only apply to the direct path.
+    if (!permanently) return { jobId: (await startMediaJob('move', { files })).jobId };
+    return await invoke('batch_delete_files', { libraryId:libConfig._libraryId, files, permanently, groupRawPairs: Boolean(config.settings.groupRawJpegPairs), selection });
   } catch (error) {
     console.error('batchDeleteFiles error:', error);
     throw error;
   }
 }
 
-// edit file comment
-export async function editFileComment(fileId, comment) {
-  try {
-    const result = await invoke('edit_file_comment', { fileId, comment });
-    if(result) {
-      return result;
-    };
-  } catch (error) {
-    console.log('Failed to edit file comment:', error);
-  }
-  return null;
+export function editFileMetadata(libraryId, fileIds, changes) {
+  return invoke('edit_file_metadata', { libraryId, fileIds, changes });
 }
 
 // get file thumb
@@ -1251,8 +1261,8 @@ export async function getFileThumbById(fileId, thumbnailSize, forceRegenerate = 
   return null;
 }
 
-export async function getFileThumbs(files, thumbnailSize, forceRegenerate = false, trustCached = false) {
-  const thumbs = await invoke('get_file_thumbs', { files, thumbnailSize, rawDisplayOptions: getRawDisplayOptions(), forceRegenerate, trustCached });
+export async function getFileThumbs(files, thumbnailSize, forceRegenerate = false) {
+  const thumbs = await invoke('get_file_thumbs', { files, thumbnailSize, rawDisplayOptions: getRawDisplayOptions(), forceRegenerate });
   if (!Array.isArray(thumbs) || thumbs.length !== files.length) {
     throw new Error(`Invalid thumbnail batch response: expected ${files.length} results, received ${Array.isArray(thumbs) ? thumbs.length : 'a non-array response'}`);
   }
@@ -1290,14 +1300,27 @@ export async function updateFileInfo(fileId, filePath) {
   return null;
 }
 
+// Regenerate a video thumbnail without refreshing metadata.
+export async function changeVideoThumbnail(libraryId, fileId, seekPercent) {
+  return invoke('change_video_thumbnail', { libraryId, fileId, seekPercent, thumbnailSize: config.settings.thumbnailSize });
+}
+
 // refresh a file's info from disk; returns { file, size_delta, skipped }
 export async function refreshFileInfo(libraryId, fileId) {
   try {
-    return await invoke('refresh_selected_file_info', { libraryId, fileId });
+    return await invoke('refresh_selected_file_info', { libraryId, fileId, thumbnailSize: config.settings.thumbnailSize, rawDisplayOptions: getRawDisplayOptions() });
   } catch (error) {
     console.log('Failed to refresh file info:', error);
   }
   return null;
+}
+
+export function importFiles(filePaths, folderId, folderPath, libraryId, onProgress) {
+  const channel = new Channel(typeof onProgress === 'function' ? onProgress : () => {});
+  return invoke('import_files', {
+    filePaths, folderId, folderPath, libraryId, onProgress: channel,
+    groupRawJpegPairs: Boolean(config.settings.groupRawJpegPairs),
+  });
 }
 
 export async function importFile(filePath, folderId, folderPath, throwOnError = false, libraryId = libConfig._libraryId) {
@@ -1312,7 +1335,11 @@ export async function importFile(filePath, folderId, folderPath, throwOnError = 
 }
 
 export async function importAndOrganize(albumId, sourcePath, destinationPath, layout, completedPaths = []) {
-  return await invoke('import_and_organize', { albumId, sourcePath, destinationPath, layout, completedPaths, libraryId: libConfig._libraryId || null });
+  return await invoke('import_and_organize', {
+    albumId, sourcePath, destinationPath, layout, completedPaths,
+    libraryId: libConfig._libraryId || null,
+    groupRawJpegPairs: Boolean(config.settings.groupRawJpegPairs),
+  });
 }
 
 export async function cancelImportAndOrganize() {
@@ -1357,7 +1384,11 @@ export async function hasImportableClipboard() {
 }
 
 export async function importClipboard(folderId, folderPath) {
-  return await invoke('import_clipboard', { folderId, folderPath });
+  return await invoke('import_clipboard', {
+    folderId,
+    folderPath,
+    groupRawJpegPairs: Boolean(config.settings.groupRawJpegPairs),
+  });
 }
 
 export async function importFromDrag(folderId, folderPath) {
@@ -1555,28 +1586,12 @@ export async function batchUpdateFileMetadata(params) {
 
 // tags
 
-export async function getTagGroupName(id) {
-  return invoke('get_tag_group_name', { id });
+export async function getTagSubtreeInfo(tagId) {
+  return invoke('get_tag_subtree_info', { tagId });
 }
 
-export async function getTagGroups() {
-  return invoke('get_tag_groups');
-}
-
-export async function saveTagGroup(id, name) {
-  return invoke('save_tag_group', { id, name });
-}
-
-export async function reorderTagGroups(ids) {
-  return invoke('reorder_tag_groups', { ids });
-}
-
-export async function deleteTagGroup(id) {
-  return invoke('delete_tag_group', { id });
-}
-
-export async function moveTagsToGroup(tagIds, groupId) {
-  return invoke('move_tags_to_group', { tagIds, groupId });
+export async function moveTag(tagId, parentId = null) {
+  return invoke('move_tag', { tagId, parentId });
 }
 
 // get all tags
@@ -1603,9 +1618,9 @@ export async function getTagCounts() {
 }
 
 // get tag name by id
-export async function getTagName(tagId, includeGroup = false) {
+export async function getTagName(tagId) {
   try {
-    const tagName = await invoke('get_tag_name', { tagId, includeGroup });
+    const tagName = await invoke('get_tag_name', { tagId });
     if (tagName) {
       return tagName;
     }
@@ -1616,9 +1631,9 @@ export async function getTagName(tagId, includeGroup = false) {
 }
 
 // create a new tag
-export async function createTag(name, groupId = null) {
+export async function createTag(name, parentId = null) {
   try {
-    const result = await invoke('create_tag', { name, groupId });
+    const result = await invoke('create_tag', { name, parentId });
     return result;
   } catch (error) {
     console.error('Failed to create tag:', error);
@@ -1915,8 +1930,8 @@ export async function listenIndexProgress(callback) {
 // deduplication
 
 // start deduplication scan
-export async function dedupStartScan(params = null, collectionId = null, fileIds = null) {
-  return await invoke('dedup_start_scan', { params, collectionId, fileIds, libraryId: libConfig._libraryId || null });
+export async function dedupStartScan(params = null, collectionId = null, fileIds = null, keepRules = null) {
+  return await invoke('dedup_start_scan', { params, collectionId, fileIds, keepRules, libraryId: libConfig._libraryId || null, groupRawPairs: Boolean(config.settings.groupRawJpegPairs) });
 }
 
 // get deduplication scan status
@@ -1942,7 +1957,7 @@ export async function dedupCancelScan() {
 // list deduplication groups
 export async function dedupListGroups(page = 1, pageSize = 0, sortBy = 'size_desc', filter = 'all') {
   try {
-    const groups = await invoke('dedup_list_groups', { page, pageSize, sortBy, filter });
+    const groups = await invoke('dedup_list_groups', { page, pageSize, sortBy, filter, groupRawPairs: Boolean(config.settings.groupRawJpegPairs) });
     return groups;
   } catch (error) {
     console.error('dedupListGroups error:', error);
@@ -1952,7 +1967,7 @@ export async function dedupListGroups(page = 1, pageSize = 0, sortBy = 'size_des
 // get deduplication overview
 export async function dedupGetOverview() {
   try {
-    const overview = await invoke('dedup_get_overview');
+    const overview = await invoke('dedup_get_overview', { libraryId: libConfig._libraryId, groupRawPairs: Boolean(config.settings.groupRawJpegPairs) });
     return overview;
   } catch (error) {
     console.error('dedupGetOverview error:', error);
@@ -1961,19 +1976,32 @@ export async function dedupGetOverview() {
 
 // set keep file in duplicate group
 export async function dedupSetKeep(groupId, fileId) {
-  return await invoke('dedup_set_keep', { groupId, fileId });
+  return await invoke('dedup_set_keep', { groupId, fileId, groupRawPairs: Boolean(config.settings.groupRawJpegPairs) });
+}
+
+export async function dedupGetGroupItems(groupId) {
+  return await invoke('dedup_get_group_items', {
+    groupId,
+    groupRawPairs: Boolean(config.settings.groupRawJpegPairs),
+  });
 }
 
 // Delete explicitly selected duplicates or every removable duplicate.
 export async function dedupDelete({
   groupIds = null,
   fileIds = null,
+  similarGroupId = null,
   deleteAll = false,
   permanently = false,
+  preview = false,
+  planToken = null,
 } = {}) {
   try {
     return await invoke('dedup_delete', {
-      request: { groupIds, fileIds, deleteAll, permanently },
+      request: {
+        groupIds, fileIds, similarGroupId, deleteAll, permanently, preview, planToken,
+        groupRawPairs: Boolean(config.settings.groupRawJpegPairs),
+      },
     });
   } catch (error) {
     console.error('dedupDelete error:', error);
@@ -1986,8 +2014,8 @@ export async function listenDedupScanProgress(callback) {
   return await listen('dedup-scan-progress', callback);
 }
 
-export async function similarStartScan(scopeKey, sourceVersion, similarityThreshold, params = null, collectionId = null, fileIds = null) {
-  return await invoke('similar_start_scan', { scopeKey, sourceVersion, similarityThreshold, params, collectionId, fileIds, libraryId: libConfig._libraryId || null });
+export async function similarStartScan(scopeKey, sourceVersion, similarityThreshold, params = null, collectionId = null, fileIds = null, keepRules = null) {
+  return await invoke('similar_start_scan', { scopeKey, sourceVersion, similarityThreshold, params, collectionId, fileIds, keepRules, libraryId: libConfig._libraryId || null, groupRawPairs: Boolean(config.settings.groupRawJpegPairs) });
 }
 
 export async function similarGetScanStatus() {
@@ -1999,14 +2027,14 @@ export async function similarCancelScan() {
 }
 
 export async function similarGetEligibleCount(params = null, collectionId = null, fileIds = null) {
-  return await invoke('similar_get_eligible_count', { params, collectionId, fileIds });
+  return await invoke('similar_get_eligible_count', { params, collectionId, fileIds, groupRawPairs: Boolean(config.settings.groupRawJpegPairs) });
 }
 
 export async function similarListGroups(scopeKey, limit = 100, offset = 0) {
   return await invoke('similar_list_groups', { scopeKey, limit, offset });
 }
-export async function similarGetOverview(scopeKey) { return await invoke('similar_get_overview', { scopeKey }); }
-export async function similarGetGroup(groupId, scopeKey) { return await invoke('similar_get_group', { groupId, scopeKey }); }
+export async function similarGetOverview(scopeKey) { return await invoke('similar_get_overview', { scopeKey, groupRawPairs: Boolean(config.settings.groupRawJpegPairs) }); }
+export async function similarGetGroup(groupId, scopeKey) { return await invoke('similar_get_group', { groupId, scopeKey, groupRawPairs: Boolean(config.settings.groupRawJpegPairs) }); }
 export async function similarSetKeep(groupId, fileId, scopeKey) { return await invoke('similar_set_keep', { groupId, fileId, scopeKey }); }
 export async function similarHasScan(scopeKey) { return await invoke('similar_has_scan', { scopeKey }); }
 

@@ -5,7 +5,10 @@ import { runInNewContext } from 'node:vm';
 import { stripTypeScriptTypes } from 'node:module';
 import { thumbnailSelectionScope } from '../src/common/thumbnailRebuild.ts';
 const availabilitySource = readFileSync(new URL('../src/common/availability.ts', import.meta.url), 'utf8');
-const actionSource = availabilitySource.slice(availabilitySource.indexOf('const originalActions'));
+const actionSource = availabilitySource.slice(
+  availabilitySource.indexOf('const originalActions'),
+  availabilitySource.indexOf('const localContentActions'),
+);
 const requiresOriginalAction = runInNewContext(`${stripTypeScriptTypes(actionSource).replace('export function requiresOriginalAction', 'function requiresOriginalAction')}
 ;requiresOriginalAction`);
 test('explicit image selections include RAW, deduplicate IDs and never become whole-library jobs', () => {

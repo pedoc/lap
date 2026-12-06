@@ -28,12 +28,13 @@ async function renderTree(album, unavailable = false, extraProps = {}) {
   const component = {
     name: 'AlbumFolder',
     emits: ['rootRenamed', 'folderFavoriteChanged', 'folderPathChanged'],
-    props: ['children', 'albumId', 'rootPath', 'treeRoot', 'hideRoot', 'unavailable', 'allowContextMenu', 'showFolderActions', 'filterVisiblePaths', 'filterMatchedPaths'],
+    props: ['children', 'albumId', 'rootPath', 'treeRoot', 'hideRoot', 'unavailable', 'allowContextMenu', 'showFolderActions', 'folderPicker', 'filterVisiblePaths', 'filterMatchedPaths'],
     setup(props) {
-      const context = { props, computed: Vue.computed };
-      for (const name of ['isFolderFiltering', 'visibleFolderPaths', 'visibleChildren', 'shouldShowFilteredChildren', 'shouldRenderChildren']) context[name] = bind(folder, name, context);
+      const selection = { selected: { value: true }, folderPath: { value: '' } };
+      const context = { props, computed: Vue.computed, selection };
+      for (const name of ['isFolderFiltering', 'visibleFolderPaths', 'visibleChildren', 'shouldShowFilteredChildren', 'shouldRenderChildren', 'shouldRenderFolder']) context[name] = bind(folder, name, context);
       const defaults = Object.fromEntries([...new Set([...templateCode.matchAll(/_ctx\.([\w$]+)/g)].map(match => match[1]))].filter(name => !Object.hasOwn(props, name) && !name.startsWith('$')).map(name => [name, () => {}]));
-      return { ...defaults, ...context, selection: { selected: { value: true }, folderPath: { value: '' } },
+      return { ...defaults, ...context,
         isCreatingFolder: false, isRenamingFolder: false, thumbnailRebuildRequest: null,
         showTrashFolderMsgbox: false, showTrashFailedFolderMsgbox: false, showMoveTo: false,
         fileConflictDialog: { show: false }, getFolderFileCount: () => 0,
@@ -112,7 +113,10 @@ test('destination pickers keep the root folder selectable', async () => {
 test('filtered trees hide the root while preserving matching descendants', async () => {
   const h = fixture(false); await h.expand(h.album);
   const visible = [h.album.path, `${h.album.path}/旅行`, `${h.album.path}/旅行/2025`];
-  const html = await renderTree(h.album, true, { filterVisiblePaths: visible, filterMatchedPaths: [visible[2]] });
+  const html = await renderTree(h.album, true, {
+    filterVisiblePaths: new Set(visible),
+    filterMatchedPaths: new Set([visible[2]]),
+  });
   assert.match(html, /旅行/); assert.match(html, /2025/); assert.doesNotMatch(html, /家庭/);
   assert.doesNotMatch(html, />\s*original-name\s*</);
 });

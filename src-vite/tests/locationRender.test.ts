@@ -31,6 +31,7 @@ test('real Location Vue template renders arbitrary provider levels without trans
   libConfig:{location:{nodeId:3,label:'中国 > 重庆市 > 巴南区',path:[]},_libraryId:'test-library'},
   getLocationInfo:async()=>nodes,fileInfoRevision:Vue.ref(0),visibleLocationRows,locationNodePath,locationNodeChain,
   SortMenuButton:Stub,LocationResolutionDialog:Stub,IconLocation:Stub,IconRight:Stub,IconSearch:Stub,IconRefresh:Stub,
+  useI18n:i18n,useUIStore:()=>({pushInputHandler(){},removeInputHandler(){}}),
  },s=>s.replace('const locations = ref<any[]>([]);','const locations = ref<any[]>(TEST_NODES);').replace('ref(new Set<number>())','ref(new Set<number>([1,2,3]))'));
  const app=Vue.createSSRApp(c,{titlebar:'地点'});app.config.globalProperties.$t=(key:string)=>key;
  const html=await renderToString(app);

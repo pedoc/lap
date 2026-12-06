@@ -117,7 +117,6 @@
                 v-for="(entry, index) in badge.icons"
                 :key="`${badge.key}-${index}`"
                 class="h-3.5 w-3.5 shrink-0"
-                :style="entry.style"
               />
             </div>
           </template>
@@ -169,10 +168,11 @@
           <span class="leading-none">{{ rawJpegPairBadge }}</span>
         </div>
         <div
-          v-if="videoDurationBadge"
+          v-if="file.file_type === 2"
           class="thumb-badge"
         >
-          {{ videoDurationBadge }}
+          <template v-if="videoDurationBadge">{{ videoDurationBadge }}</template>
+          <IconVideo v-else class="h-3.5 w-3.5 shrink-0" />
         </div>
         <div
           v-if="dedupStatus"
@@ -246,7 +246,7 @@ import { useUIStore } from '@/stores/uiStore';
 import { config, libConfig } from '@/common/config';
 import { textSegments, ocrThumbnailPresentation } from '@/common/ocrUi';
 import { SIDEBAR, THUMBNAIL_BADGE } from '@/common/constants';
-import { isMac, shortenFilename, formatFileSize, formatDimensionText, formatDuration, formatTimestamp, formatCaptureSettings, formatCaptureSettingValue, formatCameraInfo, getAssetSrc, getThumbUrl, getFileExtension } from '@/common/utils';
+import { isMac, shortenFilename, formatFileSize, getMediaItemSize, formatDimensionText, formatDuration, formatVideoDurationBadge, formatTimestamp, formatCaptureSettings, formatCaptureSettingValue, formatCameraInfo, getAssetSrc, getThumbUrl, getFileExtension, formatRawPairBadge } from '@/common/utils';
 import { isWebViewVideoPlaybackDisabled, getGStreamerAvailability } from '@/common/video';
 import { claimHoverPreview, releaseHoverPreview } from '@/common/hoverPreview';
 import ContextMenu from '@/components/ContextMenu.vue';
@@ -259,11 +259,10 @@ import {
   IconExclamation,
   IconCloud,
   IconPhoto,
+  IconVideo,
   IconHeartFilled,
   IconTag,
-  IconStack,
-  IconRotate,
-  IconComment,
+  IconCollection,
   IconStarFilled,
   IconFlagFilled,
   IconFlagOff,
@@ -330,10 +329,7 @@ const isVideoFile = computed(() => props.file?.file_type === 2);
 const isLivePhoto = computed(() => props.file?.media_subtype === 'live_photo' && !!props.file?.live_photo_video_path);
 const isMotionPhoto = computed(() => props.file?.media_subtype === 'motion_photo');
 const isRawJpegPair = computed(() => props.file?.media_subtype === 'raw_jpeg_pair');
-const rawJpegPairBadge = computed(() => {
-  const extension = getFileExtension(props.file?.live_photo_video_path || '').toLowerCase();
-  return ['heic', 'heif', 'hif'].includes(extension) ? 'RAW+HEIC' : 'RAW+JPEG';
-});
+const rawJpegPairBadge = computed(() => formatRawPairBadge(props.file?.live_photo_video_path));
 const previewVideoPath = computed(() => isLivePhoto.value ? props.file.live_photo_video_path : props.file?.file_path);
 const canPreviewVideo = computed(() => (
   !originalUnavailable.value && (isVideoFile.value || isLivePhoto.value)
@@ -379,7 +375,8 @@ function handleThumbnailLoad() {
 }
 
 function retryThumbnail() {
-  const isThumbnailProtocol = thumbnailSrc.value.startsWith('thumb://localhost')
+  const isThumbnailProtocol = thumbnailSrc.value.startsWith('data:image/')
+    || thumbnailSrc.value.startsWith('thumb://localhost')
     || thumbnailSrc.value.startsWith('http://thumb.localhost')
     || thumbnailSrc.value.startsWith('https://thumb.localhost');
   if (thumbnailRetryCount > 0 || !isThumbnailProtocol) {
@@ -387,7 +384,8 @@ function retryThumbnail() {
   }
   thumbnailRetryCount++;
   isThumbnailLoaded.value = false;
-  thumbnailSrc.value = getThumbUrl(props.file.id, true, config.settings.thumbnailSize, Number(props.file.modified_at || 0));
+  const retryUrl = getThumbUrl(props.file.id, true, config.settings.thumbnailSize, Number(props.file.modified_at || 0));
+  thumbnailSrc.value = `${retryUrl}${retryUrl.includes('?') ? '&' : '?'}repair=true`;
 }
 
 // Robust ResizeObserver setup using watch to handle v-if
@@ -641,7 +639,7 @@ const getGridLabelText = (file: any, option: number) => {
     case 9: return shortenFilename(file.name) || ' ';
     case 10: return t('media_views.times', { count: Number(file.view_count || 0).toLocaleString() });
     case 11: return file.last_viewed_at ? formatTimestamp(file.last_viewed_at, 'date_time') : t('media_views.never');
-    case 2: return formatFileSize(file.size) || ' ';
+    case 2: return formatFileSize(getMediaItemSize(file)) || ' '
     case 3: return formatDimensionText(file.width, file.height) || ' ';
     case 4: return formatTimestamp(file.taken_date, 'date_time') || ' ';
     case 5: return addressPath(addressForFile(file)) || ' ';
@@ -664,7 +662,6 @@ type ThumbnailBadge = {
   icon?: Component;
   icons?: Array<{
     icon: Component;
-    style?: CSSProperties;
   }>;
   label?: string;
   iconClass?: string;
@@ -679,15 +676,7 @@ const normalizedRotate = computed(() => {
   return rotate < 0 ? rotate + 360 : rotate;
 });
 
-const videoDurationBadge = computed(() => {
-  if (props.file?.file_type !== 2) return '';
-
-  const duration = Number(props.file?.duration);
-  if (!Number.isFinite(duration)) return '';
-
-  const formattedDuration = formatDuration(duration);
-  return formattedDuration;
-});
+const videoDurationBadge = computed(() => formatVideoDurationBadge(props.file));
 
 const thumbnailBadge = computed(() => {
   const summary = Number(config.settings.grid.thumbnailBadge || 0);
@@ -696,6 +685,8 @@ const thumbnailBadge = computed(() => {
   const file = props.file || {};
   switch (summary) {
     case THUMBNAIL_BADGE.FILE_FORMAT: {
+      const formatLabel = (file.format_label || '').trim();
+      if (formatLabel) return formatLabel.toUpperCase();
       const extension = getFileExtension(file.name || file.file_path || '').trim();
       return extension ? extension.toUpperCase() : '';
     }
@@ -717,7 +708,7 @@ const thumbnailBadge = computed(() => {
 });
 
 const hasBottomMediaBadges = computed(() => (
-  isLivePhoto.value || isMotionPhoto.value || isRawJpegPair.value || Boolean(videoDurationBadge.value) || Boolean(props.dedupStatus)
+  isLivePhoto.value || isMotionPhoto.value || isRawJpegPair.value || props.file?.file_type === 2 || Boolean(props.dedupStatus)
 ));
 
 const statusBadges = computed<ThumbnailBadge[]>(() => {
@@ -763,14 +754,7 @@ const statusBadges = computed<ThumbnailBadge[]>(() => {
   }
   
   if (props.file.has_tags) metaIcons.push({ icon: IconTag });
-  if (props.file.has_collections) metaIcons.push({ icon: IconStack });
-  if (props.file.comments?.length > 0) metaIcons.push({ icon: IconComment });
-  if (normalizedRotate.value > 0) {
-    metaIcons.push({
-      icon: IconRotate,
-      style: { transform: `rotate(${normalizedRotate.value}deg)` },
-    });
-  }
+  if (props.file.has_collections) metaIcons.push({ icon: IconCollection });
   if (metaIcons.length > 0) {
     badges.push({
       key: 'meta',

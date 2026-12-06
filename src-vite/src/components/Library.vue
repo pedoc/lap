@@ -208,6 +208,7 @@ import TButton from './TButton.vue';
 import { MEDIA_TYPES } from '@/common/mediaLifecycle';
 import { listen } from '@tauri-apps/api/event';
 import { getMediaOverview, getLibraryVisibleCounts } from '@/common/api';
+import { useLibraryChangeRefresh } from '@/composables/useLibraryChangeRefresh';
 
 const mediaCounts=ref<any>({media:{},hidden:0,deleted:0});const mediaExpanded=ref(true);let mediaRequest=0;let mediaDisposed=false;const mediaStops:(()=>void)[]=[];
 async function refreshMedia(){const token=++mediaRequest;const library=libConfig._libraryId;try{const next=await getMediaOverview(library);if(!mediaDisposed&&token===mediaRequest&&library===libConfig._libraryId)mediaCounts.value=next;}catch(error){console.error('Media counts:',error);}}
@@ -253,6 +254,7 @@ async function refreshLibraryCounts() {
   };
 }
 onMounted(() => { void refreshLibraryCounts(); });
+useLibraryChangeRefresh(refreshLibraryCounts);
 const isActiveLibraryView = () => libConfig.activePane === 'main' && config.main.sidebarIndex === SIDEBAR.LIBRARY;
 watch(() => [config.main.sidebarIndex, libConfig.activePane], () => {
   if (isActiveLibraryView()) void refreshLibraryCounts();

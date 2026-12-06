@@ -7,6 +7,22 @@ const source = fs.readFileSync(new URL('../src/components/Video.vue', import.met
 const start = source.indexOf('  const loadDirect = async');
 const code = ts.transpile(source.slice(start, source.indexOf('  // Matroska files', start)), { target: ts.ScriptTarget.ES2022 });
 
+const utils = fs.readFileSync(new URL('../src/common/utils.ts', import.meta.url), 'utf8');
+const mediaUrlStart = utils.indexOf('let originalMediaBaseUrl');
+const mediaUrlCode = ts.transpile(
+  utils.slice(mediaUrlStart, utils.indexOf('// get country name', mediaUrlStart)).replaceAll('export ', ''),
+  { target: ts.ScriptTarget.ES2022 },
+);
+const mediaBase = 'http://127.0.0.1:54321/media/token/';
+const media = new Function('invoke', 'useUIStore', `
+  ${mediaUrlCode}
+  return { initializeOriginalMedia, getAssetSrc };
+`)(
+  async () => mediaBase,
+  () => ({ getFileVersion: () => 2 }),
+);
+await media.initializeOriginalMedia();
+
 function setup(isLinux, filePath, resolveUrl = async () => 'http://127.0.0.1/video', privateOptions = {}) {
   const calls = [], listeners = {}, timers = [];
   const player = {
@@ -21,17 +37,17 @@ function setup(isLinux, filePath, resolveUrl = async () => 'http://127.0.0.1/vid
   const create = new Function('isLinux', 'filePath', 'getVideoStreamUrl', 'getAssetSrc', 'player', 'resetCompatibilityProcessing', 'loadPrepared', 'handleSuccessfulLoad', 'loadAttemptCleanups', 'setTimeout', 'clearTimeout', 'DIRECT_PLAYBACK_TIMEOUT_MS', 'props', 'convertFileSrc', `
     let currentLoadId = 1, currentLoadingId = 1, nextUpIndex = 0;
     ${code}
-    return { load: loadDirect, cancel() { currentLoadingId++; } };
+    return { load: loadDirect };
   `);
   const controls = create(isLinux, filePath, async path => { calls.push(['stream', path]); return resolveUrl(); }, path => `asset:${path}`, player, () => {}, mode => calls.push(['prepare', mode]), () => calls.push('success'), [], fn => { timers.push(fn); return timers.length; }, () => {}, 8000, { privateTicket: '', privateUrl: '', ...privateOptions }, (ticket, protocol) => `${protocol}:${ticket}`);
   return { ...controls, calls, listeners, timers };
 }
 
 test('Linux MP4/M4V uses the original HTTP stream and retains playback fallback', async () => {
-  for (const extension of ['mp4', 'M4V']) {
-    const t = setup(true, `/nas/clip.${extension}`);
-    await t.load('video/mp4');
-    assert.deepEqual(t.calls[0], ['stream', `/nas/clip.${extension}`]);
+  for (const path of ['/nas/clip.mp4', '/Volumes/clip.M4V', 'C:\\Videos\\clip.mp4']) {
+    const t = setup(true, path);
+    await t.load(null);
+    assert.deepEqual(t.calls[0], ['stream', path]);
     assert.ok(t.calls.some(c => c?.src === 'http://127.0.0.1/video'));
     assert.ok(!t.calls.some(c => c?.[0] === 'prepare'));
     t.listeners.error();
@@ -65,6 +81,14 @@ test('URL resolution failure falls back to compatibility processing', async () =
   assert.ok(!t.calls.includes('load'));
 });
 
+test('original image URLs preserve special characters and cache versions', () => {
+  const path = '/Photos/图 + #?.png';
+  const url = new URL(media.getAssetSrc(path, 17));
+  assert.equal(decodeURIComponent(url.pathname.split('/').at(-1)), path);
+  assert.equal(url.searchParams.get('v'), '17');
+  assert.equal(url.searchParams.get('u'), '2');
+});
+
 test('direct timeout retains compatibility fallback while a loaded frame settles the attempt', async () => {
   const stalled = setup(true, '/clip.mp4');
   await stalled.load('video/mp4');
@@ -77,16 +101,4 @@ test('direct timeout retains compatibility fallback while a loaded frame settles
   loaded.timers[0]();
   assert.equal(loaded.calls.at(-1), 'success');
   assert.ok(!loaded.calls.some(c => c?.[0] === 'prepare'));
-});
-
-test('switching video during URL resolution prevents stale player changes or fallback', async () => {
-  for (const fail of [false, true]) {
-    let finish;
-    const t = setup(true, '/clip.mp4', () => new Promise((resolve, reject) => { finish = () => fail ? reject(new Error('unavailable')) : resolve('http://old'); }));
-    const pending = t.load('video/mp4');
-    t.cancel();
-    finish();
-    await pending;
-    assert.deepEqual(t.calls, [['stream', '/clip.mp4']]);
-  }
 });

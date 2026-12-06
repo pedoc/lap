@@ -66,6 +66,7 @@ function personHarness(getPage?: (request: any, library: string) => Promise<any>
     getPersonsPage: async (request: any, library: string) => { calls.push({ request, library }); return getPage ? getPage(request, library) : { persons: [], total: 0, has_more: false }; },
     getFaceStats: async () => ({ unprocessed: 0 }), isFaceIndexing: async () => [false, null],
     listen: async (name: string, callback: any) => { listeners[name] = callback; return () => { delete listeners[name]; }; },
+    useLibraryChangeRefresh() {},
     listenFaceIndexProgress: async () => () => {}, listenFaceIndexFinished: async (callback: any) => { listeners.finished = callback; return () => {}; }, listenClusterProgress: async () => () => {},
     setTimeout, clearTimeout, window: {}, console,
   });

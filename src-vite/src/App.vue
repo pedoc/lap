@@ -22,7 +22,8 @@ import { getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow';
 import { useConfigStore } from '@/stores/configStore';
 import { useLibraryStore } from '@/stores/libraryStore';
 import { useUIStore } from '@/stores/uiStore';
-import { isMac, setTheme, SCALE_VALUES } from '@/common/utils';
+import { isMac, SCALE_VALUES } from '@/common/utils';
+import { useAppTheme } from '@/composables/useAppearance';
 import { matchesShortcut } from '@/common/shortcuts';
 import ToastContainer from '@/components/ToastContainer.vue';
 import MediaJobPanel from '@/components/MediaJobPanel.vue';
@@ -42,6 +43,7 @@ watch(() => libConfig._libraryId, libraryId => {
 });
 const isReady = ref(false);
 const config = useConfigStore();
+useAppTheme();
 const uiStore = useUIStore();
 const isMainWindow = getCurrentWebviewWindow().label === 'main';
 
@@ -80,9 +82,6 @@ onMounted(async () => {
     window.addEventListener('keydown', handleKeyDown, { capture: true });
     applyMainWindowScale(Number(config.settings.scale || 1));
   }
-
-  setTheme(config.settings.appearance, 
-    config.settings.appearance === 0 ? config.settings.lightTheme : config.settings.darkTheme);
 
   // Show the themed loading screen while library and first-content loading run.
   if (isMainWindow) {

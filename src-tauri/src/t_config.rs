@@ -263,9 +263,7 @@ impl Default for CullingState {
 pub struct TagState {
     pub id: Option<i64>,
     #[serde(default)]
-    pub group_id: Option<i64>,
-    #[serde(default)]
-    pub collapsed_group_ids: Vec<i64>,
+    pub collapsed_tag_ids: Vec<i64>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
@@ -289,8 +287,7 @@ impl Default for TagState {
     fn default() -> Self {
         Self {
             id: None,
-            group_id: None,
-            collapsed_group_ids: Vec::new(),
+            collapsed_tag_ids: Vec::new(),
         }
     }
 }
@@ -434,6 +431,8 @@ pub struct LibraryState {
     pub smart_album: SmartAlbumState,
     #[serde(default)]
     pub smart_albums: Vec<CustomSmartAlbumState>,
+    #[serde(default)]
+    pub dedup_preferred_folder_ids: Vec<i64>,
     #[serde(default)]
     pub rating: RatingState,
     #[serde(default)]
@@ -1100,6 +1099,28 @@ pub fn reorder_libraries(ids: Vec<String>) -> Result<(), String> {
 mod atomic_update_tests {
     use super::*;
     use std::sync::{Arc, mpsc};
+
+    #[test]
+    fn tag_state_preserves_tree_folding_and_accepts_legacy_groups() {
+        let legacy: TagState = serde_json::from_value(serde_json::json!({
+            "id": 10, "groupId": 2, "collapsedGroupIds": [2]
+        }))
+        .unwrap();
+        assert_eq!(legacy.id, Some(10));
+        assert!(legacy.collapsed_tag_ids.is_empty());
+        let state = TagState {
+            id: Some(10),
+            collapsed_tag_ids: vec![10, 20],
+        };
+        let saved = serde_json::to_value(&state).unwrap();
+        assert_eq!(
+            saved,
+            serde_json::json!({"id": 10, "collapsedTagIds": [10, 20]})
+        );
+        let restored: TagState = serde_json::from_value(saved).unwrap();
+        assert_eq!(restored.collapsed_tag_ids, state.collapsed_tag_ids);
+        assert!(TagState::default().collapsed_tag_ids.is_empty());
+    }
 
     struct Fixture(PathBuf);
     impl Fixture {

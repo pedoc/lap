@@ -354,7 +354,7 @@ pub(crate) fn copy_apple_aae_paths_for_import(
             }
             return Err(format!("Destination sidecar already exists: {}", target.display()));
         }
-        if let Err(error) = fs::copy(&sidecar, &target) {
+        if let Err(error) = crate::t_utils::require_local_content(&sidecar).and_then(|()| fs::copy(&sidecar, &target)) {
             for copied_path in copied {
                 let _ = fs::remove_file(copied_path);
             }
@@ -370,7 +370,7 @@ pub(crate) fn copy_apple_aae_paths_for_import(
 // Transfer (move / copy) helpers
 // ---------------------------------------------------------------------------
 
-fn file_record_for_path(file_path: &str) -> Result<Option<AFile>, String> {
+pub(crate) fn file_record_for_path(file_path: &str) -> Result<Option<AFile>, String> {
     let path = Path::new(file_path);
     let parent = path
         .parent()
@@ -385,24 +385,25 @@ fn file_record_for_path(file_path: &str) -> Result<Option<AFile>, String> {
     AFile::fetch(folder_id, file_path)
 }
 
-fn live_photo_component_files_for_path(file_path: &str) -> Result<Vec<AFile>, String> {
+fn live_photo_component_files_for_path(file_path: &str, group_raw_pairs: bool) -> Result<Vec<AFile>, String> {
     let Some(file) = file_record_for_path(file_path)? else {
         return Ok(Vec::new());
     };
     let Some(file_id) = file.id else {
         return Ok(Vec::new());
     };
-    AFile::live_photo_component_files(file_id)
+    AFile::grouped_component_files(file_id, group_raw_pairs)
 }
 
 fn resolve_apple_sidecar_transfer_sources(
     file_id: Option<i64>,
     file_path: &str,
+    group_raw_pairs: bool,
 ) -> Result<Vec<SidecarTransferSource>, String> {
     let component_files = if let Some(file_id) = file_id {
-        AFile::live_photo_component_files(file_id)?
+        AFile::grouped_component_files(file_id, group_raw_pairs)?
     } else {
-        live_photo_component_files_for_path(file_path)?
+        live_photo_component_files_for_path(file_path, group_raw_pairs)?
     };
 
     Ok(sidecar_transfer_sources(file_path, &component_files))
@@ -548,7 +549,7 @@ fn group_target_conflicts(primary_target: &Path, sidecar_plans: &[SidecarTransfe
     primary_target.exists() || sidecar_plans.iter().any(|plan| plan.new_path.exists())
 }
 
-fn sibling_candidate_path(base: &Path, index: usize) -> PathBuf {
+pub(crate) fn sibling_candidate_path(base: &Path, index: usize) -> PathBuf {
     if index == 0 {
         return base.to_path_buf();
     }
@@ -572,11 +573,12 @@ pub(crate) fn resolve_group_primary_target(
     file_path: &str,
     new_folder_path: &str,
     policy: t_utils::FileConflictPolicy,
-    xmp_cache: &mut crate::t_xmp_files::Cache,
+    group_raw_pairs: bool,
+    xmp_cache: &mut crate::metadata::files::Cache,
 ) -> Result<(PathBuf, Vec<SidecarTransferPlan>), String> {
     let base_target =
         t_utils::resolve_file_transfer_destination(file_path, new_folder_path, policy)?;
-    let sidecar_sources = resolve_apple_sidecar_transfer_sources(file_id, file_path)?;
+    let sidecar_sources = resolve_apple_sidecar_transfer_sources(file_id, file_path, group_raw_pairs)?;
     if policy == t_utils::FileConflictPolicy::Replace {
         let sidecar_plans = build_apple_sidecar_transfer_plan_from_sources(
             file_path,
@@ -646,6 +648,7 @@ pub(crate) fn collect_replaced_file_ids_for_targets<'a, I>(
     targets: I,
     source_file_ids: &HashSet<i64>,
     replaced_file_ids: &mut Vec<i64>,
+    group_raw_pairs: bool,
 ) -> Result<(), String>
 where
     I: IntoIterator<Item = &'a PathBuf>,
@@ -654,6 +657,15 @@ where
     let conn = crate::t_sqlite::open_conn()?;
     for file_id in crate::t_media_lifecycle::validate_transfer_targets_on(&conn, &targets, true)? {
         push_replaced_file_id(file_id, source_file_ids, replaced_file_ids);
+        // A replaced Live Photo or RAW pair must lose its whole catalog group,
+        // including the companion that is not itself a transfer target.
+        if let Ok(components) = AFile::grouped_component_files(file_id, group_raw_pairs) {
+            for component in components {
+                if let Some(component_id) = component.id {
+                    push_replaced_file_id(component_id, source_file_ids, replaced_file_ids);
+                }
+            }
+        }
     }
     Ok(())
 }
@@ -734,9 +746,28 @@ fn build_aae_rename_plan(
 // Content identifier helpers (Apple Live Photo pairing)
 // ---------------------------------------------------------------------------
 
+/// Rank a MOV against an image stem: base name first, then the `_HEVC` variant.
+pub(crate) fn live_photo_video_stem_rank(image: &Path, video: &Path) -> Option<u8> {
+    if !video.extension()?.eq_ignore_ascii_case("mov") {
+        return None;
+    }
+    let image_stem = image.file_stem()?.to_str()?.to_ascii_lowercase();
+    let video_stem = video.file_stem()?.to_str()?.to_ascii_lowercase();
+    if image_stem == video_stem {
+        Some(0)
+    } else if video_stem.strip_suffix("_hevc") == Some(image_stem.as_str()) {
+        Some(1)
+    } else {
+        None
+    }
+}
+
 /// Read the XMP area of a filename-matched image candidate. Apple Photos can
 /// place HEIF XMP metadata beyond the small header used for regular EXIF work.
 pub(crate) fn scan_apple_content_identifiers(file_path: &str) -> Vec<String> {
+    if !crate::t_utils::content_readable(file_path) {
+        return Vec::new();
+    }
     let Ok(mut file) = fs::File::open(file_path) else {
         return Vec::new();
     };
@@ -755,10 +786,7 @@ pub(crate) fn apple_content_identifier_from_bytes(buf: &[u8]) -> Option<String> 
 pub(crate) fn apple_content_identifiers_from_bytes(buf: &[u8]) -> Vec<String> {
     let text = String::from_utf8_lossy(&buf);
     let mut identifiers = Vec::new();
-    for marker in [
-        "com.apple.quicktime.content.identifier",
-        "ContentIdentifier",
-    ] {
+    for marker in super::schema::APPLE_CONTENT_IDENTIFIER_MARKERS {
         if let Some(identifier) = identifier_after_marker(&text, marker) {
             identifiers.push(identifier);
         }
@@ -820,7 +848,7 @@ pub(crate) fn looks_like_content_identifier(value: &str) -> bool {
 }
 
 #[cfg(test)]
-#[path = "t_apple_sidecar_aae_tests.rs"]
+#[path = "../t_apple_sidecar_aae_tests.rs"]
 mod aae_owner_tests;
 
 #[cfg(test)]

@@ -322,7 +322,10 @@ function settingsHarness(embedded = true) {
     thumbnailCacheDir: Vue.ref(''), thumbnailCacheAvailable: Vue.ref(true), hasCustomThumbnailCache: Vue.ref(false),
     isChangingThumbnailCache: Vue.ref(false), isChangingDbStorage: Vue.ref(false), showThumbnailMigrationDialog: Vue.ref(false),
     thumbnailMigrationOperationId: '', thumbnailMigrationPreviewRequest: 0, unregisterStorageGuard() {},
+    cleanupLibraryCount: Vue.ref(0), cleanupOpen: Vue.ref(false), cleanupRunning: Vue.ref(false),
+    showStatusBarFieldsDialog: Vue.ref(false),
     toast: { error: (message: string) => events.push(['error', message]) }, t: (key: string) => key,
+    getAppConfig: async () => ({ libraries: [{ id: 'library-a' }] }),
     getNetworkProxy: async () => '', getAppResourcesStatus: async () => ({}),
     listenAppResourcesDownloadProgress: async () => () => {}, getDbStorageDir: async () => '', isUsingCustomDbStorage: async () => false,
     getThumbnailCacheLocation: async () => ({ path: 'system-cache', custom: false, available: true }),
@@ -448,10 +451,11 @@ test('embedded settings apply local appearance and user language without broadca
   const { source, nodes } = script('views/Settings');
   const watchers = nodes.filter((node: any) => node.type === 'ExpressionStatement' && node.expression.callee?.name === 'watch' && /settings-(language|appearance|scale)-changed/.test(source.slice(node.start!, node.end!)));
   assert.equal(watchers.length, 2);
+  const appearanceSource = stripTypeScriptTypes(readFileSync(new URL('../src/composables/useAppearance.ts', import.meta.url), 'utf8'))
+    .replace(/^import[\s\S]*?from\s*['"][^'"]+['"];?\r?\n/gm, '').replace(/^export /gm, '');
   for (const embedded of [true, false]) {
     const h = settingsHarness(embedded), themes: any[] = [];
     h.context.locale = Vue.ref('en');
-    h.context.setTheme = (...args: any[]) => themes.push(args);
     h.context.config = Vue.reactive({ settings: { ...h.context.config.settings, language: 'en', appearance: 0, lightTheme: 'light', darkTheme: 'dark' } });
     const languageCalls: any[] = [];
     h.context.config.setLanguage = (language: string, options: any) => {
@@ -461,15 +465,21 @@ test('embedded settings apply local appearance and user language without broadca
     };
     const scope = Vue.effectScope();
     try {
-      scope.run(() => runInNewContext(stripTypeScriptTypes(watchers.map((node: any) => source.slice(node.start, node.end)).join('\n')), { ...h.context, watch: Vue.watch }));
-      assert.equal(h.events.length, 0, 'Opening Settings must not broadcast a language choice');
+      // Every window, embedded Settings included, applies the theme through App's
+      // shared appearance watcher instead of broadcasting the change to itself.
+      scope.run(() => runInNewContext(`${appearanceSource};useAppTheme()`, {
+        ...Vue, useConfigStore: () => h.context.config, setTheme: (...args: any[]) => themes.push(args),
+        window: { matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }) },
+      }));
+      runInNewContext(stripTypeScriptTypes(watchers.map((node: any) => source.slice(node.start, node.end)).join('\n')), { ...h.context, watch: Vue.watch });
+      assert.deepEqual(themes, [[0, 'light']], 'Opening Settings must not broadcast a language or theme choice');
       h.events.length = 0;
       h.api.changeLanguage('zh');
       Object.assign(h.context.config.settings, { appearance: 1, scale: 2 });
       await Vue.nextTick();
       assert.equal(h.context.locale.value, 'zh');
       assert.deepEqual(languageCalls, [['zh', true]]);
-      assert.deepEqual(themes, [[1, 'dark']]);
+      assert.deepEqual(themes, [[0, 'light'], [1, 'dark']]);
       assert.equal(h.events.length, embedded ? 0 : 3);
       assert.equal(h.font.fontSize, embedded ? '20px' : '32px');
       if (embedded) assert.deepEqual(h.windowCalls, []);

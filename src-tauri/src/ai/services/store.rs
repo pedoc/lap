@@ -625,7 +625,8 @@ fn adopt_with_analysis(
                 .optional()
                 .map_err(sql_error)?;
             if tag.is_none() && options.create_tags {
-                tx.execute("INSERT INTO atags(name,group_id) SELECT ?1,id FROM atag_groups WHERE is_default=1",[name]).map_err(sql_error)?;
+                // Tags live in the hierarchical tree; a new tag starts at the root.
+                tx.execute("INSERT INTO atags(name,parent_id) VALUES(?1,NULL)",[name]).map_err(sql_error)?;
                 tag = tx
                     .query_row(
                         "SELECT id FROM atags WHERE name=?1 COLLATE NOCASE",
@@ -657,8 +658,7 @@ pub(crate) mod tests {
         std::fs::write(&path, b"unchanged original").unwrap();
         let c = crate::ai::media::tests::db(3);
         c.execute_batch("ALTER TABLE afiles ADD COLUMN title TEXT;ALTER TABLE afiles ADD COLUMN title_sort_key TEXT;ALTER TABLE afiles ADD COLUMN comments TEXT;ALTER TABLE afiles ADD COLUMN duration INTEGER;ALTER TABLE afiles ADD COLUMN has_tags INTEGER DEFAULT 0;
-          CREATE TABLE atag_groups(id INTEGER PRIMARY KEY,is_default INTEGER);INSERT INTO atag_groups VALUES(1,1);
-          CREATE TABLE atags(id INTEGER PRIMARY KEY,name TEXT UNIQUE,group_id INTEGER);INSERT INTO atags VALUES(1,'湖泊',1),(2,'人工标签',1);
+          CREATE TABLE atags(id INTEGER PRIMARY KEY,name TEXT UNIQUE,parent_id INTEGER);INSERT INTO atags VALUES(1,'湖泊',NULL),(2,'人工标签',NULL);
           CREATE TABLE afile_tags(file_id INTEGER,tag_id INTEGER,PRIMARY KEY(file_id,tag_id));PRAGMA foreign_keys=ON;").unwrap();
         let info = crate::t_utils::FileInfo::new(path.to_str().unwrap()).unwrap();
         c.execute(

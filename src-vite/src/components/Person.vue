@@ -232,6 +232,7 @@ import { reconcilePeople } from '@/common/personList';
 import { useToast } from '@/common/toast';
 import { config, libConfig } from '@/common/config';
 import { getPersonsPage, renamePerson, deletePerson, indexFaces, cancelFaceIndex, isFaceIndexing, listenFaceIndexProgress, listenFaceIndexFinished, listenClusterProgress, resetFaces, getFaceStats } from '@/common/api';
+import { useLibraryChangeRefresh } from '@/composables/useLibraryChangeRefresh';
 import { SIDEBAR, PERSON_PAGE_SIZE } from '@/common/constants';
 import { 
   IconPerson, 
@@ -802,6 +803,11 @@ async function checkFaceStats(refreshAfterPending = false) {
   });
   return work;
 }
+
+useLibraryChangeRefresh(() => {
+  void loadPersons(true, true);
+  void checkFaceStats();
+});
 
 // Only refresh the active view. Inactive panel data is refreshed on re-entry.
 

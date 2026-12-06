@@ -13,8 +13,9 @@ const functions = names.map(name => {
 
 test('import, duplicate and similarity requests capture the accepting library identity', async () => {
   const calls = [], library = { _libraryId: 'library-a' };
-  const api = new Function('invoke', 'libConfig', `${functions};return {${names.join(',')}}`)(
-    async (command, args) => { calls.push([command, args]); }, library,
+  const config = { settings: { groupRawJpegPairs: false } };
+  const api = new Function('invoke', 'libConfig', 'config', `${functions};return {${names.join(',')}}`)(
+    async (command, args) => { calls.push([command, args]); }, library, config,
   );
   const pending = [api.importAndOrganize(1, 'source', 'target', 'day'), api.dedupStartScan(), api.similarStartScan('scope', 1, 0.9)];
   library._libraryId = 'library-b';
@@ -26,8 +27,9 @@ test('import, duplicate and similarity requests capture the accepting library id
 
 test('task admission failures propagate without turning into a successful empty response', async () => {
   const failure = new Error('Library changed; reopen the task');
-  const api = new Function('invoke', 'libConfig', `${functions};return {${names.join(',')}}`)(
-    async () => { throw failure; }, { _libraryId: 'library-a' },
+  const config = { settings: { groupRawJpegPairs: false } };
+  const api = new Function('invoke', 'libConfig', 'config', `${functions};return {${names.join(',')}}`)(
+    async () => { throw failure; }, { _libraryId: 'library-a' }, config,
   );
   for (const name of names) await assert.rejects(api[name](), error => error === failure);
 });

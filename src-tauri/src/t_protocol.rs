@@ -16,7 +16,7 @@ fn text_response(status: http::StatusCode, body: &str) -> http::Response<Vec<u8>
         .unwrap()
 }
 
-fn detect_image_mime(data: &[u8]) -> &'static str {
+pub(crate) fn detect_image_mime(data: &[u8]) -> &'static str {
     if data.starts_with(&[0x89, 0x50, 0x4E, 0x47]) {
         "image/png"
     } else if data.starts_with(&[0xFF, 0xD8, 0xFF]) {
@@ -29,6 +29,8 @@ fn detect_image_mime(data: &[u8]) -> &'static str {
         || data.starts_with(&[0x49, 0x49, 0x2B, 0x00])
     {
         "image/tiff"
+    } else if data.starts_with(b"BM") {
+        "image/bmp"
     } else if data.starts_with(b"RIFF") && data.get(8..12) == Some(b"WEBP") {
         "image/webp"
     } else {
@@ -136,10 +138,12 @@ fn thumbnail_error_response(
 }
 
 fn load_protocol_thumbnail(
+    app: &tauri::AppHandle,
     file_id: i64,
     library_id: &str,
     thumbnail_size: u32,
     options: RawDisplayOptions,
+    repair: bool,
 ) -> Result<http::Response<Vec<u8>>, String> {
     // Keep both the database and cache namespace stable, including after queueing.
     crate::t_cmds::with_current_library(library_id, || {
@@ -160,6 +164,23 @@ fn load_protocol_thumbnail(
                 "source path is missing",
             ));
         };
+        // Browsing only serves an already cached thumbnail; repair/refresh regenerates.
+        if !repair
+            && let Some(thumb) = t_sqlite::AThumb::get_thumb_if_available(
+                file_id,
+                path,
+                false,
+                file.album_accessible,
+            )?
+            && let Some(data) = thumb.thumb_data
+        {
+            return Ok(if file.file_type == Some(3) {
+                raw_image_response(data)
+            } else {
+                image_response(data)
+            });
+        }
+        let previous = t_sqlite::AThumb::fetch_record(file_id)?.and_then(|(thumb, _)| thumb.id);
         // Reuse the existing cache validation, deduplication and decoder path for all types.
         // A cache miss is pending work, not a 404; wait for the requested size to be generated.
         let thumbnail = t_sqlite::AThumb::get_or_create_thumb(
@@ -169,10 +190,28 @@ fn load_protocol_thumbnail(
             file.e_orientation.unwrap_or(1) as i32,
             thumbnail_size,
             options,
-            false,
+            repair && t_sqlite::AThumb::auto_repair_allowed(&file, thumbnail_size, options),
             file.duration.map(|duration| duration.max(0) as u64),
             None,
+            repair,
         )?;
+        if repair
+            && thumbnail.as_ref().is_some_and(|thumb| {
+                thumb.error_code == 0 && thumb.thumb_data.is_some() && previous != thumb.id
+            })
+        {
+            use tauri::Emitter;
+            let _ = app.emit(
+                "thumbnail_ready",
+                serde_json::json!({
+                    "library_id": library_id,
+                    "album_id": file.album_id,
+                    "file_ids": [file_id],
+                    "invalidate": true,
+                    "metadata_changed": false
+                }),
+            );
+        }
         let data = match thumbnail {
             Some(thumb) if thumb.error_code == 0 => thumb.thumb_data,
             Some(thumb) if thumb.error_code == 2 => {
@@ -258,6 +297,9 @@ pub fn register_protocols(builder: Builder<Wry>) -> Builder<Wry> {
                 })
                 .unwrap_or(512)
                 .clamp(64, 2048);
+            let query = request.uri().query().unwrap_or_default();
+            let repair = query.split('&').any(|part| part == "repair=true");
+            let app = _ctx.app_handle().clone();
             tauri::async_runtime::spawn(async move {
                 let permit = match t_sqlite::thumb_background_generation_permits()
                     .acquire_owned()
@@ -276,7 +318,7 @@ pub fn register_protocols(builder: Builder<Wry>) -> Builder<Wry> {
                 // All file/SQLite work belongs on blocking workers, never the UI or async reactor.
                 let result = tauri::async_runtime::spawn_blocking(move || {
                     let _permit = permit;
-                    load_protocol_thumbnail(file_id, &library_id, thumbnail_size, options)
+                    load_protocol_thumbnail(&app, file_id, &library_id, thumbnail_size, options, repair)
                 })
                 .await;
                 responder.respond(match result {
@@ -364,7 +406,7 @@ pub fn register_protocols(builder: Builder<Wry>) -> Builder<Wry> {
                     // Use exactly the same pixels (including decoder fallbacks)
                     // that get_edited_image applies the crop and adjustments to.
                     let result = tauri::async_runtime::spawn_blocking(move || {
-                        tauri::async_runtime::block_on(t_image::get_generated_preview_bytes(&file_path))
+                        tauri::async_runtime::block_on(t_image::get_editable_preview_bytes(&file_path))
                     }).await;
                     responder.respond(match result {
                         Ok(Ok(Some(data))) => image_response(data),

@@ -585,6 +585,8 @@ pub async fn get_video_thumbnail(
     known_duration: Option<u64>,
     seek_percent: Option<u8>,
 ) -> Result<Option<Vec<u8>>, String> {
+    crate::t_utils::require_local_content(std::path::Path::new(file_path))
+        .map_err(|error| error.to_string())?;
     let probe = probe_json_async(file_path).await.ok();
     let stream_map = if crate::t_image::is_heic_path(file_path) {
         heif_primary_image(probe.as_ref().ok_or("Cannot probe HEIF primary image")?)?.0
@@ -737,6 +739,7 @@ fn video_dimensions(video: &Value) -> (u32, u32) {
 }
 
 pub async fn get_video_metadata_async(file_path: &str) -> Result<VideoMetadata, String> {
+    crate::t_utils::require_local_content(std::path::Path::new(file_path)).map_err(|e| e.to_string())?;
     let json = probe_json_with_timeout(file_path, INDEX_PROBE_TIMEOUT_SECS).await?;
 
     if crate::t_image::is_heic_path(file_path) {
@@ -791,21 +794,13 @@ pub async fn get_video_metadata_async(file_path: &str) -> Result<VideoMetadata, 
 
     let content_identifier = first_exist(
         &meta,
-        &[
-            "com.apple.quicktime.content.identifier",
-            "content.identifier",
-            "live-photo-info",
-        ],
+        crate::metadata::schema::APPLE_VIDEO_CONTENT_IDENTIFIER_KEYS,
     )
     .or_else(|| {
         stream_meta.as_ref().and_then(|meta| {
             first_exist(
                 meta,
-                &[
-                    "com.apple.quicktime.content.identifier",
-                    "content.identifier",
-                    "live-photo-info",
-                ],
+                crate::metadata::schema::APPLE_VIDEO_CONTENT_IDENTIFIER_KEYS,
             )
         })
     });
@@ -1238,6 +1233,7 @@ async fn prepare_video_impl(
 ) -> Result<VideoPrepareResult, String> {
     let source_library=crate::t_config::current_library_id()?;
     let video_url = |path: &str| if private_playback { Ok(path.to_string()) } else { platform_video_url(path,&file_path,&source_library) };
+    crate::t_utils::require_local_content(std::path::Path::new(&file_path)).map_err(|e| e.to_string())?;
     if is_mpeg_program_stream(&file_path) {
         return Err(EXTERNAL_PLAYER_REQUIRED_ERROR.to_string());
     }

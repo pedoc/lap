@@ -57,6 +57,7 @@ function refreshFixture(mode = 'none') {
     rememberFocusedFileForPresentationRefresh() {}, captureSelectionForFileListRefresh() {},
     invalidateThumbnailRequests() {}, restoreScrollAfterRefresh() {},
     getGroupingQueryParams: () => f.query || {}, metadataRefreshRequiresQuery, isRealFileItem: file => !!file?.id,
+    refreshFileGeometryLayout() {}, getAspectRatio: () => 0,
     clearCachedThumbnailDataUrl: (...args) => calls.cleared.push(args),
     getFileListThumb: async (...args) => calls.thumbs.push(args),
     updateThumbForFile: async file => calls.thumbs.push(['forced', file.id]),
@@ -75,6 +76,7 @@ function refreshFixture(mode = 'none') {
   const pending = [];
   const onTags = listener(tag, 'tags-changed', {
     load: async () => calls.tagLoads++, disposed: false, config: f.config, libConfig: f.libConfig, SIDEBAR: { TAG: 9 },
+    tagsChangeSource: 'tag-panel',
   });
   f.tauriEmit = (name, payload) => {
     calls.events.push([name, payload]);

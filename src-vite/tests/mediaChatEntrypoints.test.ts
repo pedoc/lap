@@ -105,7 +105,7 @@ test('dropping gallery media into chat dispatches references and never enters co
   const drops: any[] = [];
   const target = { hasAttribute: (name: string) => name === 'data-media-chat-drop', dispatchEvent: (event: any) => drops.push(event.detail) };
   const context: any = {
-    libConfig: { _libraryId: 'library-a' }, pointerDropTarget: target,
+    libConfig: { _libraryId: 'library-a' }, pointerDropTarget: target, currentContentRequestId: 0,
     pointerDragFiles: [{ id: 7 }, { id: 8 }], pointerDragUsesSelection: false,
     isContentInternalDrag: Vue.ref(true), draggedFileIds: Vue.ref(new Set([7, 8])),
     nativeDragFiles: null, nativeDragPreview: [], isCopyDragModifier: () => false,

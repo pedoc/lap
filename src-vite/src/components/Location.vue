@@ -26,8 +26,10 @@
 </template>
 <script setup lang="ts">
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { config, libConfig } from '@/common/config';
 import { getLocationInfo } from '@/common/api';
+import { getCountryName } from '@/common/utils';
 import { fileInfoRevision } from '@/common/fileInfoRefresh';
 import { visibleLocationRows, locationNodePath, locationNodeChain } from '@/common/locationNames';
 import { IconLocation, IconRight, IconSearch, IconRefresh } from '@/common/icons';
@@ -37,13 +39,19 @@ defineProps({titlebar: String});
 const locations = ref<any[]>([]);
 const expanded = ref(new Set<number>()), search = ref(''), loading = ref(false), error = ref('');
 const showLocationResolution = ref(false);
-const rows = computed(() => visibleLocationRows(locations.value, expanded.value, search.value, config.settings.locationSort));
+// Country rows group their regions; show the localized country name for the
+// ISO code the provider stored instead of the raw token.
+const { locale } = useI18n();
+const displayNodes = computed(() => locations.value.map(node => node.kind === 'country' && node.code
+  ? { ...node, name: getCountryName(node.code, locale.value) || node.name }
+  : node));
+const rows = computed(() => visibleLocationRows(displayNodes.value, expanded.value, search.value, config.settings.locationSort));
 let alive = true, generation = 0;
 function toggleNode(id:number) {
   const next = new Set(expanded.value); if (next.has(id)) next.delete(id); else next.add(id); expanded.value = next;
 }
 function selectNode(node:any) {
-  Object.assign(libConfig.location, {nodeId:node.id, label:node.label, path:locationNodeChain(node,locations.value)});
+  Object.assign(libConfig.location, {nodeId:node.id, label:node.label, path:locationNodeChain(node,displayNodes.value)});
   if (node.hasChildren && !expanded.value.has(node.id)) toggleNode(node.id);
 }
 async function getLocations() {
@@ -55,7 +63,7 @@ async function getLocations() {
     locations.value = nodes || [];
     const selected = locations.value.find(node => node.id === libConfig.location.nodeId);
     if (selected) {
-      Object.assign(libConfig.location,{label:locationNodePath(selected,locations.value),path:locationNodeChain(selected,locations.value)});
+      Object.assign(libConfig.location,{label:locationNodePath(selected,displayNodes.value),path:locationNodeChain(selected,displayNodes.value)});
       const byId = new Map(locations.value.map(node => [node.id,node]));
       const next = new Set(expanded.value), visited = new Set();
       for (let node = selected; node && !visited.has(node.id); node = byId.get(node.parentId)) {visited.add(node.id); next.add(node.id);}

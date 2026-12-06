@@ -46,7 +46,7 @@ test('all address displays and filters use structured data, not geo strings',()=
 test('address records are saved for imports and rescans, and aliases are retired',()=>{
  const source=readFileSync(new URL('../../src-tauri/src/t_sqlite.rs',import.meta.url),'utf8');
  assert.match(source,/save_import\(\s*&conn,\s*conn.last_insert_rowid\(\)/);
- assert.match(source,/save_import\(\s*&conn,\s*file_id/);
+ assert.match(source,/save_import\(\s*&?conn,\s*file_id/);
  assert.ok(source.includes('address_store::address_json("a")'));assert.ok(source.includes('address_store::group_key("a")'));
  assert.ok(source.includes('address_store::predicate("a")'));
 });

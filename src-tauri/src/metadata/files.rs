@@ -561,7 +561,7 @@ fn plan<'a>(
 }
 
 fn copy_new(old: &Path, new: &Path) -> Result<(), String> {
-    let mut input = fs::File::open(old).map_err(|e| e.to_string())?;
+    let mut input = crate::t_utils::open_local_content(old).map_err(|e| e.to_string())?;
     let info = input.metadata().map_err(|e| e.to_string())?;
     let mut output = fs::OpenOptions::new()
         .write(true)
@@ -698,7 +698,7 @@ impl Guard {
             move_new(&entry.temp, &entry.plan.new)?;
             entry.state = 2;
         }
-        crate::t_xmp::sidecars_changed(&guard.affected);
+        crate::metadata::xmp::sidecars_changed(&guard.affected);
         Ok(guard)
     }
     pub(crate) fn commit_with_cache(self, cache: &mut Cache) {
@@ -711,7 +711,7 @@ impl Guard {
     fn finish(mut self, mut cache: Option<&mut Cache>) {
         self.committed = true;
         if !self.cleanup_sources {
-            crate::t_xmp::sidecars_changed(&self.affected);
+            crate::metadata::xmp::sidecars_changed(&self.affected);
             return;
         }
         // When every original owner moved, a copied shared stem is now orphaned.
@@ -752,7 +752,7 @@ impl Guard {
         if let Some(cache) = cache {
             cache.update(&self.affected);
         }
-        crate::t_xmp::sidecars_changed(&self.affected);
+        crate::metadata::xmp::sidecars_changed(&self.affected);
     }
 }
 impl Drop for Guard {
@@ -790,7 +790,7 @@ impl Drop for Guard {
             }
         }
         if changed {
-            crate::t_xmp::sidecars_changed(&self.affected);
+            crate::metadata::xmp::sidecars_changed(&self.affected);
         }
     }
 }
@@ -800,10 +800,22 @@ pub(crate) fn delete_orphans<'a>(
     media: impl IntoIterator<Item = &'a Path>,
     permanently: bool,
 ) -> Result<(), String> {
+    delete_orphans_protected(media, &[], permanently)
+}
+
+pub(crate) fn delete_orphans_protected<'a>(
+    media: impl IntoIterator<Item = &'a Path>,
+    protected_media: &[PathBuf],
+    permanently: bool,
+) -> Result<(), String> {
     let mut directories = HashMap::new();
     let mut seen = HashSet::new();
     let mut errors = Vec::new();
     let mut affected = Vec::new();
+    let protected_stems: HashSet<PathBuf> = protected_media.iter()
+        .flat_map(|path| [path.file_name(), path.file_stem()].into_iter().flatten()
+            .map(|stem| key(&parent(path).join(stem))))
+        .collect();
     for media in media {
         affected.push(media.to_path_buf());
         if fs::symlink_metadata(media).is_ok() {
@@ -827,10 +839,11 @@ pub(crate) fn delete_orphans<'a>(
                 continue;
             }
             if sidecar.file_stem().is_some_and(|base| {
-                directory
-                    .owners
-                    .get(base)
-                    .is_some_and(|owners| !owners.is_empty())
+                protected_stems.contains(&key(&folder.join(base)))
+                    || directory
+                        .owners
+                        .get(base)
+                        .is_some_and(|owners| !owners.is_empty())
             }) {
                 continue;
             }
@@ -854,7 +867,7 @@ pub(crate) fn delete_orphans<'a>(
             }
         }
     }
-    crate::t_xmp::sidecars_changed(&affected);
+    crate::metadata::xmp::sidecars_changed(&affected);
     if errors.is_empty() {
         Ok(())
     } else {
@@ -1015,6 +1028,23 @@ mod tests {
         delete_orphans([jpg.as_path()], true).unwrap();
         assert!(!f.path("a.xmp").exists());
     }
+    #[test]
+    fn protected_media_only_preserves_sidecars_in_its_own_directory() {
+        let protected = Fixture::new();
+        let removed = Fixture::new();
+        let retained = protected.path("a.nef");
+        let protected_xmp = protected.write("a.xmp", b"shared");
+        let removed_xmp = removed.write("a.xmp", b"orphan");
+
+        delete_orphans_protected(
+            [protected.path("a.jpg").as_path(), removed.path("a.jpg").as_path()],
+            &[retained],
+            true,
+        ).unwrap();
+        assert!(protected_xmp.is_file());
+        assert!(!removed_xmp.exists());
+    }
+
     #[test]
     fn publish_failure_restores_every_source_and_removes_partial_targets() {
         let f = Fixture::new();
@@ -1395,29 +1425,29 @@ mod tests {
         fs::create_dir(f.path("target")).unwrap();
         let new = f.path("target/b.jpg");
         {
-            let _scan = crate::t_xmp::sidecar_scan(991);
-            assert!(crate::t_xmp::find_xmp_sidecar(&new).is_none());
+            let _scan = crate::metadata::xmp::sidecar_scan(991);
+            assert!(crate::metadata::xmp::find_xmp_sidecar(&new).is_none());
             let guard = Guard::new([(&*old, &*new)], Operation::Copy).unwrap();
             assert_eq!(
-                crate::t_xmp::find_xmp_sidecar(&new),
+                crate::metadata::xmp::find_xmp_sidecar(&new),
                 Some(f.path("target/b.xmp"))
             );
             drop(guard);
-            assert!(crate::t_xmp::find_xmp_sidecar(&new).is_none());
+            assert!(crate::metadata::xmp::find_xmp_sidecar(&new).is_none());
         }
-        let batch = crate::t_xmp::begin_refresh_batch("lifecycle-test".into()).unwrap();
+        let batch = crate::metadata::xmp::begin_refresh_batch("lifecycle-test".into()).unwrap();
         {
-            let _scope = crate::t_xmp::refresh_index_scope(Some(batch), "lifecycle-test").unwrap();
-            assert!(crate::t_xmp::find_xmp_sidecar(&new).is_none());
+            let _scope = crate::metadata::xmp::refresh_index_scope(Some(batch), "lifecycle-test").unwrap();
+            assert!(crate::metadata::xmp::find_xmp_sidecar(&new).is_none());
             let guard = Guard::new([(&*old, &*new)], Operation::Copy).unwrap();
             assert_eq!(
-                crate::t_xmp::find_xmp_sidecar(&new),
+                crate::metadata::xmp::find_xmp_sidecar(&new),
                 Some(f.path("target/b.xmp"))
             );
             drop(guard);
-            assert!(crate::t_xmp::find_xmp_sidecar(&new).is_none());
+            assert!(crate::metadata::xmp::find_xmp_sidecar(&new).is_none());
         }
-        crate::t_xmp::end_refresh_batch(batch);
+        crate::metadata::xmp::end_refresh_batch(batch);
     }
 
     #[test]
@@ -1431,14 +1461,14 @@ mod tests {
         let (ready, wait_ready) = std::sync::mpsc::channel();
         let (advance, wait_advance) = std::sync::mpsc::channel();
         let worker = std::thread::spawn(move || {
-            let _scan = crate::t_xmp::sidecar_scan(992);
-            assert!(crate::t_xmp::find_xmp_sidecar(&target).is_none());
+            let _scan = crate::metadata::xmp::sidecar_scan(992);
+            assert!(crate::metadata::xmp::find_xmp_sidecar(&target).is_none());
             ready.send(()).unwrap();
             wait_advance.recv().unwrap();
-            assert!(crate::t_xmp::find_xmp_sidecar(&target).is_some());
+            assert!(crate::metadata::xmp::find_xmp_sidecar(&target).is_some());
             ready.send(()).unwrap();
             wait_advance.recv().unwrap();
-            assert!(crate::t_xmp::find_xmp_sidecar(&target).is_none());
+            assert!(crate::metadata::xmp::find_xmp_sidecar(&target).is_none());
         });
         wait_ready.recv().unwrap();
         let guard = Guard::new([(&*old, &*new)], Operation::Copy).unwrap();
@@ -1454,11 +1484,11 @@ mod tests {
         let f = Fixture::new();
         let image = f.write("a.jpg", b"image");
         f.write("a.xmp", b"metadata");
-        let _scan = crate::t_xmp::sidecar_scan(993);
-        assert!(crate::t_xmp::find_xmp_sidecar(&image).is_some());
+        let _scan = crate::metadata::xmp::sidecar_scan(993);
+        assert!(crate::metadata::xmp::find_xmp_sidecar(&image).is_some());
         fs::remove_file(&image).unwrap();
         delete_orphans([image.as_path()], true).unwrap();
-        assert!(crate::t_xmp::find_xmp_sidecar(&image).is_none());
+        assert!(crate::metadata::xmp::find_xmp_sidecar(&image).is_none());
     }
 
     #[test]

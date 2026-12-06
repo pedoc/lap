@@ -66,7 +66,10 @@ test('stale media previews are not rehydrated and their temporary path clearing 
 });
 test('the Tauri listener handles rejected thumbnail updates instead of leaking unhandled promises', () => {
   const listener = source.slice(source.indexOf("unlistenThumbnailReady = await listen("), source.indexOf('// listen for external refresh requests'));
-  assert.ok(listener.includes('void handleThumbnailReady(event).catch')); assert.ok(listener.includes('console.warn'));
+  // The merged listener runs the shared thumbnail update inline, so it owns
+  // the rejection handling the extracted helper used to provide.
+  assert.match(listener, /catch \(error\) \{\s*console\.warn\(/);
+  assert.ok(listener.includes('thumbnail_only'));
 });
 test('protocol cache misses await scoped generation at the requested size instead of scheduling 200px and returning 404', () => {
   const protocol = readFileSync(new URL('../../src-tauri/src/t_protocol.rs', import.meta.url), 'utf8');

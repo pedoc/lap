@@ -11,6 +11,7 @@ const { namespace } = moduleFixture(storeSource, {
   '@/common/constants': { SIDEBAR: {}, MAP_MARKER_SIZES: [] },
   '@/common/mediaChatPosition': { normalizeMediaChatSettings: value => value || {} },
   '@/common/sidebarOrder': { DEFAULT_SIDEBAR_ORDER: [], normalizeSidebarOrder: value => value || [] },
+  '@/common/fileInfoFields': { defaultFileInfoFields: [] },
 });
 const store = namespace.useConfigStore;
 const restore = state => store.persist.serializer.deserialize(JSON.stringify(state));

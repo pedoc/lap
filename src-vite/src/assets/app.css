@@ -31,6 +31,11 @@ html, body {
   @apply h-8 w-fit rounded-box focus:outline-none focus:rounded-box hover:bg-base-100 hover:text-base-content cursor-pointer transition-colors duration-200;
 }
 
+/* Keep native select options on one line in WebView dropdowns. */
+select option {
+  white-space: nowrap;
+}
+
 /* button */
 .t-button-default {
   @apply btn btn-sm rounded-box min-w-20;
@@ -155,6 +160,14 @@ html, body {
 
 @utility sidebar-item-count {
   @apply badge badge-xs tabular-nums border-0 bg-base-100/30 text-base-content/30;
+}
+
+@utility album-tree-chevron {
+  @apply p-1 w-6 h-6 shrink-0 text-base-content/60 transition-transform;
+}
+
+.sidebar-reorder-placeholder {
+  visibility: hidden;
 }
 
 /* sidebar empty state */

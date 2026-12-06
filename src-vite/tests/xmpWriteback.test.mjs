@@ -16,7 +16,9 @@ const deps = {
   libConfig: { album: { id: 1 }, smartAlbums: [], smartAlbum: { id: '' }, activePane: 'album' }, SIDEBAR: { ALBUM: 1 },
   smartTreeRows: () => [], isSmartFolder: () => false,
   DEFAULT_PLATFORM: 'mac', getShortcutLabel: () => '', isWin: false,
-  isOriginalUnavailable: file => !!file?.unavailable, requiresOriginalAction,
+  isOriginalUnavailable: file => !!file?.unavailable,
+  isOriginalStorageUnavailable: file => !!file?.unavailable, requiresOriginalAction, requiresLocalContent: () => false,
+  isPreviewOnlyDocument: () => false,
 };
 const useFileMenuItems = new Function(...Object.keys(deps), menuCode + ';return useFileMenuItems;')(...Object.values(deps));
 
@@ -80,9 +82,10 @@ function transferFixture(options = {}) {
     if (options.commandError) throw options.commandError;
     return '/target/photo.jpg';
   };
-  const api = new Function('invoke', 'console', transferCode +
+  const api = new Function('invoke', 'console', 'config', transferCode +
     '; return { withFileTransferBatch, moveFile, copyFile, moveFileOutsideLibrary, renameFile };')(
-      invoke, { error: (...args) => errors.push(args), log() {} });
+      invoke, { error: (...args) => errors.push(args), log() {} },
+      { settings: { groupRawJpegPairs: false } });
   return { ...api, calls, errors };
 }
 
@@ -172,7 +175,8 @@ test('file info rename reports the backend reason without changing catalog field
   const messages = [];
   const isRenaming = ref(true);
   const values = {
-    isRenaming, props: { fileInfo: { id: 1, name: 'photo.jpg', file_path: '/source/photo.jpg' } },
+    isRenaming, canRenameGeneralFile: ref(true),
+    props: { fileInfo: { id: 1, name: 'photo.jpg', file_path: '/source/photo.jpg' } },
     renamingName: ref('renamed'), extractFileName: () => ({ ext: 'jpg' }), isValidFileName: () => true,
     combineFileName: (name, ext) => `${name}.${ext}`, renameFile: f.renameFile,
     cancelRename: () => { isRenaming.value = false; }, toast: { error: message => messages.push(message) }, t: key => key,

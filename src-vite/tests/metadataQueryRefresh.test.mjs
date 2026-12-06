@@ -37,6 +37,7 @@ function fixture(name) {
     fileIdToGroupId: new Map([[7, 'date']]), groupMetaMap: new Map([['date', { size: 10 }]]),
     groupedTimelineGroups: { value: [] }, groupedRows: { value: [] }, groupSelectedSizeMap: { value: { date: 10 } },
     isRealFileItem: file => !!file?.id, isGroupRow: row => !!row?.groupId, metadataRefreshRequiresQuery,
+    refreshFileGeometryLayout: () => calls.events.push(['geometry']),
     tauriEmit: (...args) => calls.events.push(args),
     clearCachedThumbnailDataUrl: (...args) => calls.cleared.push(args),
     syncSelectionVersions: () => calls.selections++, nextTick: async () => f.afterTick?.(),

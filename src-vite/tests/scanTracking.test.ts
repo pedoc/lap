@@ -122,7 +122,7 @@ test('all states, phases and actions have translated labels and the reports are 
  const dialog=read('components/ScanHistoryDialog.vue');assert.match(dialog,/offset\+=100/);assert.match(dialog,/scope.libraryId===libConfig._libraryId/);
  const worker=read('components/Content.vue');assert.ok(!worker.includes('setTimeout(() => {\n          processNextAlbum();\n        }, 1000)'));
  assert.match(worker,/event.payload.run_id!==activeScanRunId.value/);
- const rust=readFileSync(new URL('../../src-tauri/src/t_utils.rs',import.meta.url),'utf8');assert.ok(!rust.includes('thumbnail_join_set.abort_all()'));assert.ok(!rust.includes('traversed_count < resume_from'));
+ const rust=readFileSync(new URL('../../src-tauri/src/t_utils.rs',import.meta.url),'utf8');assert.ok(!rust.includes('thumbnail_join_set.abort_all()'));assert.ok(!rust.includes('traversed_count < resume_from'));assert.ok(rust.includes('mark_existing_scan_file(album_id,&path_str,current_scan_time)?;'));
 });
 
 function starterHarness(overrides:any={}){
@@ -236,7 +236,7 @@ test('right-click removal is bound to the clicked album without changing an unre
   const remove=runInNewContext(`${stripTypeScriptTypes(source.slice(start,end))};clickRemoveAlbum`,{
    removeAlbumTarget:target,libConfig:lib,selection:{albumId:selected,resetSelection(){throw Error('Unexpected selection reset');}},albums,
    isAlbumScanning:()=>false,clickCancelIndexAlbum:async()=>{},removeAlbum:async(id:number)=>{calls.push(id);return true;},removePausedAlbum(){},
-   reorderingAlbumId:Vue.ref(null),editingAlbumId:Vue.ref(0),showAlbumEdit:Vue.ref(false),syncIndexStatus(){},tauriEmit:async()=>{},
+   reorderingAlbumId:Vue.ref(null),isReorderingAlbums:Vue.ref(false),editingAlbumId:Vue.ref(0),showAlbumEdit:Vue.ref(false),syncIndexStatus(){},tauriEmit:async()=>{},
    clickAlbum:async(album:any)=>navigation.push(album.id),
   });
   await remove();assert.deepEqual(calls,[2]);assert.equal(target.value,null);

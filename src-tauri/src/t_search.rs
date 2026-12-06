@@ -111,8 +111,10 @@ fn metadata_condition_for(
     };
     let address = crate::t_map::address_store::address_json("a");
     let sql = format!("EXISTS(SELECT 1 FROM afile_tags ft JOIN atags tag ON tag.id=ft.tag_id
-            LEFT JOIN atag_groups tg ON tg.id=tag.group_id WHERE ft.file_id=a.id
-            AND (tag.name LIKE ? ESCAPE '\\' COLLATE NOCASE OR tg.name LIKE ? ESCAPE '\\' COLLATE NOCASE))
+            WHERE ft.file_id=a.id
+            AND (tag.name LIKE ? ESCAPE '\\' COLLATE NOCASE
+                 OR EXISTS(SELECT 1 FROM atags ancestor WHERE ancestor.id=tag.parent_id
+                           AND ancestor.name LIKE ? ESCAPE '\\' COLLATE NOCASE)))
         OR {person}
         OR EXISTS(SELECT 1 FROM (SELECT {address} AS json) loc WHERE json_valid(loc.json)
             AND (json_extract(loc.json,'$.address') LIKE ? ESCAPE '\\' COLLATE NOCASE
@@ -145,8 +147,7 @@ mod tests {
             INSERT INTO afiles VALUES(1,100,10,30,120,'Canon','EOS R6','Sigma','Art 35',1),(2,100,10,31,121,NULL,NULL,NULL,NULL,1),(3,100,10,0,0,NULL,NULL,NULL,NULL,1),(4,100,10,30,120,NULL,NULL,NULL,NULL,1);
             CREATE TABLE afolders(id INTEGER PRIMARY KEY,album_id INTEGER,name TEXT); INSERT INTO afolders VALUES(1,1,'Mountains');
             CREATE TABLE albums(id INTEGER PRIMARY KEY,name TEXT); INSERT INTO albums VALUES(1,'Summer');
-            CREATE TABLE atags(id INTEGER PRIMARY KEY,name TEXT,group_id INTEGER); INSERT INTO atags VALUES(1,'100%旅行',1),(2,'100x旅行',1);
-            CREATE TABLE atag_groups(id INTEGER PRIMARY KEY,name TEXT); INSERT INTO atag_groups VALUES(1,'Themes');
+            CREATE TABLE atags(id INTEGER PRIMARY KEY,name TEXT,parent_id INTEGER); INSERT INTO atags VALUES(1,'100%旅行',NULL),(2,'100x旅行',NULL),(3,'Themes',NULL);
             CREATE TABLE afile_tags(file_id INTEGER,tag_id INTEGER); INSERT INTO afile_tags VALUES(1,1),(2,2);
             CREATE TABLE ai_index_profiles(task TEXT,fingerprint TEXT); INSERT INTO ai_index_profiles VALUES('face','fixture');
             CREATE TABLE persons(id INTEGER PRIMARY KEY,name TEXT,hidden INTEGER); INSERT INTO persons VALUES(1,'小明',0),(2,'Private',1),(3,'Manual',0),(4,'Stale',0);

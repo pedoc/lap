@@ -53,6 +53,7 @@ function libraryHarness() {
     useUIStore: () => ({ requestCountUpdate: (request: any) => requests.push(request), countUpdateTick: 0 }),
     createEmptyLibraryCounts: emptyCounts,
     onMounted() {}, onBeforeUnmount() {},
+    useLibraryChangeRefresh() {},
     watch: (...args: any[]) => { const stop = (Vue.watch as any)(...args); stops.push(stop); return stop; },
     listen: async () => () => {},
     getMediaOverview: async () => ({ media: {}, hidden: 0, deleted: 0 }),

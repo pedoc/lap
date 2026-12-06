@@ -11,6 +11,8 @@ import * as mediaChatPosition from '../src/common/mediaChatPosition.ts';
 import * as sidebarOrder from '../src/common/sidebarOrder.ts';
 
 const source = await readFile(new URL('../src/common/i18n.js', import.meta.url), 'utf8');
+const fieldSource = await readFile(new URL('../src/common/fileInfoFields.ts', import.meta.url), 'utf8');
+const { defaultFileInfoFields } = await import(`data:text/javascript;base64,${Buffer.from(ts.transpile(fieldSource, { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext })).toString('base64')}`);
 const storeSource = await readFile(new URL('../src/stores/configStore.js', import.meta.url), 'utf8');
 
 async function fixture(customLoaders = {}) {
@@ -52,6 +54,7 @@ test('a pending user language choice wins over a cross-window settings echo', as
     pinia: { defineStore }, '@/common/i18n': f.module.namespace,
     '@/common/constants': { SIDEBAR: { ALBUM: 1 }, MAP_MARKER_SIZES: [10, 20] },
     '@/common/mediaChatPosition': mediaChatPosition, '@/common/sidebarOrder': sidebarOrder,
+    '@/common/fileInfoFields': { defaultFileInfoFields },
   }, { context: f.context });
   setActivePinia(createPinia());
   const config = storeModule.namespace.useConfigStore();
@@ -95,6 +98,7 @@ test('language configuration changes only after messages load; latest choice win
     '@/common/constants': { SIDEBAR: { ALBUM: 1 }, MAP_MARKER_SIZES: [10, 20] },
     '@/common/mediaChatPosition': mediaChatPosition,
     '@/common/sidebarOrder': sidebarOrder,
+    '@/common/fileInfoFields': { defaultFileInfoFields },
   }, { context: f.context });
   setActivePinia(createPinia());
   const config = storeModule.namespace.useConfigStore();
@@ -169,4 +173,27 @@ test('Home starts deferred filesystem work and update checking once, without sel
     finish();
     assert.deepEqual(calls, autoCheckUpdates ? [['finish_startup'], ['update']] : [['finish_startup']]);
   }
+});
+
+test('media startup failure still mounts the app and reports the error', async () => {
+  const source = await readFile(new URL('../src/main.js', import.meta.url), 'utf8');
+  const start = source.indexOf('const originalMediaAvailable = await originalMediaReady');
+  const end = source.indexOf('});', source.indexOf('media_server_unavailable', start));
+  assert.ok(start >= 0 && end > start);
+  const calls = [];
+  const AsyncFunction = Object.getPrototypeOf(async () => {}).constructor;
+  // The merged startup block delegates mounting to mountApp(); provide it here.
+  const mount = new AsyncFunction(
+    'originalMediaReady', 'app', 'isMainWindow', 'message', 'i18n', 'mountApp',
+    source.slice(start, end),
+  );
+  await mount(
+    Promise.resolve(false),
+    { mount: selector => calls.push(selector) },
+    true,
+    async (message, options) => { calls.push([message, options.kind]); },
+    { global: { t: key => key } },
+    () => { calls.push('#app'); },
+  );
+  assert.deepEqual(calls, ['#app', ['image_viewer.media_server_unavailable', 'error']]);
 });

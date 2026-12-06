@@ -14,7 +14,7 @@
           v-for="tab in settingsTabs"
           :key="tab.id"
           :class="[
-            'px-3 py-2 rounded-box cursor-pointer transition-all duration-200 font-medium flex items-center',
+            'px-3 py-2 rounded-box cursor-pointer transition-colors duration-200 font-medium flex items-center',
             config.settings.tabIndex === tab.id
               ? 'bg-base-100 text-primary' 
               : 'hover:text-base-content hover:bg-base-100/30'
@@ -101,7 +101,21 @@
               <div class="flex flex-col gap-0.5 text-sm leading-5">
                 <div>{{ $t('settings.general.show_status_bar') }}</div>
               </div>
-              <input type="checkbox" class="toggle toggle-primary toggle-sm" v-model="config.settings.showStatusBar" />
+              <div class="flex shrink-0 items-center gap-2">
+                <button
+                  :disabled="!config.settings.showStatusBar"
+                  class="btn btn-sm btn-ghost rounded-box bg-base-100 border border-base-content/30 text-base-content/70 hover:text-base-content"
+                  @click="showStatusBarFieldsDialog = true"
+                >
+                  {{ $t('statusbar.customize') }}
+                </button>
+                <input
+                  v-model="config.settings.showStatusBar"
+                  type="checkbox"
+                  class="toggle toggle-primary toggle-sm"
+                  :aria-label="$t('settings.general.show_status_bar')"
+                />
+              </div>
             </div>
             <div class="flex items-center justify-between gap-3 p-1 rounded-box hover:bg-base-100/10 transition-colors duration-200">
               <div class="flex flex-col gap-0.5 text-sm leading-5"><label for="show-floating-media-chat">{{ $t('media_chat.show_floating_button') }}</label><div class="text-xs text-base-content/40">{{ $t('media_chat.floating_button_hint') }}</div></div>
@@ -126,14 +140,14 @@
             <div class="flex items-center gap-2 text-base-content/30">
               <span class="font-bold uppercase text-[10px] tracking-widest">{{ $t('settings.browse.section_album') }}</span>
             </div>
-            <div class="flex items-center justify-between px-1 rounded-box hover:bg-base-100/10 transition-colors duration-200">
+            <div class="flex items-center justify-between p-1 rounded-box hover:bg-base-100/10 transition-colors duration-200">
               <div class="flex flex-col gap-0.5 text-sm leading-5">
                 <div>{{ $t('settings.browse.show_subfolder_files') }}</div>
                 <div class="text-xs text-base-content/30">{{ $t('settings.browse.show_subfolder_files_hint') }}</div>
               </div>
               <input type="checkbox" class="toggle toggle-primary toggle-sm" v-model="config.settings.showSubfolderFiles" />
             </div>
-            <div class="flex items-center justify-between px-1 rounded-box hover:bg-base-100/10 transition-colors duration-200">
+            <div class="flex items-center justify-between p-1 rounded-box hover:bg-base-100/10 transition-colors duration-200">
               <div class="flex flex-col gap-0.5 text-sm leading-5">
                 <div>{{ $t('settings.browse.folder_sort') }}</div>
                 <div class="text-xs text-base-content/30">{{ $t('settings.browse.folder_sort_hint') }}</div>
@@ -404,12 +418,26 @@
         <SettingsMetadata v-else-if="config.settings.tabIndex === SETTINGS_TAB.METADATA" />
 
         <!-- Search Tab -->
-        <div v-else-if="config.settings.tabIndex === SETTINGS_TAB.IMAGE_SEARCH">
+        <div v-else-if="config.settings.tabIndex === SETTINGS_TAB.IMAGE_SEARCH" class="flex flex-col overflow-hidden space-y-2">
           <AiModelSettings ref="aiModelsRef" />
         </div>
 
         <!-- Advanced Tab -->
         <div v-else-if="config.settings.tabIndex === SETTINGS_TAB.ADVANCED" class="flex flex-col space-y-2">
+          <section class="rounded-box p-2 space-y-2 bg-base-300/30 border border-base-content/5 shadow-sm" aria-labelledby="file-delete-settings">
+            <h2 id="file-delete-settings" class="font-bold uppercase text-[10px] tracking-widest text-base-content/30">{{ $t('settings.advanced.file_delete_section') }}</h2>
+            <label class="flex items-start justify-between gap-4 px-1 rounded-box hover:bg-base-100/10 transition-colors duration-200">
+              <span class="min-w-0 flex flex-col gap-0.5 text-sm leading-5">
+                <span>{{ $t('settings.advanced.file_delete_behavior') }}</span>
+                <span class="text-xs text-base-content/30">{{ $t(config.settings.fileDeleteBehavior === 'permanent' ? 'settings.advanced.file_delete_permanent_hint' : 'settings.advanced.file_delete_trash_hint') }}</span>
+              </span>
+              <select v-model="config.settings.fileDeleteBehavior" class="select select-bordered select-sm w-auto min-w-36 shrink-0">
+                <option value="trash">{{ $t('msgbox.move_to_trash.title') }}</option>
+                <option value="permanent">{{ $t('msgbox.permanent_delete.title') }}</option>
+              </select>
+            </label>
+          </section>
+
 
           <!-- thumbnail cache -->
           <div class="rounded-box p-2 space-y-2 bg-base-300/30 border border-base-content/5 shadow-sm">
@@ -456,6 +484,19 @@
               <select class="select select-bordered select-sm min-w-40 shrink-0" :value="config.settings.thumbnailSize" @change="onThumbnailSizeChange">
                 <option v-for="option in thumbnailQualityOptions" :key="option.value" :value="option.value">{{ option.label }}</option>
               </select>
+            </div>
+            <div class="flex items-center justify-between gap-4 px-1 rounded-box hover:bg-base-100/10">
+              <div class="min-w-0 text-sm leading-5">
+                <div>{{ $t(cleanupKey + '.title') }}</div>
+                <div class="text-xs text-base-content/30">{{ $t(cleanupKey + '.hint') }}</div>
+              </div>
+              <button
+                class="btn btn-sm btn-ghost rounded-box bg-base-100 border border-base-content/30 shrink-0"
+                :disabled="!cleanupLibraryCount || cleanupOpen || isChangingThumbnailCache || isChangingDbStorage"
+                @click="cleanThumbnailCache"
+              >
+                {{ $t(cleanupKey + '.button') }}
+              </button>
             </div>
           </div>
 
@@ -535,7 +576,7 @@
         </div>
 
         <!-- Shortcuts Tab -->
-        <div v-else-if="config.settings.tabIndex === SETTINGS_TAB.SHORTCUTS" class="flex flex-col space-y-2">
+        <div v-else-if="config.settings.tabIndex === SETTINGS_TAB.SHORTCUTS" class="@container flex flex-col space-y-2">
           <div
             v-for="section in shortcutSections"
             :key="section.key"
@@ -544,22 +585,40 @@
             <div class="flex items-center gap-2 text-base-content/30">
               <span class="font-bold uppercase text-[10px] tracking-widest">{{ section.title }}</span>
             </div>
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-x-4 gap-y-1">
-              <div v-for="item in section.items" :key="item.actionId">
+            <div class="sr-only" role="list">
+              <div v-for="item in section.items" :key="item.actionId" role="listitem">
+                <div v-for="(row, rowIndex) in item.rows" :key="rowIndex">
+                  {{ row.label }}: {{ row.keys.join(' ') }}
+                </div>
+              </div>
+            </div>
+            <div class="flex flex-col @[36rem]:flex-row @[36rem]:gap-4" aria-hidden="true">
+              <div
+                v-for="(column, columnIndex) in section.columns"
+                :key="columnIndex"
+                class="contents @[36rem]:block @[36rem]:flex-1 @[36rem]:min-w-0"
+              >
                 <div
-                  v-for="(row, rowIndex) in item.rows"
-                  :key="rowIndex"
-                  class="min-h-9 flex items-center justify-between gap-4 px-1 py-1 rounded-box hover:bg-base-100/10 transition-colors duration-200"
+                  v-for="item in column"
+                  :key="item.actionId"
+                  :style="{ order: item.order }"
+                  class="mb-1"
                 >
-                  <div class="min-w-0 text-sm leading-5">{{ row.label }}</div>
-                  <div class="shrink-0 flex items-center gap-1">
-                    <span
-                      v-for="(key, keyIndex) in row.keys"
-                      :key="keyIndex"
-                      class="min-w-7 h-7 px-2 inline-flex items-center justify-center rounded-box border border-base-content/10 bg-base-100/40 text-xs font-semibold text-base-content/30 shadow-sm"
-                    >
-                      {{ key }}
-                    </span>
+                  <div
+                    v-for="(row, rowIndex) in item.rows"
+                    :key="rowIndex"
+                    class="min-h-9 flex items-center justify-between gap-4 px-1 py-1 rounded-box hover:bg-base-100/10 transition-colors duration-200"
+                  >
+                    <div class="min-w-0 text-sm leading-5">{{ row.label }}</div>
+                    <div class="shrink-0 flex items-center gap-1">
+                      <span
+                        v-for="(key, keyIndex) in row.keys"
+                        :key="keyIndex"
+                        class="min-w-7 h-7 px-2 inline-flex items-center justify-center rounded-box border border-base-content/10 bg-base-100/40 text-xs font-semibold text-base-content/30 shadow-sm"
+                      >
+                        {{ key }}
+                      </span>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -573,6 +632,32 @@
 
       </div>
     </div>
+
+    <StatusBarFieldsDialog v-if="showStatusBarFieldsDialog" @cancel="showStatusBarFieldsDialog = false" />
+    <ModalDialog v-if="cleanupOpen" :title="$t(cleanupKey + '.title')" :width="440" hide-close>
+      <div class="space-y-2 text-sm" role="status">
+        <template v-if="cleanupRunning">
+          <p class="break-words">{{ cleanupTotal
+            ? $t(cleanupKey + '.progress', { current: cleanupCompleted + 1, total: cleanupTotal, name: cleanupLibraryName })
+            : $t('tooltip.loading') }}</p>
+          <progress class="progress progress-primary w-full" :value="cleanupCompleted" :max="Math.max(cleanupTotal, 1)" :aria-label="$t(cleanupKey + '.title')"></progress>
+        </template>
+        <template v-else>
+          <p v-if="cleanupListError" class="text-error">{{ $t(cleanupKey + '.list_error') }}</p>
+          <p v-else-if="cleanupFiles">{{ $t(cleanupKey + '.freed', { size: formatFileSize(cleanupBytes) }) }}</p>
+          <p v-else-if="!cleanupFailures.length">{{ $t(cleanupKey + '.empty') }}</p>
+          <template v-if="cleanupFailures.length">
+            <p class="text-error">{{ $t(cleanupKey + '.failed') }}</p>
+            <ul class="max-h-32 overflow-y-auto list-disc pl-5 break-words">
+              <li v-for="failure in cleanupFailures" :key="failure.id">{{ failure.name }} — {{ failure.error }}</li>
+            </ul>
+          </template>
+        </template>
+      </div>
+      <div v-if="!cleanupRunning" class="mt-4 flex justify-end">
+        <button class="t-button-default" @click="cleanupOpen = false">{{ $t('msgbox.close') }}</button>
+      </div>
+    </ModalDialog>
 
     <ModalDialog
       v-if="showThumbnailMigrationDialog"
@@ -649,6 +734,8 @@ import { config, libConfig } from '@/common/config';
 import { normalizeThumbnailSize } from '@/common/thumbnailProfiles';
 import { THUMBNAIL_BADGE, MAP_MARKER_SIZES, SETTINGS_TAB, SETTINGS_BASE_WIDTH, SETTINGS_BASE_HEIGHT } from '@/common/constants';
 import {
+  getAppConfig,
+  cleanUnusedThumbnailCache,
   getThumbnailCacheLocation,
   getThumbnailCacheMigrationCount,
   changeThumbnailCacheLocation,
@@ -665,7 +752,8 @@ import {
   downloadAppResources,
   listenAppResourcesDownloadProgress,
 } from '@/common/api';
-import { formatFileSize, isLinux, isMac, setTheme, SCALE_VALUES } from '@/common/utils';
+import { formatFileSize, isLinux, isMac, SCALE_VALUES } from '@/common/utils';
+import { useAppearance } from '@/composables/useAppearance';
 import { getShortcutLabels, ShortcutActionId, ShortcutPlatform } from '@/common/shortcuts';
 import { useToast } from '@/common/toast';
 import { pendingChanges } from '@/common/pendingChanges';
@@ -679,6 +767,7 @@ import TitleBar from '@/components/TitleBar.vue';
 import SettingsAbout from '@/components/SettingsAbout.vue';
 import SettingsMetadata from '@/components/SettingsMetadata.vue';
 import MessageBox from '@/components/MessageBox.vue';
+import StatusBarFieldsDialog from '@/components/StatusBarFieldsDialog.vue';
 import ModalDialog from '@/components/ModalDialog.vue';
 import BackupDialog from '@/components/BackupDialog.vue';
 import RestoreDialog from '@/components/RestoreDialog.vue';
@@ -720,8 +809,7 @@ const settingsTabs = [
   { id: SETTINGS_TAB.ABOUT, label: 'settings.about.title' },
 ];
 const rawPreviewFields = [
-  { key: 'rawPreviewSource', hint: 'preview_source_hint', options: ['embedded', 'rendered'] },
-  { key: 'rawRenderBrightness', hint: 'brightness_hint', options: ['original', 'brightened'] },
+  { key: 'rawPreviewSource', hint: 'preview_source_hint', options: ['embedded', 'rendered', 'brightened'] },
 ];
 
 const appWindow = getCurrentWebviewWindow()
@@ -755,6 +843,53 @@ function requestClose() {
   if (props.embedded) componentEmit('close');
   else void appWindow.close();
 }
+const cleanupKey = 'settings.advanced.thumbnail_cache.cleanup';
+const cleanupLibraryCount = ref(0);
+const cleanupOpen = ref(false);
+const cleanupRunning = ref(false);
+const cleanupTotal = ref(0);
+const cleanupCompleted = ref(0);
+const cleanupLibraryName = ref('');
+const cleanupBytes = ref(0);
+const cleanupFiles = ref(0);
+const cleanupListError = ref(false);
+const cleanupFailures = ref<{ id: string; name: string; error: string }[]>([]);
+
+async function cleanThumbnailCache() {
+  if (cleanupOpen.value || !cleanupLibraryCount.value) return;
+  cleanupOpen.value = true;
+  cleanupRunning.value = true;
+  cleanupTotal.value = 0;
+  cleanupCompleted.value = 0;
+  cleanupBytes.value = 0;
+  cleanupFiles.value = 0;
+  cleanupFailures.value = [];
+  cleanupListError.value = false;
+  try {
+    const appConfig = await getAppConfig();
+    if (!appConfig) {
+      cleanupListError.value = true;
+      return;
+    }
+    const libraries = (appConfig.libraries ?? []).filter((library: { id: string }) => library.id);
+    cleanupLibraryCount.value = libraries.length;
+    cleanupTotal.value = libraries.length;
+    for (const { id, name } of libraries) {
+      cleanupLibraryName.value = name;
+      try {
+        const result = await cleanUnusedThumbnailCache(id) as { filesRemoved: number; bytesFreed: number };
+        cleanupFiles.value += result.filesRemoved;
+        cleanupBytes.value += result.bytesFreed;
+      } catch (error) {
+        cleanupFailures.value.push({ id, name, error: String(error) });
+      }
+      cleanupCompleted.value++;
+    }
+  } finally {
+    cleanupRunning.value = false;
+  }
+}
+
 const thumbnailCacheDir = ref('');
 const thumbnailCacheAvailable = ref(true);
 const hasCustomThumbnailCache = ref(false);
@@ -798,6 +933,7 @@ const hasCustomDbStorage = ref(false);
 const showChangeDbStorageDialog = ref(false);
 const showResetDbStorageDialog = ref(false);
 const showBackupDialog = ref(false);
+const showStatusBarFieldsDialog = ref(false);
 const showRestoreDialog = ref(false);
 const networkProxyUrl = ref('');
 const proxyEnabled = ref(false);
@@ -815,6 +951,7 @@ const onRestoreDone = () => {
 
 const languages = [
   { label: 'English', value: 'en' },
+  { label: 'Česky', value: 'cs' },
   { label: 'Deutsch', value: 'de' },
   { label: 'Español', value: 'es' },
   { label: 'Français', value: 'fr' },
@@ -825,6 +962,7 @@ const languages = [
   { label: 'Português', value: 'pt' },
   { label: 'Русский', value: 'ru' },
   { label: 'Українська', value: 'uk' },
+  { label: 'Tiếng Việt', value: 'vi' },
   { label: '中文简体', value: 'zh' },
   { label: '中文繁體', value: 'zh-TW' },
   { label: '日本語', value: 'ja' },
@@ -839,9 +977,11 @@ const appearanceOptions = computed(() => {
   }));
 });
 
-// Define the theme options
+const appearance = useAppearance();
+
+// Show and edit the theme for the currently displayed appearance.
 const themeOptions = computed(() => {
-  const options = config.settings.appearance === 0 
+  const options = appearance.value === 0
     ? localeMsg.value.settings.general.theme_options_light 
     : localeMsg.value.settings.general.theme_options_dark;
 
@@ -854,10 +994,10 @@ const themeOptions = computed(() => {
 
 const currentTheme = computed({
   get() {
-    return config.settings.appearance === 0 ? config.settings.lightTheme : config.settings.darkTheme;
+    return appearance.value === 0 ? config.settings.lightTheme : config.settings.darkTheme;
   },
   set(value) {
-    config.settings.appearance === 0 ? config.settings.lightTheme = value : config.settings.darkTheme = value;
+    appearance.value === 0 ? config.settings.lightTheme = value : config.settings.darkTheme = value;
   }
 });
 
@@ -1058,6 +1198,7 @@ const shortcutDisplaySections: Array<{ key: string; items: ShortcutDisplayItem[]
       { actionId: 'file.openExternalApp', labelKey: 'open_external_app' },
       { actionId: 'file.editImage', labelKey: 'edit_image' },
       { actionId: 'file.searchSimilar', labelKey: 'search_similar' },
+      { actionId: 'meta.info', labelKey: 'show_info' },
     ],
   },
   {
@@ -1066,7 +1207,13 @@ const shortcutDisplaySections: Array<{ key: string; items: ShortcutDisplayItem[]
       { actionId: 'view.zoomIn', labelKey: 'zoom_in' },
       { actionId: 'view.zoomOut', labelKey: 'zoom_out' },
       { actionId: 'view.zoomFit', labelKey: 'zoom_fit' },
+      { actionId: 'meta.rotate', labelKey: 'rotate' },
+      { actionId: 'meta.rotateCounterclockwise', labelKey: 'rotate_counterclockwise' },
+      { actionId: 'view.toggleAfAreas', labelKey: 'toggle_af_areas' },
+      { actionId: 'view.togglePlayback', labelKey: 'toggle_playback' },
       { actionId: 'view.cycleBackground', labelKey: 'cycle_background' },
+      { actionId: 'view.cycleRawPreview', labelKey: 'cycle_raw_preview' },
+      { actionId: 'view.toggleFullscreen', labelKey: 'fullscreen' },
     ],
   },
   {
@@ -1075,11 +1222,12 @@ const shortcutDisplaySections: Array<{ key: string; items: ShortcutDisplayItem[]
 
       { actionId: 'file.rename', labelKey: 'rename_file' },
       { actionId: 'file.moveTo', labelKey: 'move_within_library' },
-      { actionId: 'file.moveToFolder', labelKey: 'move_to_folder' },
       { actionId: 'file.copy', labelKey: 'copy_file' },
+      { actionId: 'file.copyPath', labelKey: 'copy_file_path' },
       { actionId: 'file.paste', labelKey: 'paste_file' },
       { actionId: 'file.reveal', labelKey: 'reveal_in_file_manager' },
       { actionId: 'file.trash', labelKey: 'move_to_trash' },
+      { actionId: 'file.deletePermanently', labelKey: 'delete_permanently' },
     ],
   },
   {
@@ -1100,24 +1248,23 @@ const shortcutDisplaySections: Array<{ key: string; items: ShortcutDisplayItem[]
       { actionId: 'meta.culling.unreviewed', labelKey: 'mark_unreviewed', advanceLabelKey: 'mark_unreviewed_and_next' },
       { actionId: 'meta.tag', labelKey: 'edit_tags' },
       { actionId: 'meta.collection', labelKey: 'edit_collections' },
-      { actionId: 'meta.comment', labelKey: 'edit_comment' },
-      { actionId: 'meta.rotate', labelKey: 'rotate' },
-      { actionId: 'meta.rotateCounterclockwise', labelKey: 'rotate_counterclockwise' },
-      { actionId: 'meta.info', labelKey: 'show_info' },
+      { actionId: 'meta.edit', labelKey: 'edit_metadata' },
     ],
   },
 ];
 
 const shortcutSections = computed(() => {
   const shortcutMessages = localeMsg.value.settings.shortcuts;
-  return shortcutDisplaySections.map((section) => ({
-    key: section.key,
-    title: shortcutMessages.sections[section.key],
-    items: section.items
-      .map((item) => {
+  const translatedActionLabels: Partial<Record<ShortcutActionId, string>> = {
+    'meta.edit': localeMsg.value.file_info.edit_metadata,
+    'view.toggleFullscreen': localeMsg.value.image_viewer.toolbar.fullscreen,
+  };
+  return shortcutDisplaySections.map((section) => {
+    const items = section.items
+      .map((item, order) => {
         const keys = item.keys ?? getDisplayShortcutKeys(item.actionId);
         const label = item.backgroundValue === undefined
-          ? shortcutMessages.actions[getShortcutActionLabelKey(item)]
+          ? translatedActionLabels[item.actionId] ?? shortcutMessages.actions[getShortcutActionLabelKey(item)]
           : `${localeMsg.value.settings.image_view.view_background}: ${localeMsg.value.settings.image_view.view_background_options[item.backgroundValue]}`;
         const rows = [{ label, keys }];
         if (item.advanceLabelKey) {
@@ -1126,10 +1273,19 @@ const shortcutSections = computed(() => {
             keys: [shortcutPlatform === 'mac' ? '⇧' : 'Shift', ...keys],
           });
         }
-        return { actionId: item.actionId, rows };
+        return { actionId: item.actionId, rows, order };
       })
-      .filter((item) => item.rows[0].keys.length > 0),
-  }));
+      .filter((item) => item.rows[0].keys.length > 0);
+    return {
+      key: section.key,
+      title: shortcutMessages.sections[section.key],
+      items,
+      columns: [
+        items.filter((_, index) => index % 2 === 0),
+        items.filter((_, index) => index % 2 === 1),
+      ],
+    };
+  });
 });
 
 function getShortcutActionLabelKey(item: ShortcutDisplayItem): string {
@@ -1282,10 +1438,13 @@ onMounted(async () => {
   }
 
   if (disposed) return;
+  cleanupLibraryCount.value = (await getAppConfig())?.libraries?.length ?? 0;
   // Show window after mount
   if (!props.embedded) await appWindow.show();
 
-  // Window destruction is coordinated centrally after all pending-change checks.
+  // Window destruction is coordinated centrally after all pending-change checks
+  // (installDesktopCloseProtection destroys the window), so no local listener
+  // is registered here.
 });
 
 onUnmounted(() => {
@@ -1305,15 +1464,12 @@ watch(() => config.settings.tabIndex, (newValue) => {
   if (!props.embedded) emit('settings-settingsTabIndex-changed', newValue);
 });
 watch(() => config.settings.appearance, (newValue) => {
-  setTheme(newValue, newValue === 0 ? config.settings.lightTheme : config.settings.darkTheme);
   if (!props.embedded) emit('settings-appearance-changed', newValue);
 });
 watch(() => config.settings.lightTheme, (newValue) => {
-  setTheme(config.settings.appearance, newValue);
   if (!props.embedded) emit('settings-lightTheme-changed', newValue);
 });
 watch(() => config.settings.darkTheme, (newValue) => {
-  setTheme(config.settings.appearance, newValue);
   if (!props.embedded) emit('settings-darkTheme-changed', newValue);
 });
 watch(() => config.settings.scale, (newValue) => {
@@ -1326,6 +1482,9 @@ function changeLanguage(language: string) {
   if (!props.embedded) void emit('settings-language-changed', language);
   void config.setLanguage(language, { fromUser: true });
 }
+watch(() => config.settings.fileDeleteBehavior, (behavior) => {
+  void emit('settings-fileDeleteBehavior-changed', behavior);
+});
 watch(() => config.settings.showToolTip, (newValue) => {
   if (!props.embedded) emit('settings-showToolTip-changed', newValue);
 });
@@ -1356,6 +1515,7 @@ watch(() => config.settings.showSubfolderFiles, (newValue) => {
 watch(() => config.settings.groupRawJpegPairs, (newValue) => {
   if (!props.embedded) emit('settings-groupRawJpegPairs-changed', newValue);
 });
+
 
 watch(() => config.settings.rawPairDisplaySource, (newValue) => {
   if (!props.embedded) emit('settings-rawPairDisplaySource-changed', newValue);
@@ -1441,6 +1601,15 @@ watch(() => config.settings.face.enabled, (newValue) => {
 // Handle keyboard shortcuts
 function handleKeyDown(event: KeyboardEvent) {
   if (props.embedded && !uiStore.isInputActive('Settings')) return;
+  if (showStatusBarFieldsDialog.value) return;
+  if (cleanupOpen.value) {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      if (!cleanupRunning.value) cleanupOpen.value = false;
+    }
+    if (event.key === 'Tab' && cleanupRunning.value) event.preventDefault();
+    return;
+  }
   const navigationKeys = ['Escape'];
 
   // Disable default behavior for certain keys
