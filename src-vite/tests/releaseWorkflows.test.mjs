@@ -33,6 +33,18 @@ test('tag releases call Windows only after the shared release has been published
   assert.match(job(release, 'build'), /pnpm --dir \.\.\/src-vite build/);
 });
 
+test('the release caller grants every permission the reusable Windows workflow requests', () => {
+  const requested = windows.match(/^permissions:\r?\n([\s\S]*?)(?=^[a-z])/m);
+  const granted = release.match(/^permissions:\r?\n([\s\S]*?)(?=^[a-z])/m);
+  assert.ok(requested && granted);
+  for (const line of requested[1].split(/\r?\n/)) {
+    const permission = line.match(/^\s+([a-z-]+):\s*(\S+)/);
+    if (!permission || permission[2] === 'none') continue;
+    assert.match(granted[1], new RegExp(`^\\s+${permission[1]}:\\s*${permission[2]}`, 'm'),
+      `release.yml must grant ${permission[1]}: ${permission[2]}`);
+  }
+});
+
 test('Windows accepts reusable and manual inputs through the shared inputs context', () => {
   for (const trigger of ['workflow_call', 'workflow_dispatch']) {
     const block = windows.match(new RegExp(`^  ${trigger}:\\r?\\n([\\s\\S]*?)(?=^  [a-z_]+:|^permissions:)`, 'm'));
