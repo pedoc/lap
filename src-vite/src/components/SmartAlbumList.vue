@@ -19,12 +19,38 @@
         @click="newAlbum(null)"
       />
     </div>
-    <input
-      v-model="search"
-      class="input input-sm mx-2 mb-2"
-      :placeholder="$t('album.search_smart_albums')"
-      :aria-label="$t('album.search_smart_albums')"
-    />
+
+    <div class="mx-1 mb-2 px-1 shrink-0">
+      <div
+        :class="[
+          'h-8 flex items-center rounded-box transition-colors bg-base-100/40',
+          isSearchFocused ? 'border-2 border-primary' : 'border border-base-content/10 hover:border-base-content/30',
+          nodes.length === 0 ? 'opacity-50' : '',
+        ]"
+      >
+        <IconSearch class="ml-2 w-4 h-4 shrink-0" :class="isSearchFocused ? 'text-primary/70' : 'text-base-content/30'" />
+        <input
+          v-model="search"
+          type="text"
+          :disabled="nodes.length === 0"
+          :placeholder="$t('album.search_smart_albums')"
+          :aria-label="$t('album.search_smart_albums')"
+          class="w-full min-w-0 bg-transparent border-none focus:ring-0 px-2 text-sm placeholder-base-content/30 focus:outline-none disabled:opacity-50"
+          @focus="isSearchFocused = true"
+          @blur="isSearchFocused = false"
+        />
+        <button
+          v-if="search"
+          type="button"
+          :disabled="nodes.length === 0"
+          class="cursor-pointer disabled:cursor-default mr-1 p-1 rounded-box text-base-content/30 hover:text-base-content/70 disabled:opacity-30"
+          @click="search = ''"
+        >
+          <IconClose class="w-4 h-4" />
+        </button>
+      </div>
+    </div>
+
     <div
       v-if="dragId"
       class="px-3 py-2 text-xs border border-dashed border-primary"
@@ -47,7 +73,7 @@
             selected(node) ? 'sidebar-item-selected' : 'sidebar-item-hover'
           "
           @dragstart="dragStart($event, node.id)"
-          @dragend="dragId = null"
+          @dragend="dragEnd"
           @dragover.prevent
           @drop.prevent.stop="dropOn(node)"
           @click="clickNode(node)"
@@ -101,7 +127,7 @@
       </li>
     </ul>
     <div v-if="!rows.length" class="sidebar-empty text-sm">
-      {{ $t("album.no_smart_albums.description") }}
+      {{ search.trim() ? $t("album.no_smart_albums_found") : $t("album.no_smart_albums.description") }}
     </div>
     <SmartAlbumEdit
       v-if="showEdit"
@@ -203,13 +229,15 @@ import {
   removeSmartNode,
 } from "@/common/smartAlbums";
 import { getFileThumbById, getSmartQueryCountAndSum } from "@/common/api";
-import { getThumbUrl, getThumbnailDataUrl, isWin } from "@/common/utils";
+import { getThumbUrl, getThumbnailDataUrl, getThumbnailDataUrlInflight, setThumbnailDataUrlInflight, isWin } from "@/common/utils";
 import {
   IconAdd,
+  IconClose,
   IconFolder,
   IconFolderCog,
   IconMore,
   IconEdit,
+  IconSearch,
   IconTrash,
   IconOrder,
 } from "@/common/icons";
@@ -219,8 +247,10 @@ import SmartAlbumEdit from "./SmartAlbumEdit.vue";
 import ModalDialog from "./ModalDialog.vue";
 import MessageBox from "./MessageBox.vue";
 const { t } = useI18n();
+const uiStore = useUIStore();
 const nodes = computed<any[]>(() => libConfig.smartAlbums || []);
 const search = ref("");
+const isSearchFocused = ref(false);
 const rows = computed(() => smartTreeRows(nodes.value.map(node => ({ ...node, name: themeDisplayName(node, t) })), search.value));
 const menus = ref<Record<string, any>>({});
 const coverUrls = ref<Record<string, string>>({});
@@ -414,8 +444,13 @@ function confirmMove() {
 }
 function dragStart(event: DragEvent, id: string) {
   dragId.value = id;
+  uiStore.pushInputHandler("SmartAlbumListDrag");
   event.dataTransfer?.setData("application/x-lap-smart-album", id);
   if (event.dataTransfer) event.dataTransfer.effectAllowed = "move";
+}
+function dragEnd() {
+  dragId.value = null;
+  uiStore.removeInputHandler("SmartAlbumListDrag");
 }
 function dropOn(target: any) {
   const id = dragId.value;
@@ -574,25 +609,19 @@ watch(
         .filter((n) => !isSmartFolder(n) && n.coverFileId)
         .map(async (n) => {
           try {
-            return [
-              n.id,
-              isWin
-                ? getThumbnailDataUrl(
-                    await getFileThumbById(
-                      n.coverFileId,
-                      config.settings.thumbnailSize,
-                      false,
-                    ),
-                    "",
-                    false,
-                    config.settings.thumbnailSize,
-                  )
-                : getThumbUrl(
-                    n.coverFileId,
-                    false,
-                    config.settings.thumbnailSize,
-                  ),
-            ];
+            if (!isWin) {
+              return [n.id, getThumbUrl(n.coverFileId, false, config.settings.thumbnailSize)];
+            }
+            // Windows cannot load the thumbnail protocol URL directly; share the
+            // data-URL request with any other panel asking for the same file.
+            const inflight = getThumbnailDataUrlInflight(n.coverFileId, config.settings.thumbnailSize);
+            const url = await (inflight || setThumbnailDataUrlInflight(
+              n.coverFileId,
+              config.settings.thumbnailSize,
+              getFileThumbById(n.coverFileId, config.settings.thumbnailSize, false)
+                .then((thumb) => getThumbnailDataUrl(thumb, "", false, config.settings.thumbnailSize)),
+            ));
+            return [n.id, url || getThumbUrl(n.coverFileId, false, config.settings.thumbnailSize)];
           } catch {
             return [n.id, ""];
           }
@@ -656,6 +685,7 @@ onBeforeUnmount(() => {
   clearTimeout(ocrCountTimer);
   clearTimeout(viewCountTimer);
   clearInterval(clock);
+  uiStore.removeInputHandler("SmartAlbumListDrag");
   stops.forEach((stop) => stop());
 });
 </script>

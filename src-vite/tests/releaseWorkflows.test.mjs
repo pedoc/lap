@@ -37,8 +37,11 @@ test('Windows accepts reusable and manual inputs through the shared inputs conte
   for (const trigger of ['workflow_call', 'workflow_dispatch']) {
     const block = windows.match(new RegExp(`^  ${trigger}:\\r?\\n([\\s\\S]*?)(?=^  [a-z_]+:|^permissions:)`, 'm'));
     assert.ok(block, `Missing trigger: ${trigger}`);
-    assert.match(block[1], /release_tag:[\s\S]*?required: true[\s\S]*?type: string/);
+    // The reusable release chain always publishes an existing tag; manual runs may
+    // prepare or test SignPath without one (signing_mode gates the publish step).
+    assert.match(block[1], new RegExp(`release_tag:[\\s\\S]*?required: ${trigger === 'workflow_call'}[\\s\\S]*?type: string`));
     assert.match(block[1], /build_target:[\s\S]*?default: "all"/);
+    assert.match(block[1], /signing_mode:[\s\S]*?default: "?disabled"?/);
   }
   assert.match(windows, /RELEASE_TAG: \$\{\{ inputs\.release_tag \}\}/);
   assert.match(windows, /BUILD_TARGET: \$\{\{ inputs\.build_target \}\}/);

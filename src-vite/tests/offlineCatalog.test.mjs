@@ -9,8 +9,16 @@ function moduleBody(path) {
   return ts.transpile(source.replace(/^import[\s\S]*?from ['"][^'"]+['"];?\n/gm, '').replace(/export /g, ''), { target: ts.ScriptTarget.ES2022 });
 }
 const libConfig = { _libraryId: 'offline-test', album: { id: 1 }, activePane: 'album', smartAlbum: {type:'system',id:null}, smartAlbums: [] };
-const availability = new Function('reactive', 'libConfig', moduleBody('../src/common/availability.ts') + '; return { isOriginalUnavailable, setAlbumAccessibility, setFileAccessibility, setFolderAccessibility, resetFileAccessibility, resetLibraryAccessibility, requiresOriginalAction };')(reactive, libConfig);
-const { isOriginalUnavailable, setAlbumAccessibility, setFileAccessibility, setFolderAccessibility, resetFileAccessibility, resetLibraryAccessibility, requiresOriginalAction } = availability;
+const availability = new Function('reactive', 'libConfig', moduleBody('../src/common/availability.ts') + '; return { isOriginalStorageUnavailable, isOriginalUnavailable, setAlbumAccessibility, setFileAccessibility, setFolderAccessibility, resetFileAccessibility, resetLibraryAccessibility, requiresOriginalAction, requiresLocalContent };')(reactive, libConfig);
+const { isOriginalStorageUnavailable, isOriginalUnavailable, setAlbumAccessibility, setFileAccessibility, setFolderAccessibility, resetFileAccessibility, resetLibraryAccessibility, requiresOriginalAction, requiresLocalContent } = availability;
+const clipboardUtils = fs.readFileSync(new URL('../src/common/utils.ts', import.meta.url), 'utf8');
+const getClipboardItemPaths = new Function(
+  ts.transpile(clipboardUtils.slice(
+    clipboardUtils.indexOf('export function getClipboardItemPaths'),
+    clipboardUtils.indexOf('// With no grouping argument, File Info copies exactly the file it shows.'),
+  ).replace('export function', 'function'), { target: ts.ScriptTarget.ES2022 })
+    + '; return getClipboardItemPaths;'
+)();
 
 test('offline state does not remove catalog data and follows reconnection, individual files and library scope', () => {
   const file = { id: 42, album_id: 1, album_accessible: true, file_path: '/photos/sub/image.jpg', rating: 5, thumbnail: 'cached' };
@@ -37,8 +45,8 @@ const iconNames = source.match(/import \{([^}]+)\} from '@\/common\/icons'/)[1].
 const config = { main: { sidebarIndex: 1 }, settings: { face: { enabled: true } }, externalAppsFor: () => [{ id: 'editor', name: 'Editor' }], defaultExternalApp: () => null };
 const smartHelpers = new Function(moduleBody('../src/common/smartAlbums.ts') + '; return {smartTreeRows,isSmartFolder,setSmartOverrides};')();
 const castRequests = [];
-const useFileMenuItems = new Function('smartTreeRows','isSmartFolder','setSmartOverrides','computed', 'markRaw', 'config', 'libConfig', 'SIDEBAR', 'DEFAULT_PLATFORM', 'getShortcutLabel', 'isOriginalUnavailable', 'requiresOriginalAction', 'isWin', 'openDlna', ...iconNames, moduleBody('../src/common/fileMenu.ts') + '; return useFileMenuItems;')(
-  smartHelpers.smartTreeRows,smartHelpers.isSmartFolder,smartHelpers.setSmartOverrides, computed, markRaw, config, libConfig, { ALBUM: 1, SMART_ALBUM: 2 }, '', () => '', isOriginalUnavailable, requiresOriginalAction, true, (...args) => castRequests.push(args), ...iconNames.map(() => ({})),
+const useFileMenuItems = new Function('computed', 'markRaw', 'config', 'libConfig', 'SIDEBAR', 'DEFAULT_PLATFORM', 'getShortcutLabel', 'isOriginalUnavailable', 'isOriginalStorageUnavailable', 'requiresOriginalAction', 'requiresLocalContent', 'isPreviewOnlyDocument', 'isWin', 'openDlna', 'smartTreeRows', 'isSmartFolder', 'setSmartOverrides', ...iconNames, moduleBody('../src/common/fileMenu.ts') + '; return useFileMenuItems;')(
+  computed, markRaw, config, libConfig, { ALBUM: 1, SMART_ALBUM: 2 }, '', () => '', isOriginalUnavailable, isOriginalStorageUnavailable, requiresOriginalAction, requiresLocalContent, () => false, true, (...args) => castRequests.push(args), smartHelpers.smartTreeRows, smartHelpers.isSmartFolder, smartHelpers.setSmartOverrides, ...iconNames.map(() => ({})),
 );
 const words = () => new Proxy({}, { get: (_, key) => String(key) });
 const locale = ref({ menu: { file: words(), meta: words() }, rating: words(), culling: words() });
@@ -63,38 +71,121 @@ test('cast actions launch directly from single and selection menus and reject a 
   libConfig._libraryId = library;
 });
 
-test('single-file menu retains catalog organization and blocks original-file operations while offline', () => {
+test('single-file collection removal follows the active scope and works offline', () => {
+  const file = ref({ id: 42, file_type: 1, album_accessible: false, file_path: '/offline.jpg' });
+  const inCollection = ref(false);
+  const called = [];
+  const menu = useFileMenuItems(file, locale, true, key => key, name => called.push(name), { inCollection });
+  assert.equal(action(menu.value, 'remove-from-collection').hidden, true);
+  inCollection.value = true;
+  const item = action(menu.value, 'remove-from-collection');
+  assert.equal(item.hidden, false);
+  assert.equal(item.disabled, false);
+  item.action();
+  assert.deepEqual(called, ['remove-from-collection']);
+  const viewerMenu = useFileMenuItems(file, locale, true, key => key, () => {});
+  assert.equal(action(viewerMenu.value, 'remove-from-collection').hidden, true);
+});
+
+test('single and selection menus omit duplicate organization controls and keep collection removal above trash', () => {
+  for (const selectMode of [false, true]) {
+    const menu = useFileMenuItems(ref({ id: 42, file_type: 1 }), locale, true, key => key, () => {}, {
+      selectMode: ref(selectMode), selectionCount: ref(2), selectionMediaKind: ref('image'),
+      inCollection: ref(true), selectionInCollection: ref(true),
+    }).value;
+    for (const name of ['favorite', 'favorite-all', 'unfavorite-all', 'rating-5', 'culling-pick', 'tag', 'add-to-collection']) {
+      assert.equal(action(menu, name), undefined, name);
+    }
+    const trashIndex = menu.findIndex(item => item.action?.actionName === 'trash');
+    assert.equal(menu[trashIndex - 1].action.actionName, selectMode ? 'remove-selected-from-collection' : 'remove-from-collection');
+    assert.ok(menu.every((item, index) => item.label !== '-' || menu[index + 1]?.label !== '-'));
+  }
+});
+
+test('folder exploration follows similar and person search and works without the original', () => {
+  const file = ref({ id: 42, album_id: 1, album_accessible: false, file_type: 1, file_path: '/photos/image.jpg' });
+  const called = [];
+  const menu = useFileMenuItems(file, locale, true, key => key, name => called.push(name));
+  const actions = menu.value.map(item => item.action?.actionName);
+  const similar = actions.indexOf('search-similar');
+  const person = actions.indexOf('find-person');
+  const folder = actions.indexOf('explore-same-folder');
+  assert.ok(similar >= 0 && similar < person && person < folder,
+    `Expected similar < person < folder, got ${actions.slice(similar, folder + 1)}`);
+  const item = action(menu.value, 'explore-same-folder');
+  assert.equal(item.disabled, false);
+  item.action();
+  assert.deepEqual(called, ['explore-same-folder']);
+});
+
+test('single-file menu retains preview and catalog actions and blocks original-file operations while offline', () => {
   const file = ref({ id: 42, album_id: 1, album_accessible: false, file_type: 1, has_embedding: true, file_path: '/photos/offline.jpg' });
   setAlbumAccessibility(1, false);
   const called = [];
   const menu = useFileMenuItems(file, locale, true, key => key, name => called.push(name));
-  for (const name of ['edit', 'print', 'rename', 'copy', 'move-within-library', 'move-to-folder', 'copy-to-folder', 'trash', 'reveal', 'refresh-file-info', 'set-desktop-wallpaper', 'open-external-app:editor', 'cast-media']) {
+  for (const name of ['edit', 'print', 'rename', 'copy', 'move-within-library', 'move-to-folder', 'copy-to-folder', 'trash', 'reveal', 'refresh-file-info', 'set-desktop-wallpaper', 'open-external-app:editor']) {
     assert.equal(action(menu.value, name).disabled, true, name);
     action(menu.value, name).action();
   }
   assert.deepEqual(called, []);
-  for (const name of ['favorite', 'rating-5', 'tag', 'comment', 'add-to-collection', 'rotate', 'open', 'set-album-cover']) {
+  for (const name of ['open', 'set-album-cover']) {
     assert.equal(action(menu.value, name).disabled, false, name);
     action(menu.value, name).action();
   }
-  assert.ok(called.includes('tag'));
+  assert.ok(called.includes('set-album-cover'));
+
   setAlbumAccessibility(1, true);
+  assert.equal(action(menu.value, 'copy').disabled, false);
   assert.equal(action(menu.value, 'rename').disabled, false);
   action(menu.value, 'rename').action();
   assert.equal(called.at(-1), 'rename');
 });
 
+test('clipboard menu blocks offline storage and leaves individual RAW pair checks to copy', () => {
+  const file = ref({
+    album_id: 1, file_type: 3, media_subtype: 'raw_jpeg_pair',
+    file_path: '/photos/pair.nef', live_photo_video_path: '/photos/pair.jpg',
+  });
+  const called = [];
+  const menu = useFileMenuItems(file, locale, true, key => key, name => called.push(name));
+  try {
+    setFileAccessibility(file.value.file_path, false);
+    assert.equal(action(menu.value, 'rename').disabled, true);
+    assert.equal(action(menu.value, 'copy').disabled, false);
+    action(menu.value, 'copy').action();
+    assert.deepEqual(called, ['copy']);
+
+    setFolderAccessibility('/photos', false);
+    assert.equal(action(menu.value, 'copy').disabled, true);
+    action(menu.value, 'copy').action();
+    assert.deepEqual(called, ['copy']);
+
+    setFolderAccessibility('/photos', true);
+    setAlbumAccessibility(1, false);
+    assert.equal(action(menu.value, 'copy').disabled, true);
+  } finally {
+    setAlbumAccessibility(1, true);
+    resetFileAccessibility();
+  }
+});
+
 test('mixed availability blocks the entire selection rather than silently skipping offline files', () => {
   const unavailable = ref(true);
+  const storageUnavailable = ref(true);
   const menu = useFileMenuItems(ref(null), locale, true, key => key, () => {}, {
-    selectMode: ref(true), selectionMediaKind: ref('image'), selectionCount: ref(3), selectionHasUnavailable: unavailable,
+    selectMode: ref(true), selectionMediaKind: ref('image'), selectionCount: ref(3), selectionHasUnavailable: unavailable, selectionStorageUnavailable: storageUnavailable,
   });
   assert.equal(action(menu.value, 'refresh-file-info').disabled, true);
   assert.equal(action(menu.value, 'create-montage').disabled, true);
+  assert.equal(action(menu.value, 'copy').disabled, true);
   assert.equal(menu.value[2].disabled, true);
   assert.equal(action(menu.value, 'compare-selected-images').disabled, false);
+  storageUnavailable.value = false;
+  assert.equal(action(menu.value, 'copy').disabled, false);
+  assert.equal(action(menu.value, 'refresh-file-info').disabled, true);
   unavailable.value = false;
   assert.equal(action(menu.value, 'refresh-file-info').disabled, false);
+  assert.equal(action(menu.value, 'copy').disabled, false);
 });
 
 const imageSource = fs.readFileSync(new URL('../src/components/Image.vue', import.meta.url), 'utf8');
@@ -183,7 +274,10 @@ function dragFixture(collection = false) {
     confirmLargeBatch: async () => { calls.transfers++; return true; },
     addFilesToCollection: async (id, selected) => { calls.added.push([id, selected]); return { added: selected.length, skipped: 0 }; },
     t: key => key, toast: { success: () => {}, info: () => {} },
-    libConfig: { activePane: 'album' },
+    libConfig: { activePane: 'album', _libraryId: 'library' },
+    currentContentRequestId: 1,
+    ref,
+    nextTick: fn => Promise.resolve().then(fn),
   };
   const result = new Function('deps', 'const {' + Object.keys(deps).join(',') + '} = deps; let pointerDragUsesSelection = false; let pointerDragFiles = null; let nativeDragFiles = null; let nativeDragPreview = []; const pointerDropTarget = ' + JSON.stringify({ dataset: collection ? { collectionDropId: '7' } : { fileDropPath: '/destination', fileDropAlbumId: '10' } }) + '; pointerDropTarget.hasAttribute = () => false; ' + dragBody + '; return { markContentInternalDrag, clearContentInternalDrag };')(deps);
   return { ...result, deps, calls, files };
@@ -212,6 +306,167 @@ function extractFunction(source, name, next) {
   return ts.transpile(source.slice(source.indexOf(name), source.indexOf(next, source.indexOf(name))), { target: ts.ScriptTarget.ES2022 });
 }
 
+test('RAW grouping reconciles catalog pairs before refreshing the current view', async () => {
+  const calls = [];
+  let toggle;
+  const pending = ref(false);
+  const deps = {
+    watch: (_source, callback) => { toggle = callback; },
+    config: { settings: { groupRawJpegPairs: false } },
+    libConfig,
+    isUpdatingRawGrouping: pending,
+    reconcileRawJpegPairs: async (libraryId, enabled) => { calls.push(['pairs', libraryId, enabled]); },
+    updateContent: async (...args) => { calls.push(['refresh', ...args]); },
+    refreshLibraryTotalCount: async () => { calls.push(['count']); },
+  };
+  const wait = new Function(...Object.keys(deps),
+    extractFunction(contentSource, 'let rawGroupingUpdate =', '/// watch appearance')
+    + '; return () => rawGroupingUpdate;'
+  )(...Object.values(deps));
+  for (const enabled of [true, false]) {
+    toggle([enabled, libConfig._libraryId]);
+    assert.equal(pending.value, true);
+    await wait();
+    assert.deepEqual(calls.splice(0), [
+      ['pairs', libConfig._libraryId, enabled], ['refresh', true, false], ['count'],
+    ]);
+    assert.equal(pending.value, false);
+  }
+});
+
+test('complete RAW pairs use the file clipboard format without a single-image preview', () => {
+  const resolve = new Function('getClipboardItemPaths',
+    moduleBody('../src/common/fileActions.ts') + '; return getClipboardFilePaths;'
+  )(getClipboardItemPaths);
+  const pair = { file_path: '/photos/a.nef', media_subtype: 'raw_jpeg_pair', live_photo_video_path: '/photos/a.jpg' };
+  assert.deepEqual(resolve([pair], true), { paths: ['/photos/a.nef', '/photos/a.jpg'], filesOnly: true });
+  assert.deepEqual(resolve([pair], true, 1), { paths: [], filesOnly: false });
+  assert.deepEqual(resolve([pair], false), { paths: ['/photos/a.nef'], filesOnly: false });
+  const live = { file_path: '/photos/live.heic', media_subtype: 'live_photo', live_photo_video_path: '/photos/live.mov' };
+  assert.deepEqual(resolve([live], true), { paths: ['/photos/live.heic', '/photos/live.mov'], filesOnly: true });
+});
+
+test('clipboard selection checks and hydrates only the items it can copy', async () => {
+  const files = Array.from({ length: 11 }, (_, index) => ({ id: index + 1, offline: index === 10 }));
+  const selectedFiles = ref(files);
+  const fetched = [];
+  const deps = {
+    computed, selectedFiles, selectedFileIds: new Set(files.map(file => file.id)),
+    selectionAccessFiles: ref(files), libConfig,
+    isOriginalStorageUnavailable: file => file.offline,
+    getFilesByIds: async ids => { fetched.push(ids); return files.filter(file => ids.includes(file.id)); },
+  };
+  const selection = new Function(...Object.keys(deps),
+    extractFunction(contentSource, 'const CLIPBOARD_SELECTION_LIMIT =', 'let selectionAccessRequest =')
+    + extractFunction(contentSource, 'async function getSelectedItemsForClipboard(', '// Track last visible range')
+    + '; return { selectionStorageUnavailable, getSelectedItemsForClipboard };'
+  )(...Object.values(deps));
+  assert.equal(selection.selectionStorageUnavailable.value, false);
+  assert.equal((await selection.getSelectedItemsForClipboard()).length, 10);
+  assert.deepEqual(fetched, []);
+
+  selectedFiles.value = files.slice(0, 9);
+  assert.equal(selection.selectionStorageUnavailable.value, false);
+  assert.deepEqual((await selection.getSelectedItemsForClipboard()).map(file => file.id), files.slice(0, 10).map(file => file.id));
+  assert.deepEqual(fetched, [[10]]);
+
+  selectedFiles.value = [...files.slice(0, 9), files[10]];
+  assert.equal(selection.selectionStorageUnavailable.value, true);
+});
+
+test('selection context menu resolves unloaded clipboard candidates before displaying copy', async () => {
+  const copy = { action: { actionName: 'copy' }, disabled: false };
+  const items = ref([]);
+  const files = [{ id: 1 }];
+  const deps = {
+    selectMode: ref(true), uiStore: { inputStack: [] }, fileList: ref(files),
+    isRealFileItem: file => !!file, selectedFileIds: new Set([1, 2]), selectedItemIndex: ref(0),
+    selectedFilesVersion: ref(1), libConfig, moreActionMenuItems: items,
+    selectionMenuItems: ref([copy]), nextTick: () => {},
+    getSelectedItemsForClipboard: async showError => {
+      assert.equal(showError, false);
+      return [...files, { id: 2, offline: true }];
+    },
+    isOriginalStorageUnavailable: file => !!file.offline,
+  };
+  const open = new Function(...Object.keys(deps),
+    extractFunction(contentSource, 'function handleSelectionContextMenu(', '// Opens a More-actions submenu')
+      + '; return handleSelectionContextMenu;'
+  )(...Object.values(deps));
+  open(0, { clientX: 0, clientY: 0 });
+  assert.equal((await items.value())[0].disabled, true);
+});
+
+test('image viewer copy action follows RAW grouping for the active file', async () => {
+  const viewer = fs.readFileSync(new URL('../src/views/ImageViewer.vue', import.meta.url), 'utf8');
+  const calls = [];
+  const file = { file_path: '/photos/active.nef', live_photo_video_path: '/photos/active.jpg', media_subtype: 'raw_jpeg_pair' };
+  const config = { settings: { groupRawJpegPairs: false } };
+  const deps = {
+    getActiveFilePane: () => 'right',
+    getFileInfoByPane: pane => { assert.equal(pane, 'right'); return file; },
+    computed, useFileMenuItems: () => ({ value: [] }),
+    contextMenuFile: { value: null }, localeMsg: { value: {} }, isMac: false,
+    config,
+    copyFilesToClipboard: async (files, options) => {
+      calls.push(['copy', files.map(item => item.file_path), options.groupRawJpegPairs]);
+      return { copiedCount: files.length, offline: false };
+    },
+    toast: { success: () => {}, warning: () => {}, error: () => {} },
+    t: key => key,
+    // Fork media-usage and title trackers run after the copied handler.
+    useMediaViewEvents: () => {}, useMediaTitleEvents: () => {}, watch: () => {},
+    appWindow: { setTitle: async () => {} }, mediaDisplayName: () => '',
+    fileInfo: { value: null }, mediaViewerRef: { value: null }, pendingChatSeek: { value: null },
+  };
+  const handle = new Function(...Object.keys(deps),
+    extractFunction(viewer, 'async function copyActiveFiles(', '// Handle keyboard shortcuts')
+    + extractFunction(viewer, 'const handleItemAction =', '</script>')
+    + '; return handleItemAction;'
+  )(...Object.values(deps));
+  await handle({ action: 'copy' });
+  assert.deepEqual(calls, [['copy', ['/photos/active.nef'], false]]);
+  config.settings.groupRawJpegPairs = true;
+  await handle({ action: 'copy' });
+  assert.deepEqual(calls[1], ['copy', ['/photos/active.nef'], true]);
+});
+
+test('clipboard paste distinguishes an unavailable destination from an empty clipboard', async () => {
+  const warnings = [];
+  let reads = 0;
+  const destination = { albumId: 1, folderId: 2, folderPath: '/usb/photos' };
+  const deps = {
+    isPastingClipboard: ref(false), acceptDrops: ref(true),
+    resolveCurrentAlbumImportDestination: async () => destination,
+    isDirectoryAccessible: async () => false,
+    importClipboard: async () => { reads++; return []; },
+    toast: { warning: key => warnings.push(key), error: key => warnings.push(key) },
+    t: key => key,
+    console: { error: () => {} },
+  };
+  const createPaste = new Function(...Object.keys(deps),
+    extractFunction(contentSource, 'async function pasteClipboardImage(', 'function removeDragGhost(')
+      + '; return pasteClipboardImage;'
+  );
+  const paste = () => createPaste(...Object.values(deps))();
+
+  await paste();
+  assert.equal(reads, 0);
+  deps.isDirectoryAccessible = async () => true;
+  await paste();
+
+  let checks = 0;
+  deps.isDirectoryAccessible = async () => ++checks === 1;
+  deps.importClipboard = async () => { throw new Error('Drive disconnected'); };
+  await paste();
+  assert.deepEqual(warnings, [
+    'import_files.destination_unavailable',
+    'msgbox.drop_import.no_clipboard_image',
+    'import_files.destination_unavailable',
+  ]);
+  assert.equal(deps.isPastingClipboard.value, false);
+});
+
 test('dedup detects missing files, skips offline albums and ignores responses from an old library', async () => {
   const files = [
     { file_path: '/dedup-missing.jpg', album_accessible: true },
@@ -234,35 +489,42 @@ test('dedup detects missing files, skips offline albums and ignores responses fr
   assert.deepEqual(staleStates, []);
 });
 
-test('dedup delete-all blocks unavailable items and selected deletion is independent of the preview file', async () => {
-  const calls = [];
-  const pending = ref(false);
-  const unavailable = ref(true);
-  const trashAll = new Function('totalDuplicateFileCount', 'totalReclaimableBytes', 'duplicateAccessPending', 'hasUnavailableDuplicates', 'emit', 'libConfig', 'refreshFileAccess', 'rawGroups',
-    extractFunction(dedupSource, 'async function trashAllDuplicates(', 'function applyDeletedFiles') + '; return trashAllDuplicates;'
-  )(ref(2), ref(100), pending, unavailable, (...args) => calls.push(args), libConfig, async () => {}, ref([]));
-  await trashAll();
-  assert.equal(calls.length, 0);
-  unavailable.value = false;
-  pending.value = true;
-  await trashAll();
-  assert.equal(calls.length, 0);
-  pending.value = false;
-  await trashAll();
-  assert.equal(calls.length, 1);
+test('ordinary deletion stays behind the originals-available guard', async () => {
   const deps = {
-    currentOriginalsUnavailable: () => true, selectMode: ref(false), selectedCount: ref(0),
-    dedupReclaimBytes: ref(0), dedupTrashGroupKey: ref(''), dedupDeleteFileIds: ref([]),
-    deletePermanently: ref(false), permanentDeleteChecked: ref(false), showTrashMsgbox: ref(false),
+    showTrashMsgbox: ref(false), showTrashFailedMsgbox: ref(false), isTrashDeleting: ref(false),
+    currentOriginalsUnavailable: () => true,
   };
-  const open = new Function(...Object.keys(deps),
-    extractFunction(contentSource, 'const openTrashMsgbox =', 'const openAllDuplicatesTrashMsgbox') + '; return openTrashMsgbox;'
+  const openFileDeletion = new Function(...Object.keys(deps),
+    extractFunction(contentSource, 'const openFileDeletion =', 'function showFileDeleteConfirmation(')
+      + '; return openFileDeletion;'
   )(...Object.values(deps));
-  open();
+  await openFileDeletion();
   assert.equal(deps.showTrashMsgbox.value, false);
-  open(100, 'group', [42]);
-  assert.equal(deps.showTrashMsgbox.value, true);
-  assert.deepEqual(deps.dedupDeleteFileIds.value, [42]);
+});
+
+test('trash confirmation dispatches file-plan and dedup handlers', async () => {
+  const calls = [];
+  const deps = {
+    isTrashDeleting: ref(false),
+    dedupDeletePreviewContext: null,
+    fileDeletePlan: ref({ files: [] }),
+    executeFileDeletion: async () => { calls.push('file'); },
+    isDedupBulkTrash: ref(false),
+    onTrashAllDuplicates: async () => { calls.push('bulk'); },
+    onTrashDedupFiles: async () => { calls.push('dedup'); },
+  };
+  const confirm = new Function(...Object.keys(deps),
+    extractFunction(contentSource, 'const handleTrashMsgboxOk =', 'const onTrashDedupFiles =')
+      + '; return handleTrashMsgboxOk;'
+  )(...Object.values(deps));
+  await confirm();
+  assert.deepEqual(calls, ['file']);
+  deps.fileDeletePlan.value = null;
+  await confirm();
+  assert.deepEqual(calls, ['file', 'dedup']);
+  deps.isDedupBulkTrash.value = true;
+  await confirm();
+  assert.deepEqual(calls, ['file', 'dedup', 'bulk']);
 });
 
 test('independent preview updates all visible panes on album recovery and ignores another library', async () => {
@@ -334,6 +596,7 @@ test('album recovery preserves similar pagination and selection while refreshing
     selectedSimilarGroupId: selected, selectedGroupId: ref(1),
     hydrateSimilarThumbnails: async (list, id) => calls.push([list, id]),
     hydrateGroupThumbnails: () => { throw new Error('Inactive panel must not be reloaded'); },
+    markSimilarCandidatesChanged: () => {},
   };
   const sync = new Function(...Object.keys(deps), ts.transpile('const sync = ' + handler, { target: ts.ScriptTarget.ES2022 }) + '; return sync;')(...Object.values(deps));
   const original = groups.value;
@@ -407,6 +670,17 @@ test('offline photos can be manually included without touching originals, and st
   libConfig._libraryId=oldLibrary;libConfig.smartAlbums=[];
 });
 
+test('cloud-only selections disable local-content actions without offering a download', () => {
+  const menu = useFileMenuItems(ref(null), ref({ menu: { file: {}, meta: {} }, rating: words(), culling: words() }), true, key => key, () => {}, {
+    selectMode: ref(true), selectionCount: ref(1), selectionHasCloudOnly: ref(true),
+  });
+  // Indexing no longer triggers a download, so the dedicated entry is gone and
+  // only actions that need the local original are disabled.
+  assert.equal(action(menu.value, 'index-cloud-files'), undefined);
+  assert.equal(action(menu.value, 'save-xmp').disabled, true);
+  assert.equal(action(menu.value, 'refresh-file-info').disabled, false);
+});
+
 const warmupBody = ts.transpile(imageSource.slice(imageSource.indexOf('let warmImageRequest ='), imageSource.indexOf('function clearStalePreloadEntries')), { target: ts.ScriptTarget.ES2022 });
 function warmupFixture(checkCloud) {
   const props = { filePath: '/current.jpg', nextFilePath: '/next.jpg', fileType: 1 };
@@ -447,4 +721,30 @@ test('cancelled or superseded warmup cannot read an original after the attribute
     await fixture.flush();
     assert.deepEqual(fixture.reads, []);
   }
+});
+
+test('a stale file deletion plan warns and does not call the backend', async () => {
+  let calls = 0;
+  let warnings = 0;
+  let closes = 0;
+  const deps = {
+    libConfig: { _libraryId: 'test-library' },
+    currentContentRequestId: 2,
+    pendingScopeSelectionChange: false,
+    contentQueryRefreshPending: false,
+    toast: { warning: () => { warnings++; } },
+    t: key => key,
+    closeTrashMsgbox: () => { closes++; },
+    deletePermanently: ref(false),
+    rawPairDeleteScope: ref('both'),
+    batchDeleteFiles: async () => { calls++; return { deletedFileIds: [], failedCount: 0 }; },
+  };
+  const executeFileDeletion = new Function(...Object.keys(deps),
+    extractFunction(contentSource, 'async function executeFileDeletion(', 'const handleTrashMsgboxOk =')
+      + '; return executeFileDeletion;'
+  )(...Object.values(deps));
+  await executeFileDeletion({ libraryId: 'test-library', requestId: 1, files: [] });
+  assert.equal(warnings, 1);
+  assert.equal(calls, 0);
+  assert.equal(closes, 1);
 });

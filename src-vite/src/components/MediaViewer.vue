@@ -40,9 +40,12 @@
           :tooltip="$t('image_viewer.toolbar.next')"
           @click="triggerNext" 
         />
-        <div class="flex items-center gap-0.5">
+        <div class="inline-flex shrink-0 items-center gap-0 overflow-hidden rounded-box border transition-colors duration-200"
+          :class="isSlideShow && canSlideShow ? 'border-base-content/5' : 'border-transparent'"
+          role="group" :aria-label="$t('image_viewer.toolbar.slide_show')">
           <TButton
             :icon="isSlideShow ? IconPause : IconPlay"
+            buttonClasses="h-7! w-7! min-h-0!"
             :disabled="fileIndex < 0 || !canSlideShow || !canInteract"
             :selected="isSlideShow && canSlideShow"
             :tooltip="!canSlideShow
@@ -50,7 +53,9 @@
               : (isSlideShow ? $t('image_viewer.toolbar.pause') : $t('image_viewer.toolbar.slide_show'))"
             @click="handleToggleSlideShow"
           />
-          <ContextMenu v-if="isSlideShow && canSlideShow"
+          <Transition name="play-interval">
+          <div v-if="isSlideShow && canSlideShow" class="play-interval-slot shrink-0">
+          <ContextMenu
             :menuItems="slideShowIntervalMenuItems"
             :disabled="fileIndex < 0 || !canSlideShow || !canInteract"
             @open-change="handleMenuOpenChange"
@@ -58,11 +63,11 @@
           >
             <template #trigger="{ toggle }">
               <button
-                class="h-7 min-w-[38px] px-1.5 inline-flex items-center justify-center gap-0.5 rounded-box text-[11px] font-medium tabular-nums transition-colors"
+                class="h-7 w-14 px-1 inline-flex items-center justify-center gap-0.5 rounded-box text-xs cursor-pointer"
                 :class="[
                   fileIndex < 0 || !canSlideShow || !canInteract
                     ? 'cursor-default text-base-content/30'
-                    : 'text-base-content/30 hover:bg-base-100/30 hover:text-base-content/70'
+                    : 'text-base-content/70 hover:bg-base-100/30'
                 ]"
                 :disabled="fileIndex < 0 || !canSlideShow || !canInteract"
                 :title="$t('settings.image_view.slide_show_interval', { second: getSlideShowInterval(effectiveSlideShowIntervalIndex) })"
@@ -73,6 +78,34 @@
               </button>
             </template>
           </ContextMenu>
+          </div>
+          </Transition>
+        </div>
+        <div class="mx-1 inline-flex shrink-0 items-center gap-0 overflow-hidden rounded-box border border-base-content/5" role="group" :aria-label="$t('image_viewer.toolbar.zoom_fit')">
+          <TButton
+            :icon="IconZoomOut"
+            buttonClasses="h-7! w-7! min-h-0!"
+            :disabled="fileIndex < 0 || imageScale <= imageMinScale || isSlideShow || !canInteract"
+            :tooltip="$t('image_viewer.toolbar.zoom_out')"
+            :shortcut="shortcut('view.zoomOut')"
+            @click="handleZoomOut"
+          />
+          <ContextMenu :menuItems="zoomPercentMenuItems" :disabled="fileIndex < 0 || isSlideShow || !canInteract" @open-change="handleMenuOpenChange" @click.stop>
+            <template #trigger="{ toggle }">
+              <button class="h-7 w-14 rounded-box inline-flex items-center justify-center gap-0.5 text-xs tabular-nums text-base-content/70 hover:bg-base-100/30 cursor-pointer"
+                :disabled="fileIndex < 0 || isSlideShow || !canInteract" @click.stop="toggle">
+                {{ zoomScaleLabel }}<IconArrowDown class="size-3" />
+              </button>
+            </template>
+          </ContextMenu>
+          <TButton
+            :icon="IconZoomIn"
+            buttonClasses="h-7! w-7! min-h-0!"
+            :disabled="fileIndex < 0 || imageScale >= imageMaxScale || isSlideShow || !canInteract"
+            :tooltip="$t('image_viewer.toolbar.zoom_in')"
+            :shortcut="shortcut('view.zoomIn')"
+            @click="handleZoomIn"
+          />
         </div>
         </div>
         <div v-for="(item, index) in toolbarSplit.visible" :key="item.id" class="viewer-toolbar-item flex shrink-0 items-center" :class="toolbarGroupClass(item, index, toolbarActions)" :data-viewer-toolbar-action="item.id" :data-toolbar-group="item.group">
@@ -116,9 +149,16 @@
         </template>
         <IconSeparator v-if="mode !== 2" class="t-icon-size-sm text-base-content/30" />
         <TButton
+          v-if="mode === 2 && showViewerMenu"
+          :icon="IconMore"
+          :tooltip="$t('info_panel.more')"
+          :disabled="fileIndex < 0 || isSlideShow || !canInteract"
+          @click.stop="$emit('viewer-more', $event)"
+        />
+        <TButton
           :icon="!isFullScreen ? IconFullScreen : IconRestoreScreen"
           :tooltip="!isFullScreen ? $t('image_viewer.toolbar.fullscreen') : $t('image_viewer.toolbar.exit_fullscreen')"
-          :disabled="!canInteract"
+          :shortcut="shortcut('view.toggleFullscreen')"
           @click="toggleFullScreen"
         />
         <TButton v-if="mode !== 2 && !isFullScreen"
@@ -131,7 +171,6 @@
           v-if="isFullScreen || (mode === 0 && config.mediaViewer.isPinned)"
           :icon="IconClose"
           :tooltip="$t('image_viewer.toolbar.close')"
-          :disabled="!canInteract"
           @click.stop="$emit('close')"
         />
         </div>
@@ -180,14 +219,16 @@
       @dblclick="$emit('media-dblclick')"
       @contextmenu.prevent="handleBackgroundContextMenu"
     >
+      <Transition name="fade">
       <div
-        v-if="showStatusBadges && quickViewStatusBadges.length > 0"
-        class="pointer-events-none absolute inset-x-0 top-0 z-80 h-16"
-      ></div>
-      <div
-        v-if="showStatusBadges && quickViewStatusBadges.length > 0"
+        v-if="showStatusBadges && (quickViewStatusBadges.length > 0 || statusFeedbackVisible)"
         class="pointer-events-none absolute left-4 top-4 z-30 flex max-w-[calc(100%-2.5rem)] flex-wrap gap-1"
       >
+        <div v-if="unfavoriteFeedback && !file?.is_favorite" class="thumb-badge"
+          role="status" :aria-label="$t('menu.meta.unfavorite')">
+          <IconHeart class="h-3.5 w-3.5" />
+        </div>
+        <div v-else-if="statusFeedbackVisible && quickViewStatusBadges.length === 0" class="thumb-badge">—</div>
         <div
           v-for="badge in quickViewStatusBadges"
           :key="badge.key"
@@ -200,7 +241,6 @@
                 v-for="(entry, index) in badge.icons"
                 :key="`${badge.key}-${index}`"
                 class="h-3.5 w-3.5 shrink-0"
-                :style="entry.style"
               />
             </div>
           </template>
@@ -218,6 +258,7 @@
           />
         </div>
       </div>
+      </Transition>
 
       <!-- Previous Button (Overlay, media-area anchored) -->
       <button
@@ -287,6 +328,8 @@
         <Image
           data-media-chat-source
           ref="mediaRef"
+          :showAfAreas="showAfAreas"
+          :afAreaFeedbackRequest="afAreaFeedbackRequest"
           :filePath="file?.file_path"
           :fileId="file?.id"
           :object-class-key="objectClassKey"
@@ -306,8 +349,8 @@
           :isSlideShow="isSlideShow"
           :slideShowTransitionMode="slideShowTransitionMode"
           @update:isZoomFit="(val: boolean) => $emit('update:isZoomFit', val)"
-          @scale="(e) => $emit('scale', e)"
-          @viewport-change="(e) => $emit('viewport-change', e)"
+          @scale="handleScale"
+          @viewport-change="handleViewportChange"
           @message-from-image-viewer="handleMessageFromImageViewer"
           @context-menu="handleContextMenu"
           @pointerdown.capture="handleOverlayPointerDown"
@@ -344,10 +387,11 @@
           :originalUnavailable="originalUnavailable"
           :rotate="file?.rotate ?? 0"
           :isZoomFit="isZoomFit"
+          @update:isZoomFit="(val: boolean) => $emit('update:isZoomFit', val)"
           :isSlideShow="isSlideShow"
           :isActive="isPlaybackActive"
-          @scale="(e) => $emit('scale', e)"
-          @viewport-change="(e) => $emit('viewport-change', e)"
+          @scale="handleScale"
+          @viewport-change="handleViewportChange"
           @message-from-video-viewer="handleMessageFromImageViewer"
           @slideshow-next="emit('slideshow-next')"
           @context-menu="handleContextMenu"
@@ -395,6 +439,7 @@ import { isOriginalUnavailable, setFileAccessibility } from '@/common/availabili
 import { getMotionPhotoVideoPath, checkFileAccessibility } from '@/common/api';
 
 import Image from '@/components/Image.vue';
+import { emit as tauriEmit } from '@tauri-apps/api/event';
 import TButton from '@/components/TButton.vue';
 import { 
   IconLeft, 
@@ -406,8 +451,6 @@ import {
   IconArrowDown,
   IconZoomIn,
   IconZoomOut,
-  IconZoomFit,
-  IconZoomActual,
   IconFullScreen,
   IconRestoreScreen,
   IconPin,
@@ -422,7 +465,7 @@ import {
   IconFlagOff,
   IconStar,
   IconStarFilled,
-  IconStack,
+  IconCollection,
   IconTag,
   IconComment,
   IconRotate,
@@ -436,6 +479,7 @@ import {
   IconVideoPlay,
   IconLivePhoto,
   IconExclamation,
+  IconAutoFocus,
   IconPersonSearch,
   IconFileSearch,
   IconBox,
@@ -448,6 +492,7 @@ import { useFileMenuItems } from '@/common/fileMenu';
 const Video = defineAsyncComponent(() => import('@/components/Video.vue'));
 
 const props = defineProps({
+  inCollection: Boolean,
   // 0: quick view, 1: filmstrip, 2: image viewer
   mode: {
     type: Number,
@@ -503,6 +548,7 @@ const props = defineProps({
     type: Boolean,
     default: true
   },
+  displayZoomFit: { type: Boolean, default: null },
   imageScale: {
     type: Number,
     default: 1
@@ -545,6 +591,10 @@ const props = defineProps({
     default: true
   },
   trackViews: { type: Boolean, default: true },
+  showViewerMenu: {
+    type: Boolean,
+    default: false
+  },
   toolbarOnly: {
     type: Boolean,
     default: false
@@ -613,14 +663,19 @@ const emit = defineEmits([
   'update:slideShowIntervalIndex',
   'close', 
   'scale', 
-  'update:isZoomFit', 
+  'update:isZoomFit',
+  'zoom-percent',
+  'zoom-fit',
   'item-action', 
   'toggle-full-screen', 
   'slideshow-next', 
   'media-dblclick', 
   'viewport-change',
   'view-background-change',
+  'context-menu',
+  'viewer-more',
   'activate',
+  'toggle-af-areas',
 ]);
 
 const { locale, messages, t } = useI18n();
@@ -641,6 +696,30 @@ watch([mediaRef, pendingMediaSeek, () => props.file?.file_path], () => {
 useMediaViewTracking(() => props.file,
   () => props.trackViews && !props.toolbarOnly && props.canInteract && props.isPlaybackActive && !props.isSlideShow,
   () => !!mediaRef.value?.viewReady);
+const reportedDisplayScale = ref<number | null>(null);
+const reportedFit = ref<boolean | null>(null);
+const displayIsFit = computed(() => (props.toolbarOnly ? props.displayZoomFit : reportedFit.value) ?? props.isZoomFit);
+const zoomScaleLabel = computed(() => {
+  if (!props.file || props.fileIndex < 0) return '—';
+  if (displayIsFit.value) return t('image_viewer.toolbar.zoom_fit_short');
+  const displayScale = !props.toolbarOnly && reportedDisplayScale.value !== null
+    ? reportedDisplayScale.value
+    : props.imageScale * (props.file.file_type === 2 ? 1 : (window.devicePixelRatio || 1));
+  return `${Math.round(displayScale * 100)}%`;
+});
+function handleViewportChange(viewport: any) {
+  reportedFit.value = viewport.isZoomFit ?? null;
+  emit('viewport-change', viewport);
+}
+function handleScale(event: any) {
+  reportedDisplayScale.value = Number(event.displayScale ?? event.scale);
+  emit('scale', event);
+}
+watch(() => props.file?.id, () => {
+  reportedDisplayScale.value = null;
+  reportedFit.value = null;
+});
+
 const toast = useToast();
 async function openCurrentMediaChat() {
   const fileId = Number(props.file?.id);
@@ -667,6 +746,29 @@ function beginChatMediaDrag(event: PointerEvent) {
 }
 watch(() => [props.file?.id, props.file?.file_path, props.file?.modified_at, props.file?.size, props.file?.rotate, props.canInteract, props.isSlideShow, libConfig._libraryId, mediaChat.open, mediaChat.libraryId], () => chatPointerDrag?.cancel(), { flush: 'sync' });
 onBeforeUnmount(() => chatPointerDrag?.dispose());
+const showAfAreas = computed({
+  get: () => Boolean(config.mediaViewer.showAfAreas),
+  set: (value: boolean) => {
+    config.mediaViewer.showAfAreas = value;
+    void tauriEmit('af-area-display-changed', value).catch(console.error);
+  },
+});
+const afAreaFeedbackRequest = ref<{ filePath: string; fileVersion: number } | null>(null);
+function toggleAfAreas() {
+  if (props.fileIndex < 0 || !props.canInteract || ![1, 3].includes(Number(props.file?.file_type))) return;
+  if (props.toolbarOnly) {
+    emit('toggle-af-areas');
+    return;
+  }
+  const enabled = !showAfAreas.value;
+  // Only the clicked pane may notify, and only for the file present at this click.
+  afAreaFeedbackRequest.value = enabled ? {
+    filePath: props.file?.file_path || '',
+    fileVersion: props.file?.modified_at || 0,
+  } : null;
+  showAfAreas.value = enabled;
+}
+
 const isHoverLeft = ref(false);
 const isHoverRight = ref(false);
 const isHoverTop = ref(false);
@@ -912,7 +1014,6 @@ type StatusBadge = {
   icon?: Component;
   icons?: Array<{
     icon: Component;
-    style?: CSSProperties;
   }>;
   label?: string;
   iconClass?: string;
@@ -920,11 +1021,6 @@ type StatusBadge = {
   trailingIcon?: Component;
   trailingIconClass?: string;
 };
-
-const normalizedFileRotate = computed(() => {
-  const rotate = Number(props.file?.rotate || 0) % 360;
-  return rotate < 0 ? rotate + 360 : rotate;
-});
 
 const quickViewStatusBadges = computed<StatusBadge[]>(() => {
   const badges: StatusBadge[] = [];
@@ -968,14 +1064,8 @@ const quickViewStatusBadges = computed<StatusBadge[]>(() => {
     });
   }
   if (props.file?.has_tags) metaIcons.push({ icon: IconTag });
-  if (props.file?.has_collections) metaIcons.push({ icon: IconStack });
+  if (props.file?.has_collections) metaIcons.push({ icon: IconCollection });
   if (props.file?.comments?.length > 0) metaIcons.push({ icon: IconComment });
-  if (normalizedFileRotate.value > 0) {
-    metaIcons.push({
-      icon: IconRotate,
-      style: { transform: `rotate(${normalizedFileRotate.value}deg)` },
-    });
-  }
   if (metaIcons.length > 0) {
     badges.push({
       key: 'meta',
@@ -989,9 +1079,47 @@ const quickViewStatusBadges = computed<StatusBadge[]>(() => {
   return badges;
 });
 
-const showStatusBadges = computed(() => {
-  return !isFullScreen.value && (props.mode === 0 || props.mode === 2);
-});
+const statusFeedbackVisible = ref(false);
+const unfavoriteFeedback = ref(false);
+let statusFeedbackTimer: ReturnType<typeof setTimeout> | undefined;
+function sameStatusBadges(badges: StatusBadge[], previous: StatusBadge[]) {
+  return badges.length === previous.length && badges.every((badge, index) => {
+    const other = previous[index];
+    return badge.key === other.key && badge.icon === other.icon && badge.label === other.label
+      && badge.iconClass === other.iconClass && badge.trailingIcon === other.trailingIcon
+      && badge.trailingIconClass === other.trailingIconClass
+      && badge.icons?.length === other.icons?.length
+      && (badge.icons || []).every((entry, i) => entry.icon === other.icons![i].icon);
+  });
+}
+function clearStatusFeedback() {
+  clearTimeout(statusFeedbackTimer);
+  statusFeedbackVisible.value = false;
+  unfavoriteFeedback.value = false;
+}
+watch(
+  [quickViewStatusBadges, () => props.file?.id, () => libConfig._libraryId, isFullScreen],
+  ([badges, fileId, libraryId, fullscreen], [previousBadges, previousId, previousLibrary, wasFullscreen]) => {
+    if (!fullscreen || !wasFullscreen || fileId !== previousId || libraryId !== previousLibrary) {
+      clearStatusFeedback();
+      return;
+    }
+    if (sameStatusBadges(badges, previousBadges)) return;
+    clearStatusFeedback();
+    statusFeedbackVisible.value = true;
+    unfavoriteFeedback.value = previousBadges.some(badge => badge.key === 'favorite')
+      && !badges.some(badge => badge.key === 'favorite');
+    statusFeedbackTimer = setTimeout(clearStatusFeedback, 1200);
+  },
+);
+
+const fullScreenToolbarVisible = computed(() =>
+  props.forceToolbarVisible || (props.showToolbar && (isHoverTop.value || hasOpenMenu.value)),
+);
+const showStatusBadges = computed(() => isFullScreen.value
+  ? fullScreenToolbarVisible.value || statusFeedbackVisible.value
+  : props.mode === 0 || props.mode === 2,
+);
 
 const showWindowControlsBar = computed(() => {
   return props.showToolbar && !(showDesktopWindowControls && props.mode === 2 && props.isFullScreen);
@@ -1067,6 +1195,7 @@ onMounted(() => {
 });
 
 onBeforeUnmount(() => {
+  clearStatusFeedback();
   previewDisposed = true;
   if (toolbarResizeFrame !== null) cancelAnimationFrame(toolbarResizeFrame);
   toolbarResizeFrame = null;
@@ -1135,14 +1264,22 @@ function handleMouseLeave() {
 }
 
 function handleContextMenu(e: MouseEvent) {
-  if (contextMenuRef.value) {
-    contextMenuRef.value.open(e.clientX, e.clientY);
+  e.stopPropagation();
+  if (props.mode === 2) {
+    emit('context-menu', e);
+    return;
   }
+  contextMenuRef.value?.open(e.clientX, e.clientY);
 }
 
 function handleBackgroundContextMenu(e: MouseEvent) {
   const target = e.target as HTMLElement;
   if (target.closest('button')) return;
+  e.stopPropagation();
+  if (props.mode === 2) {
+    emit('context-menu', e);
+    return;
+  }
   backgroundContextMenuRef.value?.open(e.clientX, e.clientY);
 }
 
@@ -1156,7 +1293,7 @@ const computedToolbarClass = computed(() => {
 
   if (isFullScreen.value) {
     const floatingClasses = 'left-1/2 top-4 -translate-x-1/2 px-2 rounded-box bg-base-100/30 hover:bg-base-100/70 transition-[opacity,transform] duration-300 ease-in-out';
-    return `${commonClasses} ${floatingClasses} ${(props.forceToolbarVisible || isHoverTop.value || hasOpenMenu.value) ? 'opacity-100' : 'opacity-0'}`;
+    return `${commonClasses} ${floatingClasses} ${fullScreenToolbarVisible.value ? 'opacity-100' : 'opacity-0'}`;
   }
 
   const isPinned = props.mode === 2 ? true : config.mediaViewer.isPinned;
@@ -1203,13 +1340,42 @@ const handleMenuOpenChange = (isOpen: boolean) => {
 };
 
 // Expose methods for parent component (ImageViewer)
+const zoomToPercent = (percent: number) => {
+  if (props.toolbarOnly) emit('zoom-percent', percent);
+  else mediaRef.value?.zoomToPercent?.(percent);
+};
+const zoomToFit = () => {
+  if (props.toolbarOnly) emit('zoom-fit');
+  else mediaRef.value?.zoomToFit?.();
+};
+const zoomPercentMenuItems = computed(() => [
+  { label: t('image_viewer.toolbar.zoom_fit'), icon: displayIsFit.value ? IconDot : null, shortcut: shortcut('view.zoomFit'), action: zoomToFit },
+  { label: '-' },
+  ...[10, 25, 50, 75, 100, 125, 150, 200, 400, 800].map(percent => ({
+    label: `${percent}%`, icon: zoomScaleLabel.value === `${percent}%` ? IconDot : null,
+    action: () => zoomToPercent(percent),
+  })),
+]);
+const toggleZoomFit = () => {
+  if (mediaRef.value?.toggleZoomFit) mediaRef.value.toggleZoomFit();
+  else emit('update:isZoomFit', !props.isZoomFit);
+};
+
 const zoomIn = () => mediaRef.value?.zoomIn();
 const zoomOut = () => mediaRef.value?.zoomOut();
 const zoomActual = () => mediaRef.value?.zoomActual();
 const rotateView = (delta = 90) => mediaRef.value?.rotateView(delta);
 const togglePlay = () => mediaRef.value?.togglePlay?.();
 const getViewportState = () => mediaRef.value?.getViewportState?.();
-const applyViewportState = (viewport: any, silent = false) => mediaRef.value?.applyViewportState?.(viewport, silent);
+const applyViewportState = (viewport: any, silent = false) => {
+  mediaRef.value?.applyViewportState?.(viewport, silent);
+  // Silent synchronization suppresses renderer events; publish its resulting
+  // mode so the local toolbar and the active-pane toolbar stay up to date.
+  if (silent) {
+    const applied = mediaRef.value?.getViewportState?.();
+    if (applied) handleViewportChange(applied);
+  }
+};
 const getCurrentImageSrc = () => mediaRef.value?.getCurrentImageSrc?.() || '';
 const clearPreloadCache = (filePath?: string) => mediaRef.value?.clearPreloadCache?.(filePath);
 const showMessage = (message: string, isWarning: boolean = false) => {
@@ -1276,11 +1442,11 @@ const isOverlayBackdropTarget = (event: PointerEvent) => {
   const currentTarget = event.currentTarget;
 
   if (!(currentTarget instanceof HTMLElement)) return false;
-  if (!(target instanceof HTMLElement)) return target === currentTarget;
+  if (!(target instanceof Element)) return false;
   if (target === currentTarget) return true;
 
   if (target.closest(
-    'img, video, button, a, input, select, textarea, label, [role="button"], [data-image-navigator], .vjs-tech, .vjs-control-bar, .vjs-control, .vjs-big-play-button, .vjs-menu'
+    'img, video, button, a, input, select, textarea, label, [role="button"], [data-raw-preview-controls], [data-image-navigator], [data-video-play-overlay], .vjs-tech, .vjs-control-bar, .vjs-control, .vjs-big-play-button, .vjs-menu'
   )) {
     return false;
   }
@@ -1336,16 +1502,21 @@ defineExpose({
   seekVideo: (seconds: number) => { pendingMediaSeek.value = { path: props.file?.file_path || '', seconds }; },
   isFullScreen,
   exitPreviewFullScreen,
+  toggleFullScreen,
   zoomIn,
   zoomOut,
   zoomActual,
   rotateView,
   togglePlay,
+  toggleAfAreas,
+  cycleRawPreview: () => !isLivePhotoPlaying.value && mediaRef.value?.cycleRawPreview?.(),
   getViewportState,
   applyViewportState,
   navigateImage: (point: { normX: number; normY: number }) => mediaRef.value?.navigateImage?.(point),
   zoomNavigator: (factor: number) => mediaRef.value?.zoomNavigator?.(factor),
-  toggleZoomFit: () => mediaRef.value?.toggleZoomFit?.(),
+  toggleZoomFit,
+  zoomToPercent,
+  zoomToFit,
   getCurrentImageSrc,
   clearPreloadCache,
   showMessage,
@@ -1376,7 +1547,8 @@ const fileMenuItems = computed(() => useFileMenuItems(
     localeMsg,
     isMac,
     t,
-    (action) => emit('item-action', { action, index: props.fileIndex })
+    (action) => emit('item-action', { action, index: props.fileIndex }),
+    { inCollection: computed(() => props.inCollection) }
   ).value);
 const singleFileMenuItems = computed(() => getViewerFileMenu(fileMenuItems.value, props.mode === 2 ? VIEWER_WINDOW_FILE_ACTIONS : undefined));
 function toolbarSelected(id: string) {
@@ -1396,12 +1568,17 @@ const toolbarActions = computed<ViewerToolbarAction[]>(() => {
     { id: 'viewer-zoom-in', group: 'zoom', label: t('image_viewer.toolbar.zoom_in'), icon: IconZoomIn, disabled: props.imageScale >= props.imageMaxScale, shortcut: shortcut('view.zoomIn'), action: handleZoomIn },
     { id: 'viewer-zoom-fit', group: 'zoom', label: t(props.isZoomFit ? 'image_viewer.toolbar.zoom_actual' : 'image_viewer.toolbar.zoom_fit'), icon: props.isZoomFit ? IconZoomActual : IconZoomFit, shortcut: shortcut('view.zoomFit'), action: () => emit('update:isZoomFit', !props.isZoomFit) },
   ];
+  const focus: ViewerToolbarAction[] = [{
+    id: 'viewer-toggle-af-areas', group: 'focus', label: t('image_viewer.toolbar.af_area'), icon: IconAutoFocus,
+    selected: showAfAreas.value, disabled: ![1, 3].includes(Number(props.file?.file_type)),
+    shortcut: shortcut('view.toggleAfAreas'), action: toggleAfAreas,
+  }];
   const overlays: ViewerToolbarAction[] = isImageMedia.value ? overlayControls.value.slice(1).map(control => ({ id: `viewer-overlay-${control.key}`, group: 'overlays', label: control.label, icon: control.icon, selected: control.selected, disabled: !canUseOverlays.value, action: () => toggleOverlay(control.key) })) : [];
   const files = getViewerToolbarActions(fileMenuItems.value, { allowedActions: props.mode === 2 ? VIEWER_WINDOW_FILE_ACTIONS : undefined }).map(item => ({
     ...item, selected: toolbarSelected(item.id),
     ...(item.id === 'rotate' ? { iconStyle: { transform: `rotate(${props.file?.rotate ?? 0}deg)`, transition: 'transform 0.3s' } } : {}),
   }));
-  return [...zoom, ...overlays, ...files];
+  return [...zoom, ...focus, ...overlays, ...files];
 });
 const toolbarSplit = computed(() => splitViewerToolbarActions(toolbarActions.value, toolbarAvailableWidth.value, toolbarActionWidths.value, toolbarMoreWidth.value));
 const toolbarOverflowMenu = computed(() => {
@@ -1419,6 +1596,16 @@ function isRepeatToolbarAction(item: ViewerToolbarAction) { return ['rerecognize
 </script>
 
 <style scoped>
+.play-interval-slot { width: 56px; overflow: hidden; }
+.play-interval-enter-active,
+.play-interval-leave-active { transition: width 200ms ease, opacity 200ms ease; }
+.play-interval-enter-from,
+.play-interval-leave-to { width: 0; opacity: 0; }
+@media (prefers-reduced-motion: reduce) {
+  .play-interval-enter-active,
+  .play-interval-leave-active { transition: none; }
+}
+
 /* Disable text selection while dragging */
 * {
   user-select: none;

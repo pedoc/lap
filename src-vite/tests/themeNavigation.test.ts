@@ -7,9 +7,10 @@ import ts from 'typescript';
 import * as Vue from 'vue';
 import { parse, compileTemplate } from '@vue/compiler-sfc';
 import { renderToString } from 'vue/server-renderer';
-import { CULLING, GROUP, LIB_ITEM, RATE, SIDEBAR } from '../src/common/constants.ts';
+import { CULLING, GROUP, LIB_ITEM, RATE, SIDEBAR, SORT_TYPE } from '../src/common/constants.ts';
 import { MEDIA_TYPES } from '../src/common/mediaLifecycle.ts';
 import { SMART_TAG_CATEGORIES } from '../src/common/smartTags.ts';
+import { browserFilters } from '../src/common/browserFilters.ts';
 import * as themes from '../src/common/smartThemes.ts';
 import * as smart from '../src/common/smartAlbums.ts';
 
@@ -35,7 +36,7 @@ const emptyCounts = () => ({ all: 0, favorite: 0, today: 0, rated: 0, unrated: 0
 
 function libraryHarness() {
   const stops: Array<() => void> = [], opened: any[] = [], requests: any[] = [];
-  const config = Vue.reactive({ main: { sidebarIndex: SIDEBAR.LIBRARY }, smartTagSearchThreshold: .31, settings: { ai: { semanticProfile: 'model-a' } } });
+  const config = Vue.reactive({ main: { sidebarIndex: SIDEBAR.LIBRARY }, libraryPanel: {}, smartTagSearchThreshold: .31, settings: { ai: { semanticProfile: 'model-a' } } });
   const libConfig: any = Vue.reactive({
     _libraryId: 'library-a', _initialized: true, activePane: 'main', index: { status: 1 },
     library: { item: LIB_ITEM.ALL, smartId: null, subjectsExpanded: true, ratingsExpanded: false, cullingExpanded: false, counts: emptyCounts(), themeDefaultsVersion: 1 },
@@ -53,6 +54,7 @@ function libraryHarness() {
     useUIStore: () => ({ requestCountUpdate: (request: any) => requests.push(request), countUpdateTick: 0 }),
     createEmptyLibraryCounts: emptyCounts,
     onMounted() {}, onBeforeUnmount() {},
+    useLibraryChangeRefresh() {},
     watch: (...args: any[]) => { const stop = (Vue.watch as any)(...args); stops.push(stop); return stop; },
     listen: async () => () => {},
     getMediaOverview: async () => ({ media: {}, hidden: 0, deleted: 0 }),
@@ -265,13 +267,13 @@ function contentHarness() {
   const album = themes.createThemeFromTemplate('family');
   album.sort = { type: 3, order: 0 }; album.group = { type: GROUP.DAY };
   const config: any = Vue.reactive({ main: { sidebarIndex: SIDEBAR.LIBRARY }, search: { sortType: 0, sortOrder: 1, groupBy: 0, fileType: 0 }, settings: { folderSort: 0, calendarSort: 0, ai: {} }, calendar: {}, camera: {} });
-  const libConfig: any = Vue.reactive({ _libraryId: 'library-a', activePane: 'main', library: { item: LIB_ITEM.SUBJECTS, smartId: album.id }, smartAlbum: { type: 'system', id: null }, smartAlbums: [album], collection: {}, album: {}, search: {}, objects: {}, ocr: {}, rating: {}, culling: {}, person: {}, calendar: {}, tag: {}, location: {}, camera: {} });
+  const libConfig: any = Vue.reactive({ _libraryId: 'library-a', activePane: 'main', library: { item: LIB_ITEM.SUBJECTS, smartId: album.id }, smartAlbum: { type: 'system', id: null }, smartAlbums: [album], collection: {}, album: {}, search: { searchText: '' }, objects: {}, ocr: {}, rating: {}, culling: {}, person: {}, calendar: {}, tag: {}, location: {}, camera: {} });
   const ctx: any = {
-    ...Vue, ...themes, ...smart, config, libConfig, SIDEBAR, LIB_ITEM, GROUP, t: translate,
+    ...Vue, ...themes, ...smart, config, libConfig, SIDEBAR, LIB_ITEM, GROUP, SORT_TYPE, browserFilters, t: translate,
     activeStructuredAlbum: Vue.ref(null), isStructuredSearchView: Vue.ref(false),
     tempViewMode: Vue.ref('none'), isFilmstripView: Vue.ref(false), isScanStreamingMode: Vue.ref(false),
   };
-  const names = ['RANDOM_SORT', 'isLibraryThemeView', 'getActiveCustomSmartAlbum', 'smartAlbumContentTitle', 'isCollectionPane', 'activeSmartAlbum', 'isRandomSort', 'effectiveGroupBy', 'isSearchGroupingView', 'isSubjectGroupingView', 'isGroupingControlAvailable', 'toolbarSortType', 'toolbarSortOrder', 'isAiSearchMode', 'isFixedAiResultView', 'isSimilaritySortedResultView', 'isSortControlDisabled', 'isGroupControlDisabled', 'isSmartAlbumView'];
+  const names = ['isLibraryThemeView', 'getActiveCustomSmartAlbum', 'smartAlbumContentTitle', 'isCollectionPane', 'activeSmartAlbum', 'isRandomSort', 'effectiveGroupBy', 'isSearchGroupingView', 'isSubjectGroupingView', 'isGroupingControlAvailable', 'toolbarSortType', 'toolbarSortOrder', 'isAiSearchMode', 'isFixedAiResultView', 'isSimilaritySortedResultView', 'isSortControlDisabled', 'isGroupControlDisabled', 'isSmartAlbumView'];
   const api = runInNewContext(`${declarations(contentSource, names)};({${names.join(',')}});`, ctx);
   return { album, config, libConfig, ctx, api };
 }
@@ -302,6 +304,7 @@ test('Content theme dispatch uses the smart query pipeline and preserves all que
   visit(update); assert.ok(themeCase);
   const ctx: any = {
     ...h.ctx, ...h.api, contentTitle: Vue.ref(''), localeMsg: Vue.ref(dictionary),
+    hasActiveToolbarSearch: Vue.ref(false),
     currentQuerySource: Vue.ref('query'), currentCollectionId: Vue.ref(null), currentSearchFileIds: Vue.ref([]), dedupSmartFileIds: Vue.ref(null), currentSmartQueryParams: Vue.ref(null), smartQueryError: Vue.ref(''),
     isLoading: Vue.ref(false), totalFileCount: Vue.ref(0), totalFileSize: Vue.ref(0), contentCountIsAuthoritative: Vue.ref(false), timelineData: Vue.ref([]), fileList: Vue.ref([]), hasLoadedInitialResult: Vue.ref(false), contentReady: Vue.ref(false),
     currentContentRequestId: 17, lastVisibleRange: {}, visibleRangeSeqId: 0,

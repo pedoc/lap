@@ -122,16 +122,15 @@ test('all states, phases and actions have translated labels and the reports are 
  const dialog=read('components/ScanHistoryDialog.vue');assert.match(dialog,/offset\+=100/);assert.match(dialog,/scope.libraryId===libConfig._libraryId/);
  const worker=read('components/Content.vue');assert.ok(!worker.includes('setTimeout(() => {\n          processNextAlbum();\n        }, 1000)'));
  assert.match(worker,/event.payload.run_id!==activeScanRunId.value/);
- const rust=readFileSync(new URL('../../src-tauri/src/t_utils.rs',import.meta.url),'utf8');assert.ok(!rust.includes('thumbnail_join_set.abort_all()'));assert.ok(!rust.includes('traversed_count < resume_from'));
+ const rust=readFileSync(new URL('../../src-tauri/src/t_utils.rs',import.meta.url),'utf8');assert.ok(!rust.includes('thumbnail_join_set.abort_all()'));assert.ok(!rust.includes('traversed_count < resume_from'));assert.ok(rust.includes('mark_existing_scan_file(album_id,&path_str,current_scan_time)?;'));
 });
 
 function starterHarness(overrides:any={}){
  const source=read('components/Content.vue');const start=source.indexOf('async function processNextAlbum('),end=source.indexOf('\n}\n',start)+2;
- const lib=Vue.reactive({_libraryId:'A',_initialized:true,index:{status:1,runId:'',albumQueue:[1],pausedAlbumIds:[] as number[],phase:'complete',indexed:10,total:10}});
+ const lib=Vue.reactive({_libraryId:'A',_initialized:true,index:{status:1,runId:'',albumQueue:[1],pausedAlbumIds:[] as number[],skipFiles:{} as Record<number,string>,phase:'complete',indexed:10,total:10}});
  const calls:any[]=[],pausing=new Set<number>();
  const context:any={libConfig:lib,scanJobs:{pausing},activeScanRunId:Vue.ref(''),scanProgressSession:Vue.ref(0),
   scanHasPendingEdits:()=>false,albumScanRun:()=>undefined,getAlbum:async()=>({id:1,name:'Photos'}),crypto:{randomUUID:()=> 'new-run'},
-  getIndexRecoveryInfo:async()=>null,recoverySkipFilePath:Vue.ref(''),showIndexRecoveryMsgbox:Vue.ref(false),
   indexAlbum:async(...args:any[])=>{calls.push(args);return run('new-run');},applyScanEvent(){},
   syncIndexStatus:()=>{lib.index.status=lib.index.albumQueue.length?1:lib.index.pausedAlbumIds.length?2:0;},toast:{error(){},info(){}},t:(key:string)=>key,refreshScanJobs:async()=>{},...overrides};
  const fn=runInNewContext(`let scanStarting=false;${stripTypeScriptTypes(source.slice(start,end))};processNextAlbum`,context);
@@ -157,13 +156,11 @@ test('an already running backend scan is adopted, not started a second time',asy
  const h=starterHarness({albumScanRun:()=>run('existing')});await h.fn();assert.equal(h.context.activeScanRunId.value,'existing');assert.equal(h.calls.length,0);
 });
 
-test('recovery confirmation enables its explicit resume without letting the status watcher double-start it',async()=>{
- const source=read('components/Content.vue');const start=source.indexOf('const confirmIndexRecoveryContinue = async'),end=source.indexOf('\n};',start)+3;
- const library={_libraryId:'A',index:{status:2}}, recovering=Vue.ref(false),calls:any[]=[];
- const context:any={scanHasPendingEdits:()=>false,toast:{info(){}},t:(key:string)=>key,libConfig:library,showIndexRecoveryMsgbox:Vue.ref(true),recoverySkipFilePath:Vue.ref('bad.jpg'),isRecoveryInProgress:recovering,
-  clearIndexRecoveryInfo:async()=>true,processNextAlbum:async(...args:any[])=>calls.push({args,status:library.index.status,recovering:recovering.value})};
- const fn=runInNewContext(`${stripTypeScriptTypes(source.slice(start,end))};confirmIndexRecoveryContinue`,context);await fn(true);
- assert.equal(calls[0].status,1);assert.equal(calls[0].recovering,true);assert.deepEqual(Array.from(calls[0].args),['bad.jpg',true]);
+test('an interrupted-scan skip file is consumed once and handed to the album scan',async()=>{
+ const h=starterHarness();h.lib.index.skipFiles[1]='C:\\Photos\\bad.jpg';
+ await h.fn();
+ assert.equal(h.calls.length,1);assert.equal(h.calls[0][1],'C:\\Photos\\bad.jpg');
+ assert.equal(h.lib.index.skipFiles[1],undefined,'the skip file must not leak into later scans');
 });
 
 function reportHarness(handler?:(command:string,args:any)=>any,folderPath?:string){
@@ -236,7 +233,7 @@ test('right-click removal is bound to the clicked album without changing an unre
   const remove=runInNewContext(`${stripTypeScriptTypes(source.slice(start,end))};clickRemoveAlbum`,{
    removeAlbumTarget:target,libConfig:lib,selection:{albumId:selected,resetSelection(){throw Error('Unexpected selection reset');}},albums,
    isAlbumScanning:()=>false,clickCancelIndexAlbum:async()=>{},removeAlbum:async(id:number)=>{calls.push(id);return true;},removePausedAlbum(){},
-   reorderingAlbumId:Vue.ref(null),editingAlbumId:Vue.ref(0),showAlbumEdit:Vue.ref(false),syncIndexStatus(){},tauriEmit:async()=>{},
+   reorderingAlbumId:Vue.ref(null),isReorderingAlbums:Vue.ref(false),editingAlbumId:Vue.ref(0),showAlbumEdit:Vue.ref(false),syncIndexStatus(){},tauriEmit:async()=>{},
    clickAlbum:async(album:any)=>navigation.push(album.id),
   });
   await remove();assert.deepEqual(calls,[2]);assert.equal(target.value,null);

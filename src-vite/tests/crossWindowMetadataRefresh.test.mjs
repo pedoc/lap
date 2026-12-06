@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises';
 import ts from 'typescript';
 import { ref, reactive, watch, nextTick } from 'vue';
 import { metadataRefreshRequiresQuery } from '../src/common/fileInfoRefresh.ts';
+import { getMatchingPaneFileInfo, createMetadataSyncTracker } from '../src/common/metadataSync.ts';
 
 async function component(path) {
   const source = await readFile(new URL(path, import.meta.url), 'utf8');
@@ -57,6 +58,7 @@ function refreshFixture(mode = 'none') {
     rememberFocusedFileForPresentationRefresh() {}, captureSelectionForFileListRefresh() {},
     invalidateThumbnailRequests() {}, restoreScrollAfterRefresh() {},
     getGroupingQueryParams: () => f.query || {}, metadataRefreshRequiresQuery, isRealFileItem: file => !!file?.id,
+    refreshFileGeometryLayout() {}, getAspectRatio: () => 0,
     clearCachedThumbnailDataUrl: (...args) => calls.cleared.push(args),
     getFileListThumb: async (...args) => calls.thumbs.push(args),
     updateThumbForFile: async file => calls.thumbs.push(['forced', file.id]),
@@ -75,6 +77,7 @@ function refreshFixture(mode = 'none') {
   const pending = [];
   const onTags = listener(tag, 'tags-changed', {
     load: async () => calls.tagLoads++, disposed: false, config: f.config, libConfig: f.libConfig, SIDEBAR: { TAG: 9 },
+    tagsChangeSource: 'tag-panel',
   });
   f.tauriEmit = (name, payload) => {
     calls.events.push([name, payload]);
@@ -87,6 +90,7 @@ function refreshFixture(mode = 'none') {
   const paneBindings = {
     libConfig: f.libConfig, activeFileInfo: { value: paneFile }, refreshFileInfo: f.refreshFileInfo,
     allPanes: ['left'], getFileInfoByPane: () => paneFile, getFileIdByPane: () => 7, toast: f.toast,
+    getMatchingPaneFileInfo,
     emit: (name, payload) => {
       if (name === 'message-from-image-viewer') {
         f.beforeDelivery?.(); pending.push(receive({ payload }));
@@ -209,11 +213,16 @@ test('ordinary manual tag edits still activate and refresh the tag view', async 
 function shortcutFixture(kind, change) {
   const calls = { requests: [], published: [] };
   const file = { id: 7, rating: 0, is_favorite: false, culling_flag: 0 };
+  const cullingSync = createMetadataSyncTracker();
+  const ratingSync = createMetadataSyncTracker('rating');
+  const favoriteSync = createMetadataSyncTracker('is_favorite');
   const f = {
     currentContentRequestId: 1, libConfig: { _libraryId: 'A' }, titleTransition: 0, approvedTitleNavigation: null,
     allPanes: ['left'], fileId: ref(7), activeFileId: ref(7), fileIndex: ref(1), fileCount: ref(3), nextFilePath: ref(''),
     pendingChatSeek: ref(null), isCompareModeSession: ref(false), compareFileCount: ref(0), isSlideShow: ref(false),
     uiStore: { inputStack: [] }, pendingChanges: { hasPending: () => false }, mediaChat: { open: false },
+    cullingSync, ratingSync, favoriteSync, getMatchingPaneFileInfo,
+    t: key => key, toast: { error() {} },
     getFileInfoByPane: () => file, getFileIdByPane: () => f.fileId.value,
     getFileIndexByPane: () => f.fileIndex.value, getActiveFilePane: () => f.activePane || 'left',
     applyFileMetaToPanes: (_id, changes) => Object.assign(file, changes),
@@ -232,7 +241,8 @@ function shortcutFixture(kind, change) {
   };
   Object.assign(f, { setFileFavorite: save, setFileRating: save, setFileCullingFlag: save });
   action = module(viewer, ['normalizeSplitCount', 'applyViewerImage', 'withTitleConsent', 'receiveViewerImage',
-    'advanceAfterMetadataShortcut', 'clickNext', 'toggleFavorite', 'setCurrentFileRating', 'setCurrentFileCullingFlag'], f);
+    'advanceAfterMetadataShortcut', 'clickNext', 'toggleFavorite', 'setCurrentFileRating', 'setCurrentFileCullingFlag',
+    'metadataWriters', 'setCurrentMetadata'], f);
   return { calls, run: () => kind === 'favorite' ? action.toggleFavorite('left', true)
     : kind === 'rating' ? action.setCurrentFileRating(5, 'left', true) : action.setCurrentFileCullingFlag(1, 'left', true) };
 }

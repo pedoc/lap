@@ -2,7 +2,7 @@
 
   <div class="sidebar-panel">
     <div class="sidebar-panel-header">
-      <div class="sidebar-header-tabs" role="tablist" :aria-label="props.titlebar">
+      <div class="sidebar-header-tabs flex-1" role="tablist" :aria-label="props.titlebar">
         <button
           v-for="tab in cameraTabs"
           :key="tab.value"
@@ -45,7 +45,7 @@
         <button
           v-if="search"
           type="button"
-          class="mr-1 p-1 rounded-box text-base-content/30 hover:text-base-content/70"
+          class="cursor-pointer mr-1 p-1 rounded-box text-base-content/30 hover:text-base-content/70"
           @click.stop="search = ''; searchInputRef?.focus()"
         >
           <IconClose class="w-4 h-4" />
@@ -108,6 +108,7 @@ import { useI18n } from 'vue-i18n';
 import { fileInfoRevision } from '@/common/fileInfoRefresh';
 import { config, libConfig } from '@/common/config';
 import { getCameraInfo, getLensInfo } from '@/common/api';
+import { useLibraryChangeRefresh } from '@/composables/useLibraryChangeRefresh';
 import { SIDEBAR } from '@/common/constants';
 import { IconCamera, IconCameraAperture, IconRight, IconSearch, IconClose } from '@/common/icons';
 import SortMenuButton from './SortMenuButton.vue';
@@ -193,6 +194,7 @@ onMounted(async () => {
 watch(fileInfoRevision, async () => {
   if (libConfig.activePane === 'main' && config.main.sidebarIndex === SIDEBAR.CAMERA) await loadCameraInfo(true);
 });
+useLibraryChangeRefresh(() => loadCameraInfo(true));
 
 // Only refresh the active view. Inactive panel data is refreshed on re-entry.
 watch(() => [config.settings.cameraSort], async () => {

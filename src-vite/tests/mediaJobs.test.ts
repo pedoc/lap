@@ -216,13 +216,16 @@ test('single, bulk, duplicate and private actions use background work without op
     new URL('../src/components/Content.vue', import.meta.url),
     'utf8',
   );
+  // Single and bulk deletions share one plan-based path. A trash request is a
+  // managed background move job, so its admission result must return before
+  // any row, selection or counter is mutated optimistically.
   assert.equal(
     (source.match(/if \(result\?\.jobId\) return;/g) || []).length,
-    3,
+    1,
   );
   assert.match(
     source,
-    /batchDeleteFiles\(\[\{fileId:file.id,filePath:file.file_path\}\], false\)/,
+    /const result = await batchDeleteFiles\(\s*files\.map\(file => \(\{ fileId: file\.id, filePath: file\.file_path \}\)\)/,
   );
   const utility = readFileSync(
     new URL('../src/components/MediaUtilityView.vue', import.meta.url),

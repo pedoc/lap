@@ -310,10 +310,22 @@ test('ordinary deletion never defaults to permanent and all frontend delete call
     'utf8',
   );
   const dialog = text.slice(
-    text.indexOf('const openTrashMsgbox'),
-    text.indexOf('const openAllDuplicatesTrashMsgbox'),
+    text.indexOf('const openFileDeletion'),
+    text.indexOf('function showFileDeleteConfirmation'),
   );
-  assert.match(dialog, /deletePermanently.value = false/);
+  // Ordinary deletion follows the user's preference (trash by default) and
+  // only an explicit permanent action may skip the trash.
+  assert.match(
+    dialog,
+    /deletePermanently\.value = action === 'permanent' \|\| \(action === 'preference' && config\.settings\.fileDeleteBehavior === 'permanent'\)/,
+  );
+  assert.doesNotMatch(dialog, /deletePermanently\.value = true/);
+  const dedupDialog = text.slice(
+    text.indexOf('const openDedupTrashMsgbox'),
+    text.indexOf('const closeTrashMsgbox'),
+  );
+  assert.match(dedupDialog, /deletePermanently\.value = config\.settings\.fileDeleteBehavior === 'permanent'/);
+  assert.doesNotMatch(dedupDialog, /deletePermanently\.value = true/);
   const api = readFileSync(
     new URL('../src/common/api.js', import.meta.url),
     'utf8',

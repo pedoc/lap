@@ -11,13 +11,13 @@ hero:
   actions:
     - theme: brand
       text: Download
-      link: https://github.com/julyx10/lap/releases/latest
+      link: https://github.com/pedoc/lap/releases/latest
     - theme: alt
-      text: What's New in v0.3.2
-      link: /guide/release-notes/v0.3.2
+      text: What's New in v0.4.1
+      link: /guide/release-notes/v0.4.1
     - theme: alt
       text: View on GitHub
-      link: https://github.com/julyx10/lap
+      link: https://github.com/pedoc/lap
 
 features:
   - title: No Cloud Required
@@ -194,6 +194,13 @@ onBeforeUnmount(() => {
 .VPHero .tagline {
   font-size: 1.05rem;
   line-height: 1.75;
+}
+
+.VPHero .download-note {
+  margin: 16px 0 0;
+  font-size: 0.875rem;
+  line-height: 1.6;
+  color: var(--vp-c-text-2);
 }
 
 .VPHero .actions {

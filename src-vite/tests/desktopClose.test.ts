@@ -47,14 +47,14 @@ test('a background draft change during final state persistence invalidates all p
   h.registries.get('settings')!.register('draft',{dirty:()=>true,revision:()=>revision,confirm:()=>true});
   await h.api.get('main').quit('changed-during-save');assert.equal(h.calls.includes('confirm_app_exit'),false);assert.equal([...h.nodes.values()].flat().length,0);
 });
-test('main state cleanup is no longer a recursive window-close handler and restores scan status on failure',async()=>{
+test('main state cleanup is no longer a recursive window-close handler and flushes state before exit',async()=>{
   const app=readFileSync(new URL('../src/App.vue',import.meta.url),'utf8');assert.doesNotMatch(app,/onCloseRequested|await win.close\(/);
   const main=readFileSync(new URL('../src/main.js',import.meta.url),'utf8');
   const fn=main.slice(main.indexOf('async function flushAppStateBeforeExit()'),main.indexOf('// Mount the app',main.indexOf('async function flushAppStateBeforeExit()')));
-  let clear=0;const faceLibrary={_initialized:true,index:{status:1},save:async()=>{throw Error('No disk space');}};
-  const flush=runInNewContext(`(${fn.trim()})`,{faceLibrary,clearIndexRecoveryInfo:async()=>clear++});
-  await assert.rejects(flush());assert.equal(faceLibrary.index.status,1);assert.equal(clear,0);
-  faceLibrary.save=async()=>{};await flush();assert.equal(faceLibrary.index.status,2);assert.equal(clear,1);
+  const faceLibrary={_initialized:true,save:async()=>{throw Error('No disk space');}};
+  const flush=runInNewContext(`(${fn.trim()})`,{faceLibrary});
+  await assert.rejects(flush(),/No disk space/);
+  faceLibrary.save=async()=>{};await flush();
 });
 test('a cancelled viewer close does not mark the still-open viewer as destroyed or echo a second close request',()=>{
   const content=readFileSync(new URL('../src/components/Content.vue',import.meta.url),'utf8');

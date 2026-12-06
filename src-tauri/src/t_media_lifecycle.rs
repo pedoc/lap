@@ -508,7 +508,7 @@ fn no_replace_move(source: &Path, target: &Path, member: &Member) -> Result<(), 
     crate::t_media_jobs::check()?;
     fs::remove_file(&resolved)
         .map_err(|e| format!("Copy is safe in recovery, but original removal failed: {e}"))?;
-    crate::t_xmp::sidecars_changed(&[source.to_path_buf(), target.to_path_buf()]);
+    crate::metadata::xmp::sidecars_changed(&[source.to_path_buf(), target.to_path_buf()]);
     Ok(())
 }
 // Plan paths only after batch deduplication. Existing recovery records are never renumbered.
@@ -722,7 +722,7 @@ fn prepare_manifest(conn: &Connection, primary: i64, id: &str) -> Result<Manifes
     let file_ids = component_ids_on(conn, primary)?;
     let group_paths = file_ids.iter().map(|id| original_path_on(conn, *id))
         .collect::<Result<Vec<_>, _>>()?;
-    let mut xmp_cache = crate::t_xmp_files::Cache::default();
+    let mut xmp_cache = crate::metadata::files::Cache::default();
     for file_id in file_ids {
         let deleted:bool=conn.query_row("SELECT EXISTS(SELECT 1 FROM media_states WHERE file_id=?1 AND deleted_at IS NOT NULL)",[file_id],|r|r.get(0)).map_err(|e|e.to_string())?;
         if deleted {
@@ -745,7 +745,7 @@ fn prepare_manifest(conn: &Connection, primary: i64, id: &str) -> Result<Manifes
         }
         let mut targets = vec![(Some(file_id), original.clone(), false)];
         targets.extend(
-            crate::t_apple_sidecar::apple_aae_sidecar_paths(&original.to_string_lossy())
+            crate::metadata::apple_sidecar::apple_aae_sidecar_paths(&original.to_string_lossy())
                 .into_iter()
                 .map(|p| (None, p, false)),
         );

@@ -1,5 +1,5 @@
 <template>
-  <ModalDialog :title="$t('collection.edit_collections') + (collections.length ? ` (${collections.length.toLocaleString()})` : '')" :width="500" :position-key="positionKey" @cancel="close">
+  <ModalDialog class="w-125" :title="$t('collection.edit_collections') + (collections.length ? ` (${collections.length.toLocaleString()})` : '')" :position-key="positionKey" @cancel="close">
     <template #title-actions>
       <button
         type="button"
@@ -16,14 +16,14 @@
         <div class="grow h-8 flex items-center rounded-box overflow-hidden bg-base-100 border border-neutral-content/30 focus-within:border-primary">
           <IconSearch class="ml-2 w-4 h-4 text-base-content/70" />
           <input ref="searchInput" v-model="query" :placeholder="$t('collection.search')" class="w-full bg-transparent border-none focus:ring-0 px-2 text-sm placeholder-base-content/30 focus:outline-none" />
-          <button v-if="query" class="mr-1 p-1 text-base-content/30 hover:text-base-content/70" @click="query = ''">
+          <button v-if="query" class="cursor-pointer mr-1 p-1 text-base-content/30 hover:text-base-content/70" @click="query = ''">
             <IconClose class="w-4 h-4" />
           </button>
         </div>
       </div>
       <div class="min-h-48 max-h-[50vh] overflow-y-auto rounded-box p-2 bg-base-100/30 border border-base-content/10 select-none">
         <div v-if="isAddingCollection" class="px-7 py-1 flex items-center gap-1 text-primary">
-          <IconStack class="w-4 h-4 shrink-0" />
+          <IconCollection class="w-4 h-4 shrink-0" />
           <input
             ref="newCollectionNameInput"
             v-model="newCollectionName"
@@ -44,7 +44,7 @@
           v-for="collection in visibleCollections"
           :key="collection.id"
           :ref="element => setCollectionRowRef(Number(collection.id), element)"
-          class="group w-full p-2 flex items-center gap-1 rounded-box text-left cursor-pointer hover:bg-base-content/5 transition-colors"
+          class="group flex h-9 w-full items-center gap-1 rounded-box p-2 text-left cursor-pointer transition-colors hover:bg-base-content/5"
           :class="isSelected(collection.id) ? 'text-primary' : ''"
           tabindex="0"
           @click="toggle(collection.id)"
@@ -62,7 +62,7 @@
               @change="toggle(collection.id)"
             />
           </label>
-          <IconStack class="w-4 h-4 shrink-0" />
+          <IconCollection class="w-4 h-4 shrink-0" />
           <input
             v-if="renamingId === Number(collection.id)"
             ref="renameInput"
@@ -123,7 +123,7 @@ import { emit as tauriEmit } from '@tauri-apps/api/event';
 import { useI18n } from 'vue-i18n';
 import { useToast } from '@/common/toast';
 import { addFilesToCollection, createCollection, deleteCollection as deleteCollectionApi, getCollectionSelectionCounts, listCollections, removeFilesFromCollection, renameCollection } from '@/common/api';
-import { IconAdd, IconStack, IconClose, IconRename, IconSearch, IconTrash } from '@/common/icons';
+import { IconAdd, IconCollection, IconClose, IconRename, IconSearch, IconTrash } from '@/common/icons';
 import { config, libConfig } from '@/common/config';
 import MessageBox from '@/components/MessageBox.vue';
 import ModalDialog from '@/components/ModalDialog.vue';

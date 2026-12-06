@@ -105,6 +105,7 @@ function faceProgressHarness(options: { query?: () => Promise<any>; stats?: () =
     listenFaceIndexProgress: (callback: any) => listen('progress', callback),
     listenFaceIndexFinished: (callback: any) => listen('finished', callback),
     listenClusterProgress: (callback: any) => listen('cluster', callback),
+    useLibraryChangeRefresh() {},
     IconUpdate: () => Vue.h('svg'), IconClose: () => Vue.h('svg'),
     setTimeout, clearTimeout, console, Date: options.now ? { now: options.now } : Date,
   };

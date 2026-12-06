@@ -8,6 +8,7 @@ import * as Vue from 'vue';
 import * as constants from '../src/common/constants.ts';
 import { getFloatingChatPosition, normalizeFloatingChatPosition, normalizeMediaChatSettings } from '../src/common/mediaChatPosition.ts';
 import { DEFAULT_SIDEBAR_ORDER, normalizeSidebarOrder } from '../src/common/sidebarOrder.ts';
+import { defaultFileInfoFields } from '../src/common/fileInfoFields.ts';
 
 const viewport = { width: 1000, height: 800 };
 const copy = (value: any) => JSON.parse(JSON.stringify(value));
@@ -71,7 +72,7 @@ function configDefinition() {
   const source = readFileSync(new URL('../src/stores/configStore.js', import.meta.url), 'utf8')
     .replace(/^import .*$/gm, '').replace('export const useConfigStore', 'const useConfigStore');
   return runInNewContext(`${source};useConfigStore`, {
-    ...constants, normalizeMediaChatSettings, DEFAULT_SIDEBAR_ORDER, normalizeSidebarOrder, defineStore: (_name: string, options: any) => options,
+    ...constants, normalizeMediaChatSettings, defaultFileInfoFields, DEFAULT_SIDEBAR_ORDER, normalizeSidebarOrder, defineStore: (_name: string, options: any) => options,
   });
 }
 
@@ -186,10 +187,10 @@ test('standalone settings and the main window synchronize both directions withou
   assert.ok(update, 'The main window must receive standalone changes');
   const scope = Vue.effectScope();
   try {
-    const mainContext = { config: main, isMainWindow: true, isSettingsWindow: false, listen, emit, settingsSyncRequest: 0 };
+    const mainContext = { config: main, isMainWindow: true, isSettingsWindow: false, listen, emit, watch: Vue.watch, settingsSyncRequest: 0 };
     runInNewContext(source.slice(sync.start, sync.end), mainContext);
     runInNewContext(source.slice(update.start, update.end), mainContext);
-    runInNewContext(source.slice(sync.start, sync.end), { config: settings, isMainWindow: false, isSettingsWindow: true, listen, emit, settingsSyncRequest: 0 });
+    runInNewContext(source.slice(sync.start, sync.end), { config: settings, isMainWindow: false, isSettingsWindow: true, listen, emit, watch: Vue.watch, settingsSyncRequest: 0 });
     scope.run(() => runInNewContext(chatPreferenceWatch(), { config: settings, props: { embedded: false }, watch: Vue.watch, emit }));
     settings.setMediaChat({ showFloatingButton: false, autoDockWindow: true, defaultPosition: 'top-left', floatingPosition: { x: 0.25, y: 0.75 } });
     for (let i = 0; i < 4; i++) await Vue.nextTick();

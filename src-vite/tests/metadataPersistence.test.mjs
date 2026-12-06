@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { createMetadataSyncTracker, getMatchingPaneFileInfo } from '../src/common/metadataSync.ts';
 import ts from 'typescript';
 
 const content = await readFile(new URL('../src/components/Content.vue', import.meta.url), 'utf8');
@@ -14,48 +15,81 @@ function productionFunction(source, name, bindings) {
   return new Function(...Object.keys(bindings), `${code}\nreturn ${name};`)(...Object.values(bindings));
 }
 
+function metadataSetter(source, startMarker, endMarker, bindings) {
+  const start = source.indexOf(startMarker);
+  assert.ok(start >= 0, startMarker);
+  const end = source.indexOf(endMarker, start);
+  assert.ok(end >= 0, endMarker);
+  const code = ts.transpile(source.slice(start, end), { target: ts.ScriptTarget.ES2022 });
+  const name = startMarker.slice(startMarker.indexOf('function ') + 'function '.length, startMarker.indexOf('('));
+  return new Function(...Object.keys(bindings), `${code}; return ${name};`)(...Object.values(bindings));
+}
+
+function setters(scope, { file, persist, synchronized = [], advances = [] }) {
+  const metadataWriters = {
+    is_favorite: { tracker: createMetadataSyncTracker('is_favorite'), persist },
+    rating: { tracker: createMetadataSyncTracker('rating'), persist },
+  };
+  if (scope === 'content') {
+    const set = metadataSetter(content, 'async function setSelectedMetadata(', '\nconst toggleFavorite', {
+      metadataWriters,
+      currentContentRequestId: 10,
+      libConfig: { _libraryId: 'A' },
+      isRealFileItem: item => !!item,
+      fileList: { value: [file] },
+      selectedItemIndex: { value: 0 },
+      syncFileMetaToImageViewer: (...args) => synchronized.push(args),
+      tauriEmit: () => {},
+      advanceAfterMetadataShortcut: (...args) => advances.push(args),
+      toast: { error() {} },
+      t: key => key,
+    });
+    return (field, value, advance = false) => set(field, value, advance);
+  }
+  const set = metadataSetter(viewer, 'async function setCurrentMetadata(', '\nconst clickRotate', {
+    metadataWriters,
+    libConfig: { _libraryId: 'A' },
+    titleTransition: 0,
+    getFileIdByPane: () => file.id,
+    getFileInfoByPane: () => file,
+    getMatchingPaneFileInfo,
+    applyFileMetaToPanes: (_id, change) => Object.assign(file, change),
+    syncFileMetaToContent: (...args) => synchronized.push(args),
+    emit: () => {},
+    advanceAfterMetadataShortcut: (...args) => advances.push(args),
+    toast: { error() {} },
+    t: key => key,
+  });
+  return (field, value, advance = false, pane = 'left') => set(field, value, pane, advance);
+}
+
 for (const scope of ['content', 'viewer']) {
   for (const field of ['is_favorite', 'rating']) {
     test(`${scope} ${field} rolls back failed persistence without publishing unsaved metadata`, async () => {
       for (const saved of [false, true]) {
         const file = { id: 1, is_favorite: false, rating: 2 };
         const synchronized = [], writes = [];
-        const save = async (id, value) => { writes.push([id, value]); return saved ? undefined : null; };
-        const bindings = {
-          currentContentRequestId: 1,
-          selectedItemIndex: { value: 0 }, fileList: { value: [file] },
-          setFileFavorite: save, setFileRating: save,
-          syncFileMetaToImageViewer: (...args) => synchronized.push(args),
-          getFileInfoByPane: () => file, getFileIdByPane: () => file.id,
-          applyFileMetaToPanes: (_id, change) => Object.assign(file, change),
-          syncFileMetaToContent: (...args) => synchronized.push(args),
-        };
-        const name = field === 'is_favorite' ? 'toggleFavorite'
-          : scope === 'content' ? 'setSelectedFileRating' : 'setCurrentFileRating';
-        const action = productionFunction(scope === 'content' ? content : viewer, name, bindings);
-        if (field === 'rating') await action(5);
-        else await action();
-        const desired = field === 'rating' ? 5 : true;
-        assert.equal(file[field], saved ? desired : field === 'rating' ? 2 : false);
+        const persist = async (id, value) => { writes.push([id, value]); return saved ? 1 : null; };
+        const set = setters(scope, { file, persist, synchronized });
+        const desired = field === 'rating' ? 5 : 1;
+        await set(field, desired);
+        const expected = field === 'rating' ? desired : true;
+        assert.equal(file[field], saved ? expected : field === 'rating' ? 2 : false);
         assert.deepEqual(writes, [[1, desired]]);
-        assert.deepEqual(synchronized, saved ? [[1, { [field]: desired }]] : []);
+        assert.deepEqual(synchronized, saved ? [[1, { [field]: expected }]] : []);
       }
     });
   }
 }
 
 test('setting the current star rating again still clears it in both viewers', async () => {
-  for (const [source, name] of [[content, 'setSelectedFileRating'], [viewer, 'setCurrentFileRating']]) {
+  for (const scope of ['content', 'viewer']) {
     const file = { id: 1, rating: 4 };
-    const bindings = {
-      currentContentRequestId: 1,
-      selectedItemIndex: { value: 0 }, fileList: { value: [file] },
-      setFileRating: async () => undefined, syncFileMetaToImageViewer() {},
-      getFileInfoByPane: () => file, getFileIdByPane: () => file.id,
-      applyFileMetaToPanes: (_id, change) => Object.assign(file, change), syncFileMetaToContent() {},
-    };
-    await productionFunction(source, name, bindings)(4);
+    const writes = [];
+    const set = setters(scope, { file, persist: async (id, value) => { writes.push([id, value]); return 1; } });
+    await set('rating', 4);
     assert.equal(file.rating, 0);
+    assert.deepEqual(writes, [[1, 0]]);
   }
 });
 
@@ -64,19 +98,10 @@ test('Shift rating retains repeat-to-clear and only advances after a successful 
     for (const saved of [false, true]) {
       const file = { id: 7, rating: 4 };
       const advances = [], writes = [];
-      const bindings = {
-        currentContentRequestId: 10,
-        selectedItemIndex: { value: 0 }, fileList: { value: [file] },
-        setFileRating: async (id, rating) => { writes.push([id, rating]); return saved ? undefined : null; },
-        syncFileMetaToImageViewer() {}, syncFileMetaToContent() {},
-        getFileInfoByPane: () => file, getFileIdByPane: () => file.id,
-        applyFileMetaToPanes: (_id, changes) => Object.assign(file, changes),
-        advanceAfterMetadataShortcut: (...args) => advances.push(args),
-      };
-      const name = scope === 'content' ? 'setSelectedFileRating' : 'setCurrentFileRating';
-      const action = productionFunction(scope === 'content' ? content : viewer, name, bindings);
-      if (scope === 'content') await action(4, true);
-      else await action(4, 'right', true);
+      const persist = async (id, rating) => { writes.push([id, rating]); return saved ? 1 : null; };
+      const set = setters(scope, { file, persist, advances });
+      if (scope === 'content') await set('rating', 4, true);
+      else await set('rating', 4, true, 'right');
       assert.deepEqual(writes, [[7, 0]]);
       assert.equal(file.rating, saved ? 0 : 4);
       assert.deepEqual(advances, saved ? [scope === 'content' ? [7, 10] : [7, 'right', 'A', 0]] : []);

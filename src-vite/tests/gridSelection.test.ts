@@ -40,6 +40,7 @@ function selectionFixture() {
     isProcessing: ref(false),
     stopSlideShow() {}, checkUnsavedChanges: (action: any) => action(),
     isRealFileItem: (item: any) => !!item && !item.isPlaceholder && typeof item.id === 'number',
+    getMediaItemSize: (file: any) => Number(file?.size || 0),
     isGroupRow: (item: any) => item?.type === 'group',
     ensureGroupedFileAtIndex: () => true,
     groupedModeActive: ref(false), groupedRows: ref([]), selectionChunkSize: ref(2), totalRowCount: ref(0),

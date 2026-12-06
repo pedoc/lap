@@ -1,4 +1,4 @@
-import { isOriginalUnavailable, requiresOriginalAction } from '@/common/availability';
+import { isOriginalStorageUnavailable, isOriginalUnavailable, requiresOriginalAction, requiresLocalContent } from '@/common/availability';
 import { openDlna } from '@/common/dlna';
 import { isSmartFolder, smartTreeRows, setSmartOverrides } from '@/common/smartAlbums';
 import { computed, markRaw, Ref } from 'vue';
@@ -7,27 +7,19 @@ import { SIDEBAR } from '@/common/constants';
 import { DEFAULT_PLATFORM, getShortcutLabel, ShortcutActionId } from '@/common/shortcuts';
 import {
   IconMonitor,
+  IconSave,
   IconPrint,
-  IconHeart,
-  IconStar,
-  IconStarFilled,
-  IconTag,
+  IconComment,
   IconRotate,
   IconCopy,
   IconRename,
   IconFileArrowRight,
   IconTrash,
-  IconComment,
   IconPhotoSearch,
   IconFileSearch,
   IconPersonSearch,
   IconImageEdit,
   IconExternal,
-  IconHeartFilled,
-  IconFlag,
-  IconFlagFilled,
-  IconFlagOff,
-  IconStack,
   IconSplitOn,
   IconSplitOn4,
   IconCollage,
@@ -37,7 +29,10 @@ import {
   IconHide,
   IconPhoto,
   IconFileInfo,
+  IconFolderSearch,
 } from '@/common/icons';
+
+import { isPreviewOnlyDocument } from '@/common/utils';
 
 const OPEN_IN_APP_LABELS = {
   generic: ['open_in_app', 'Open in external app...'],
@@ -57,12 +52,31 @@ export const useFileMenuItems = (
     selectionCount?: Ref<number>;
     selectionIds?: () => number[];
     selectionHasUnavailable?: Ref<boolean>;
+    selectionHasCloudOnly?: Ref<boolean>;
+    selectionStorageUnavailable?: Ref<boolean>;
+    selectionInCollection?: Ref<boolean>;
+    inCollection?: Ref<boolean>;
+    /** Hide "View in new window" instead of only disabling it. */
+    hideViewInNewWindow?: boolean;
   }
 ) => {
+  const requiresAvailableFile = (action: string) => action === 'copy' || requiresOriginalAction(action) || requiresLocalContent(action);
+  const actionUnavailable = (action: string, target: any) => {
+    const cloudOnly = options?.selectMode?.value ? options.selectionHasCloudOnly?.value : target?.cloud_only;
+    if (cloudOnly && requiresLocalContent(action)) return true;
+    if (options?.selectMode?.value) {
+      return action === 'copy'
+        ? (options.selectionStorageUnavailable?.value ?? options.selectionHasUnavailable?.value)
+        : requiresOriginalAction(action) && options.selectionHasUnavailable?.value;
+    }
+    return action === 'copy'
+      ? isOriginalStorageUnavailable(target)
+      : requiresOriginalAction(action) && isOriginalUnavailable(target);
+  };
   const createAction = (actionName: string) => {
     const libraryId = libConfig._libraryId;
     return Object.assign(() => {
-      if (requiresOriginalAction(actionName) && (options?.selectMode?.value ? options?.selectionHasUnavailable?.value : isOriginalUnavailable(file.value))) return;
+      if (requiresAvailableFile(actionName) && actionUnavailable(actionName, file.value)) return;
       if (actionName === 'cast-media') {
         if (libraryId !== libConfig._libraryId) return;
         const selection = options?.selectMode?.value;
@@ -147,19 +161,35 @@ export const useFileMenuItems = (
     const externalAppKind = kind === 'image' || kind === 'video' ? kind : undefined;
     const selectionCount = options?.selectionCount?.value ?? 0;
     const unavailable = options?.selectionHasUnavailable?.value === true;
+    const batchActions = new Set([
+      'rename', 'copy', 'trash',
+    ]);
+    const batchLabels = new Set([
+      translate('menu.file.move_copy'),
+    ]);
+    const batchItems = buildSingleFileMenu({}).filter(item =>
+      batchActions.has(item.action?.actionName) || batchLabels.has(item.label)
+    ).map(item => ({
+      ...item,
+      disabled: selectionCount === 0
+        || (requiresAvailableFile(item.action?.actionName || '') && actionUnavailable(item.action.actionName, null))
+        || (unavailable && item.label === translate('menu.file.move_copy')),
+      hideInSelectionPanel: true,
+    }));
+
     return [
       {label:translate('media_lifecycle.hide'),disabled:selectionCount===0,action:createAction('hide-media')},
       ...smartAlbumMenu(),
       {
-        label: String(localeMsg.value.menu.file.compare_selected_images || 'Compare selected images'),
+        label: String(localeMsg.value.menu.file.compare_selected_images || 'Compare selected images...'),
         icon: markRaw(selectionCount >= 3 ? IconSplitOn4 : IconSplitOn),
-        disabled: kind !== 'image' || selectionCount < 2,
+        disabled: kind !== 'image' || selectionCount < 2 || !!options?.selectionHasCloudOnly?.value,
         action: createAction('compare-selected-images'),
       },
       {
-        label: String(localeMsg.value.menu.file.create_montage || 'Create montage'),
+        label: String(localeMsg.value.menu.file.create_montage || 'Create montage...'),
         icon: markRaw(IconCollage),
-        disabled: unavailable || selectionCount < 2,
+        disabled: unavailable || options?.selectionHasCloudOnly?.value || selectionCount < 2,
         action: createAction('create-montage'),
       },
       {
@@ -186,7 +216,12 @@ export const useFileMenuItems = (
       },
       // A mixed image+video selection has no single external-app target, so
       // disable the entry rather than showing an empty app list.
-      { ...externalAppMenu(externalAppKind), disabled: unavailable || kind === 'mixed' },
+      { ...externalAppMenu(externalAppKind), disabled: unavailable || options?.selectionHasCloudOnly?.value || kind === 'mixed' },
+      { label: '-', action: null },
+      ...batchItems.filter(item => item.action?.actionName === 'rename'),
+      ...batchItems.filter(item => item.action?.actionName === 'copy'),
+      ...batchItems.filter(item => item.label === translate('menu.file.move_copy')),
+      { label: '-', action: null },
       {
         label: translate('thumbnail_rebuild.title'),
         icon: markRaw(IconPhoto),
@@ -202,9 +237,19 @@ export const useFileMenuItems = (
       { label: translate('dlna.title'), icon: markRaw(IconMonitor), disabled: unavailable || selectionCount === 0 || !options?.selectionIds, action: createAction('cast-media') },
       {
         label: String(localeMsg.value.menu.file.save_xmp || 'Save Metadata to XMP'),
-        disabled: unavailable || selectionCount === 0,
+        icon: markRaw(IconSave),
+        disabled: unavailable || options?.selectionHasCloudOnly?.value || selectionCount === 0,
         action: createAction('save-xmp'),
       },
+      { label: '-', action: null },
+      {
+        label: localeMsg.value.menu.file.remove_from_collection,
+        hidden: !options?.selectionInCollection?.value,
+        disabled: selectionCount === 0,
+        action: createAction('remove-selected-from-collection'),
+        hideInSelectionPanel: true,
+      },
+      ...batchItems.filter(item => item.action?.actionName === 'trash'),
     ];
   };
 
@@ -229,6 +274,7 @@ export const useFileMenuItems = (
         label: localeMsg.value.menu.file.view_in_new_window,
         icon: markRaw(IconMonitor),
         shortcut: shortcut('file.openNewWindow'),
+        hidden: options?.hideViewInNewWindow === true,
         action: createAction('open')
       },
       { ...externalAppMenu(isVideo ? 'video' : 'image'), hidden: !isImage && !isVideo },
@@ -237,7 +283,7 @@ export const useFileMenuItems = (
         label: localeMsg.value.menu.file.edit_image,
         icon: markRaw(IconImageEdit),
         shortcut: shortcut('file.editImage'),
-        disabled: !isImage,
+        disabled: !isImage || isPreviewOnlyDocument(f.file_path || ''),
         action: createAction('edit')
       },
       {
@@ -245,114 +291,6 @@ export const useFileMenuItems = (
         icon: markRaw(IconPrint),
         disabled: !isImage,
         action: createAction('print')
-      },
-      { label: "-", action: null },
-      {
-        label: f.is_favorite ? localeMsg.value.menu.meta.unfavorite : localeMsg.value.menu.meta.favorite,
-        icon: markRaw(Number(f.is_favorite) ? IconHeartFilled : IconHeart),
-        shortcut: shortcut('meta.favorite'),
-        action: createAction('favorite')
-      },
-      {
-        id: 'rating',
-        label: localeMsg.value.rating.title,
-        icon: markRaw(Number(f.rating || 0) > 0 ? IconStarFilled : IconStar),
-        submenuOpenDelay: 200,
-        children: [
-          {
-            label: localeMsg.value.rating.clear_rating,
-            icon: markRaw(IconStar),
-            shortcut: shortcut('meta.rating.clear'),
-            action: createAction('rating-0')
-          },
-          { label: '-', action: null },
-          {
-            label: localeMsg.value.rating.five_stars,
-            icon: markRaw(Number(f.rating || 0) === 5 ? IconStarFilled : IconStar),
-            shortcut: shortcut('meta.rating.five'),
-            action: createAction('rating-5')
-          },
-          {
-            label: localeMsg.value.rating.four_stars,
-            icon: markRaw(Number(f.rating || 0) === 4 ? IconStarFilled : IconStar),
-            shortcut: shortcut('meta.rating.four'),
-            action: createAction('rating-4')
-          },
-          {
-            label: localeMsg.value.rating.three_stars,
-            icon: markRaw(Number(f.rating || 0) === 3 ? IconStarFilled : IconStar),
-            shortcut: shortcut('meta.rating.three'),
-            action: createAction('rating-3')
-          },
-          {
-            label: localeMsg.value.rating.two_stars,
-            icon: markRaw(Number(f.rating || 0) === 2 ? IconStarFilled : IconStar),
-            shortcut: shortcut('meta.rating.two'),
-            action: createAction('rating-2')
-          },
-          {
-            label: localeMsg.value.rating.one_star,
-            icon: markRaw(Number(f.rating || 0) === 1 ? IconStarFilled : IconStar),
-            shortcut: shortcut('meta.rating.one'),
-            action: createAction('rating-1')
-          },
-        ]
-      },
-      {
-        id: 'culling',
-        label: localeMsg.value.culling.title,
-        icon: markRaw(
-          Number(f.culling_flag ?? f.cullingFlag ?? 0) === 1
-            ? IconFlagFilled
-            : Number(f.culling_flag ?? f.cullingFlag ?? 0) === 2
-              ? IconFlagOff
-              : IconFlag,
-        ),
-        submenuOpenDelay: 200,
-        children: [
-          {
-            label: localeMsg.value.culling.picks,
-            icon: markRaw(IconFlagFilled),
-            shortcut: shortcut('meta.culling.pick'),
-            action: createAction('culling-pick'),
-          },
-          {
-            label: localeMsg.value.culling.rejected,
-            icon: markRaw(IconFlagOff),
-            shortcut: shortcut('meta.culling.reject'),
-            action: createAction('culling-reject'),
-          },
-          {
-            label: localeMsg.value.culling.unreviewed,
-            icon: markRaw(IconFlag),
-            shortcut: shortcut('meta.culling.unreviewed'),
-            action: createAction('culling-unreviewed'),
-          },
-        ],
-      },
-      {
-        label: localeMsg.value.menu.meta.tag,
-        icon: markRaw(IconTag),
-        shortcut: shortcut('meta.tag'),
-        action: createAction('tag')
-      },
-      {
-        label: localeMsg.value.menu.meta.collection,
-        icon: markRaw(IconStack),
-        shortcut: shortcut('meta.collection'),
-        action: createAction('add-to-collection'),
-      },
-      {
-        label: localeMsg.value.menu.meta.comment,
-        icon: markRaw(IconComment),
-        shortcut: shortcut('meta.comment'),
-        action: createAction('comment')
-      },
-      {
-        label: localeMsg.value.menu.meta.rotate,
-        icon: markRaw(IconRotate),
-        shortcut: shortcut('meta.rotate'),
-        action: createAction('rotate')
       },
       { label: "-", action: null },
       {
@@ -380,7 +318,6 @@ export const useFileMenuItems = (
           },
           {
             label: translate('menu.file.move_to_folder'),
-            shortcut: shortcut('file.moveToFolder'),
             action: createAction('move-to-folder')
           },
           {
@@ -433,6 +370,12 @@ export const useFileMenuItems = (
         disabled: !isImage,
         action: createAction('find-person')
       },
+      {
+        label: localeMsg.value.menu.file.explore_same_folder,
+        icon: markRaw(IconFolderSearch),
+        disabled: !file.value?.album_id || !file.value?.file_path,
+        action: createAction('explore-same-folder')
+      },
       { label: "-", action: null },
       {
         label: translate('thumbnail_rebuild.title'),
@@ -447,6 +390,7 @@ export const useFileMenuItems = (
       },
       {
         label: String(localeMsg.value.menu.file.save_xmp || 'Save Metadata to XMP'),
+        icon: markRaw(IconSave),
         action: createAction('save-xmp'),
       },
       {
@@ -468,19 +412,28 @@ export const useFileMenuItems = (
       },
       { label: "-", action: null },
       {
-        label: localeMsg.value.menu.file.delete,
+        label: localeMsg.value.menu.file.remove_from_collection,
+        hidden: !options?.inCollection?.value,
+        action: createAction('remove-from-collection'),
+      },
+      {
+        label: translate(config.settings.fileDeleteBehavior === 'permanent' ? 'menu.file.delete' : 'msgbox.move_to_trash.title'),
         icon: markRaw(IconTrash),
-        shortcut: shortcut('file.trash'),
+        shortcut: shortcut(config.settings.fileDeleteBehavior === 'permanent' ? 'file.deletePermanently' : 'file.trash'),
         action: createAction('trash')
       },
     ];
     const applyAvailability = (item: any): any => {
-      const requiresOriginal = requiresOriginalAction(item.action?.actionName || '')
-        || item.label === menuLabel(OPEN_IN_APP_LABELS.generic)
+      const action = item.action?.actionName || '';
+      const requiresAvailableGroup = item.label === menuLabel(OPEN_IN_APP_LABELS.generic)
         || item.label === translate('menu.file.move_copy');
       return {
         ...item,
-        disabled: !!item.disabled || (unavailable && requiresOriginal),
+        disabled: !!item.disabled
+          || (requiresAvailableFile(action) && actionUnavailable(action, f))
+          || (unavailable && requiresAvailableGroup)
+          || (item.label === menuLabel(OPEN_IN_APP_LABELS.generic)
+            && (options?.selectMode?.value ? options.selectionHasCloudOnly?.value : f.cloud_only)),
         children: item.children?.map(applyAvailability),
       };
     };

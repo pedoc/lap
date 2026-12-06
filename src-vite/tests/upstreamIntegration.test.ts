@@ -29,7 +29,9 @@ test('startup defers filesystem probes without warming up or changing capability
   assert.ok(startup.indexOf('start_folder_mtime_sync') < probe);
   assert.match(startup, /current_library_id\(\).*?as_deref/s);
   const main = read('../src/main.js');
-  assert.match(main, /installDesktopCloseProtection.*?\.then\(mountApp\)/s);
+  // The merged startup waits for the original-media server before mounting.
+  assert.match(main, /installDesktopCloseProtection.*?\.then\(async \(\) => \{/s);
+  assert.match(main, /await originalMediaReady;[\s\S]*?mountApp\(\);/s);
   assert.match(main, /applyAiConfiguration/);
   assert.match(main, /applyMapServices/);
 });
@@ -94,6 +96,8 @@ test('close-protection failure cannot mount the app before restored preferences 
     restoreUiPreferences: () => restored,
     installDesktopCloseProtection: async () => { throw new Error('fixture registration failure'); },
     flushAppStateBeforeExit: () => {},
+    originalMediaReady: Promise.resolve(true),
+    message: async () => {},
     i18n: { global: { t: (key: string) => key } },
     app: { mount: () => { mounts++; } },
     performance: { mark: (name: string) => marks.push(name) },
@@ -119,8 +123,14 @@ test('all local analysis paths stop before opening a cloud-only original', () =>
   ]) {
     const source = read(path), offset = source.indexOf(start);
     const body = source.slice(offset, source.indexOf(end, offset));
-    assert.ok(body.indexOf('is_cloud_only_path') >= 0, path);
-    assert.ok(body.indexOf('is_cloud_only_path') < body.indexOf(readToken), path);
+    // The merged code may guard with the path helper or the metadata helper
+    // that require_local_content wraps; both refuse cloud-only originals.
+    const guard = ['is_cloud_only_path', 'require_local_content']
+      .map(token => body.indexOf(token))
+      .filter(index => index >= 0)
+      .sort((a, b) => a - b)[0];
+    assert.ok(guard !== undefined, path);
+    assert.ok(guard < body.indexOf(readToken), path);
   }
   const image = read('../../src-tauri/src/t_image.rs');
   const cached = image.slice(image.indexOf('pub async fn get_file_image_bytes_cached('));

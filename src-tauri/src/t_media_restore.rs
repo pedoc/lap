@@ -560,7 +560,7 @@ fn stage(conn: &Connection, item: &mut TrashItem, index: usize) -> Result<(), St
     crate::t_media_jobs::check()?;
     crate::t_media_jobs::stage("promoting");
     promote_no_replace(Path::new(&t.stage), Path::new(&t.path))?;
-    crate::t_xmp::sidecars_changed(&[PathBuf::from(&t.path)]);
+    crate::metadata::xmp::sidecars_changed(&[PathBuf::from(&t.path)]);
     // On filesystems without stable IDs the persisted promoted flag is sufficient for the completed step;
     // an uncheckpointed promotion must be reviewed instead of inferring ownership from identical bytes.
     t.promoted = true;

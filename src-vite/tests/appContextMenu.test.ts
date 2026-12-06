@@ -20,7 +20,7 @@ function harness(label: string) {
     onMounted: (callback: () => Promise<void>) => mounted.push(callback),
     onUnmounted: (callback: () => Promise<void>) => unmounted.push(callback),
     getCurrentWebviewWindow: () => ({ label, async show() {} }),
-    useOcrActivity() {}, useConfigStore: () => ({ settings: { scale: 1 } }),
+    useOcrActivity() {}, useAppTheme() {}, useConfigStore: () => ({ settings: { scale: 1 } }),
     useLibraryStore: () => Vue.reactive({ _libraryId: 'synthetic-library', async init() {} }),
     useUIStore: () => ({ startupReady: false, inputStack: [] }),
     isMac: false, setTheme() {}, SCALE_VALUES: [1], matchesShortcut: () => false,

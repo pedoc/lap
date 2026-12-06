@@ -797,10 +797,9 @@ fn restore_to(
         if let Some(old) = original {
             library_ids.insert(old.id.clone(), id.clone());
         }
-        let mut state = original.map(|lib| lib.state.clone()).unwrap_or_default();
-        // A snapshot must not resume an interrupted indexing job automatically.
-        state.index.status = 0;
-        state.index.album_queue.clear();
+        // Index progress is no longer part of the persisted library state, so a
+        // restored snapshot cannot resume an interrupted indexing job on its own.
+        let state = original.map(|lib| lib.state.clone()).unwrap_or_default();
         new_libraries.push(Library {
             id: id.clone(),
             name: lib.name.clone(),

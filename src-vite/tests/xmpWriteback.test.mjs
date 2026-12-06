@@ -16,7 +16,9 @@ const deps = {
   libConfig: { album: { id: 1 }, smartAlbums: [], smartAlbum: { id: '' }, activePane: 'album' }, SIDEBAR: { ALBUM: 1 },
   smartTreeRows: () => [], isSmartFolder: () => false,
   DEFAULT_PLATFORM: 'mac', getShortcutLabel: () => '', isWin: false,
-  isOriginalUnavailable: file => !!file?.unavailable, requiresOriginalAction,
+  isOriginalUnavailable: file => !!file?.unavailable,
+  isOriginalStorageUnavailable: file => !!file?.unavailable, requiresOriginalAction, requiresLocalContent: () => false,
+  isPreviewOnlyDocument: () => false,
 };
 const useFileMenuItems = new Function(...Object.keys(deps), menuCode + ';return useFileMenuItems;')(...Object.values(deps));
 
@@ -39,6 +41,15 @@ test('single and selection menus offer XMP save without an overwrite-import acti
     assert.deepEqual(calls, ['save-xmp']);
   }
 });
+
+const actionsSource = fs.readFileSync(new URL('../src/common/fileActions.ts', import.meta.url), 'utf8');
+const renameHelperStart = actionsSource.indexOf('export async function renameSingleFile');
+const renameHelperEnd = actionsSource.indexOf('export interface FileDeleteTarget', renameHelperStart);
+assert.ok(renameHelperStart >= 0 && renameHelperEnd > renameHelperStart);
+const renameHelperCode = ts.transpile(
+  actionsSource.slice(renameHelperStart, renameHelperEnd).replace(/export /g, ''),
+  { target: ts.ScriptTarget.ES2022 },
+);
 
 const content = fs.readFileSync(new URL('../src/components/Content.vue', import.meta.url), 'utf8');
 const actionCode = content.slice(content.indexOf("    'save-xmp': async () => {"), content.indexOf("    'favorite':", content.indexOf("    'save-xmp': async () => {")));
@@ -80,9 +91,10 @@ function transferFixture(options = {}) {
     if (options.commandError) throw options.commandError;
     return '/target/photo.jpg';
   };
-  const api = new Function('invoke', 'console', transferCode +
+  const api = new Function('invoke', 'console', 'config', transferCode +
     '; return { withFileTransferBatch, moveFile, copyFile, moveFileOutsideLibrary, renameFile };')(
-      invoke, { error: (...args) => errors.push(args), log() {} });
+      invoke, { error: (...args) => errors.push(args), log() {} },
+      { settings: { groupRawJpegPairs: false } });
   return { ...api, calls, errors };
 }
 
@@ -146,11 +158,13 @@ test('content rename displays the backend reason and keeps the dialog open', asy
   assert.ok(start >= 0 && end > start);
   const error = 'XMP sidecar is not a regular file: /source/photo.xmp';
   const f = transferFixture({ commandError: error });
+  const combineFileName = (name, ext) => `${name}.${ext}`;
+  const renameSingleFile = new Function('renameFile', 'combineFileName', renameHelperCode + '; return renameSingleFile;')(f.renameFile, combineFileName);
   const values = {
     requireCurrentOriginals: async () => true, selectedItemIndex: ref(0),
     fileList: ref([{ id: 1, name: 'photo.jpg', file_path: '/source/photo.jpg' }]),
-    renamingFileName: ref({ ext: 'jpg' }), combineFileName: (name, ext) => `${name}.${ext}`,
-    renameFile: f.renameFile, showRenameMsgbox: ref(true), errorMessage: ref(''),
+    renamingFileName: ref({ ext: 'jpg' }), combineFileName,
+    renameFile: f.renameFile, renameSingleFile, showRenameMsgbox: ref(true), errorMessage: ref(''),
     localeMsg: ref({ msgbox: { rename_file: { error: 'Rename failed' } } }),
   };
   const rename = new Function(...Object.keys(values), ts.transpile(content.slice(start, end), { target: ts.ScriptTarget.ES2022 }) +
@@ -172,7 +186,8 @@ test('file info rename reports the backend reason without changing catalog field
   const messages = [];
   const isRenaming = ref(true);
   const values = {
-    isRenaming, props: { fileInfo: { id: 1, name: 'photo.jpg', file_path: '/source/photo.jpg' } },
+    isRenaming, canRenameGeneralFile: ref(true),
+    props: { fileInfo: { id: 1, name: 'photo.jpg', file_path: '/source/photo.jpg' } },
     renamingName: ref('renamed'), extractFileName: () => ({ ext: 'jpg' }), isValidFileName: () => true,
     combineFileName: (name, ext) => `${name}.${ext}`, renameFile: f.renameFile,
     cancelRename: () => { isRenaming.value = false; }, toast: { error: message => messages.push(message) }, t: key => key,

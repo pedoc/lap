@@ -9,6 +9,7 @@
       @focusout="blurTooltip"
       @keydown.esc="dismissTooltip"
     >
+      <slot>
       <div
         class="btn btn-ghost btn-square rounded-box border-0 focus:outline-none shadow-none! flex flex-col text-base-content/70 hover:text-base-content"
         :class="[
@@ -58,6 +59,7 @@
           {{ text }}
         </span>
       </div>
+      </slot>
       <slot name="badge" />
     </div>
     <Teleport to="body">

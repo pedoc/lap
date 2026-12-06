@@ -8,7 +8,7 @@ import ts from 'typescript';
 const source = fs.readFileSync(new URL('../src/components/Image.vue', import.meta.url), 'utf8');
 const ready = source.slice(source.indexOf('const onImageReady ='), source.indexOf('const rotateView ='));
 const viewport = source.slice(source.indexOf('function getViewportState()'), source.indexOf('// Expose methods'));
-const script = ts.transpile(ready + viewport, { target: ts.ScriptTarget.ES2022 });
+const script = ts.transpile('let hasManualZoom = false;\n' + ready + viewport, { target: ts.ScriptTarget.ES2022 });
 
 function setup(deferred = false) {
   const ref = value => ({ value });
@@ -45,7 +45,7 @@ test('non-fit buffer switch publishes the new file viewport after silent restore
   assert.equal(t.events.length, 1);
   assert.equal(t.events[0].event, 'viewport-change');
   assert.deepEqual(t.events[0].value, {
-    fileId: 42, scale: 1, normX: 0.4, normY: 0.6, sourceWidth: 2000, sourceHeight: 1000,
+    fileId: 42, scale: 1, isZoomFit: false, normX: 0.4, normY: 0.6, sourceWidth: 2000, sourceHeight: 1000,
     viewportWidth: 1000, viewportHeight: 800, rotate: 0, pannable: true,
   });
 });

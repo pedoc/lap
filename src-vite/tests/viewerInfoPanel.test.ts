@@ -8,6 +8,7 @@ import * as Vue from 'vue';
 import { renderToString } from 'vue/server-renderer';
 import { createI18n } from 'vue-i18n';
 import { createPendingChangesRegistry } from '../src/common/pendingChanges.ts';
+import { createMetadataSyncTracker } from '../src/common/metadataSync.ts';
 import { findShortcutMatches } from '../src/common/shortcuts.ts';
 
 const read = (path: string) => readFileSync(new URL('../src/' + path, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
@@ -103,19 +104,46 @@ test('starting slideshow after consent hides the editor before advancing', async
   assert.equal(h.context.showInfoPanel.value, false); assert.equal(h.context.isSlideShow.value, true); assert.deepEqual(h.events, ['start']);
 });
 
-test('rapid metadata loads clear obsolete details, tolerate missing files, and cannot write after scope disposal', async () => {
+test('rapid metadata loads clear obsolete details, tolerate missing files, and stop watching after scope disposal', async () => {
   const ids = Vue.reactive<any>({ left: 1 }), library = Vue.reactive({ _libraryId: 'A' });
   const files = Vue.ref<any>({ id: 1 }), responses: Array<(file: any) => void> = [];
   const scope = Vue.effectScope();
-  const run = runInNewContext(`(${fn(viewer, 'watchPaneFile')})`, {
-    watch: Vue.watch, libConfig: library, getFileIdByPane: (pane: string) => ids[pane], fileInfo: files,
-    iconRotate: Vue.ref(0), isSlideShow: Vue.ref(false), getFileInfo: () => new Promise(resolve => responses.push(resolve)),
+  const run = runInNewContext(`${fn(viewer, 'loadPaneFileInfo')}\n${fn(viewer, 'watchPaneFile')}\nwatchPaneFile`, {
+    watch: Vue.watch, libConfig: library, getFileIdByPane: (pane: string) => ids[pane],
+    getFileInfoByPane: () => files.value,
+    setFileInfoByPane: (_pane: string, info: any) => { files.value = info; },
+    cullingSync: createMetadataSyncTracker('culling_flag'),
+    ratingSync: createMetadataSyncTracker('rating'),
+    favoriteSync: createMetadataSyncTracker('is_favorite'),
+    iconRotate: Vue.ref(0), isSlideShow: Vue.ref(false), scheduleNextSlide: () => {},
+    getFileInfo: () => new Promise(resolve => responses.push(resolve)),
   });
   scope.run(() => run('left')); ids.left = 2; await tick(); assert.equal(files.value, null);
   ids.left = 3; await tick(); responses[1]({ id: 3, title: 'Newest' }); await tick();
   responses[0]({ id: 2, title: 'Old' }); await tick(); assert.equal(files.value.id, 3);
   ids.left = 4; await tick(); responses[2](null); await tick(); assert.equal(files.value, null);
   ids.left = 5; await tick(); scope.stop(); responses[3]({ id: 5 }); await tick(); assert.equal(files.value, null);
+  const loads = responses.length;
+  ids.left = 6; await tick(); assert.equal(responses.length, loads, 'a stopped scope no longer watches');
+});
+
+test('inline tag edits in the viewer refresh pane state and broadcast the change', async () => {
+  const calls: any[] = [];
+  const context = {
+    libConfig: { _libraryId: 'A' },
+    syncTagStates: async (states: any[]) => calls.push({ states }),
+    emit: (name: string, payload: any) => calls.push({ name, payload }),
+  };
+  const run = runInNewContext(`(${fn(viewer, 'handleInlineTagsChanged')})`, context);
+  const states = [{ file_id: 1, has_tags: true }];
+  await run(states, { library: 'A', source: 'file-info' });
+  assert.equal(calls.length, 2);
+  assert.deepEqual(calls[0].states, states);
+  assert.equal(calls[1].name, 'tags-changed');
+  assert.deepEqual({ ...calls[1].payload }, { source: 'file-info', library: 'A' });
+  calls.length = 0;
+  await run(states, { library: 'B', source: 'file-info' });
+  assert.equal(calls.length, 0);
 });
 
 function walk(node: any, predicate: (node: any) => boolean): any {
@@ -182,7 +210,7 @@ test('the real sidebar binds the active photo and wires its edit and navigation 
     assert.match(html, /data-editor-active="true"/);
   }
   const fileInfo = read('components/FileInfo.vue'); assert.match(fileInfo, /<FileTitleEditor/);
-  for (const event of ['close', 'toggleFavorite', 'setRating', 'setCulling', 'rotate', 'quick-edit-tag', 'quick-edit-collection', 'quick-edit-comment', 'navigate-folder', 'navigate-metadata', 'navigate-person'])
+  for (const event of ['close', 'toggleFavorite', 'setRating', 'setCulling', 'rotate', 'quick-edit-tag', 'quick-edit-collection', 'quick-edit-comment', 'tag-states-changed', 'edit-metadata', 'metadata-saved', 'navigate-folder', 'navigate-metadata', 'navigate-person'])
     assert.ok(sidebar.loc.source.includes('@' + event + '='), event);
 });
 

@@ -18,6 +18,7 @@ export const createEmptyLibraryCounts = () => ({
   all: 0,
   favorite: 0,
   today: 0,
+  recentlyAdded: 0,
   rated: 0,
   unrated: 0,
   ratings: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 },
@@ -35,7 +36,7 @@ export const useLibraryStore = defineStore('libraryStore', {
     /** @type {'main' | 'collection'} */
     activePane: 'main',
 
-    /** @type {{ item: 'all-files' | 'favorites' | 'ratings' | 'culling' | 'subjects' | 'on-this-day', smartId: string | null, ratingsExpanded: boolean, cullingExpanded: boolean, subjectsExpanded: boolean, subjectCounts: Record<string, number>, counts: { all: number, favorite: number, today: number, rated: number, unrated: number, ratings: Record<number, number>, culling: Record<string, number> } }} */
+    /** @type {{ item: 'all-files' | 'favorites' | 'ratings' | 'culling' | 'subjects' | 'on-this-day' | 'recently-added', smartId: string | null, ratingsExpanded: boolean, cullingExpanded: boolean, subjectsExpanded: boolean, subjectCounts: Record<string, number>, counts: { all: number, favorite: number, today: number, recentlyAdded: number, rated: number, unrated: number, ratings: Record<number, number>, culling: Record<string, number> } }} */
     library: {
       item: LIB_ITEM.ALL,
       smartId: null,
@@ -66,6 +67,7 @@ export const useLibraryStore = defineStore('libraryStore', {
 
     /** @type {Array<{ id: string, name: string, description: string, source: 'rules', query: { version: number, match: 'all' | 'any', rules: Array<{ id: string, field: string, operator: string, value: any }> }, group: { type: number }, sort: { type: number, order: number }, coverFileId: number | null, count: number | null, createdAt: number, updatedAt: number }>} */
     smartAlbums: [],          // custom smart albums and virtual folders; never physical directories
+    dedupPreferredFolderIds: [],
 
     /** @type {{ selectedId: number | null, activateTick: number, counts: Record<string, number> }} */
     collection: {
@@ -83,11 +85,15 @@ export const useLibraryStore = defineStore('libraryStore', {
       item: 'pick',
     },
 
-    /** @type {{ id: number | null, groupId: number | null, collapsedGroupIds: number[], activateTick: number, counts: Record<string, number> }} */
+    /** @type {{ id: number | null, multi: boolean, previousId: number | null, selectedIds: number[], matchAny: boolean, collapsedTagIds: number[], assignCollapsedTagIds: number[], activateTick: number, counts: Record<string, number> }} */
     tag: {
       id: null,
-      groupId: null,
-      collapsedGroupIds: [],
+      multi: false,
+      previousId: null,
+      selectedIds: [],
+      matchAny: false,
+      collapsedTagIds: [],
+      assignCollapsedTagIds: [],
       activateTick: 0,
       counts: {},
     },
@@ -140,6 +146,8 @@ export const useLibraryStore = defineStore('libraryStore', {
       runId: '',               // id of the active scan; used to reject stale completion events
       /** @type {number[]} */
       albumQueue: [],         // indexing album queue
+      /** @type {Record<number, string>} */
+      skipFiles: {},          // optional file to skip on the next scan, by album ID
       /** @type {number[]} */
       pausedAlbumIds: [],     // paused albums
       albumName: '',          // current album name
@@ -158,6 +166,24 @@ export const useLibraryStore = defineStore('libraryStore', {
     async init() {
       this._initialized = false;
       try {
+        // Index progress is runtime-only now. Never carry a previous library's
+        // queue or status across a switch/reload.
+        Object.assign(this.index, {
+          status: 0,
+          albumQueue: [],
+          pausedAlbumIds: [],
+          albumName: '',
+          phase: 'discovering',
+          discovered: 0,
+          processed: 0,
+          searchReady: 0,
+          indexed: 0,
+          total: 0,
+          searchTotal: 0,
+          failed: 0,
+          skipFiles: {},
+        });
+
         // Get current library ID
         const appConfig = await getAppConfig();
         if (appConfig) {
@@ -203,14 +229,9 @@ export const useLibraryStore = defineStore('libraryStore', {
 
         this._initialized = true;
 
-
-        // Always pause on restart — never auto-resume scanning
-        const pausedScan = this.index.status === 1;
-        if (pausedScan) {
-          this.index.status = 2;
-        }
-        if (pausedScan || migratedThemes) {
-          await this.save({ throwOnError: migratedThemes });
+        // Persist the theme defaults that initializeThemes() just migrated.
+        if (migratedThemes) {
+          await this.save({ throwOnError: true });
         }
       } catch (error) {
         console.error('Failed to initialize library state:', error);
@@ -281,7 +302,8 @@ export const useLibraryStore = defineStore('libraryStore', {
     },
 
     async save(options = {}) {
-      if (this._libraryId && this._initialized) {
+      const libraryId = this._libraryId;
+      if (libraryId && this._initialized) {
         try {
           // These panels now obtain their counts from live grouped aggregates.
           // Keep the values in memory for rendering, but never persist them.
@@ -310,6 +332,7 @@ export const useLibraryStore = defineStore('libraryStore', {
             album: albumState,
             smartAlbum: this.smartAlbum,
             smartAlbums: this.smartAlbums,
+            dedupPreferredFolderIds: this.dedupPreferredFolderIds,
             collection: collectionState,
             rating: this.rating,
             culling: this.culling,
@@ -321,29 +344,14 @@ export const useLibraryStore = defineStore('libraryStore', {
             ocr: this.ocr,
             objects: this.objects,
             destFolder: this.destFolder,
-            index: {
-              status: this.index.status,
-              runId: this.index.runId,
-              albumQueue: this.index.albumQueue,
-              pausedAlbumIds: this.index.pausedAlbumIds,
-              albumName: this.index.albumName,
-              phase: this.index.phase,
-              discovered: this.index.discovered,
-              processed: this.index.processed,
-              searchReady: this.index.searchReady,
-              indexed: this.index.indexed,
-              total: this.index.total,
-              searchTotal: this.index.searchTotal,
-              failed: this.index.failed,
-            },
               person: this.person,
             };
 
           const payload = JSON.stringify(stateToSave);
-          if (lastSavedPayloads.get(this._libraryId) === payload) return;
-          const saved = await saveLibraryState(this._libraryId, stateToSave);
+          if (lastSavedPayloads.get(libraryId) === payload) return;
+          const saved = await saveLibraryState(libraryId, stateToSave);
           if (saved === false) throw new Error('Library state was not saved');
-          lastSavedPayloads.set(this._libraryId, payload);
+          lastSavedPayloads.set(libraryId, payload);
         } catch (error) {
           console.error('Failed to save library state:', error);
           if (options.throwOnError) throw error;

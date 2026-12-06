@@ -9,13 +9,14 @@ import { createPersistedState } from 'pinia-plugin-persistedstate';
 import { SIDEBAR, MAP_MARKER_SIZES } from '../src/common/constants.ts';
 import { normalizeMediaChatSettings } from '../src/common/mediaChatPosition.ts';
 import { DEFAULT_SIDEBAR_ORDER, normalizeSidebarOrder, moveSidebarItem } from '../src/common/sidebarOrder.ts';
+import { defaultFileInfoFields } from '../src/common/fileInfoFields.ts';
 
 const copy = (value: any) => JSON.parse(JSON.stringify(value));
 function configDefinition() {
   const source = readFileSync(new URL('../src/stores/configStore.js', import.meta.url), 'utf8')
     .replace(/^import .*$/gm, '').replace('export const useConfigStore', 'const useConfigStore');
   return runInNewContext(`${source};useConfigStore`, {
-    SIDEBAR, MAP_MARKER_SIZES, normalizeMediaChatSettings, DEFAULT_SIDEBAR_ORDER, normalizeSidebarOrder,
+    SIDEBAR, MAP_MARKER_SIZES, normalizeMediaChatSettings, DEFAULT_SIDEBAR_ORDER, normalizeSidebarOrder, defaultFileInfoFields,
     defineStore: (_id: string, options: any) => options,
   });
 }

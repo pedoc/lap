@@ -26,7 +26,7 @@ export default defineConfig({
         nav: [
             { text: 'Home', link: '/' },
             { text: 'Guide', link: '/guide/introduction' },
-            { text: 'Download', link: 'https://github.com/julyx10/lap/releases' }
+            { text: 'Download', link: 'https://github.com/pedoc/lap/releases' }
         ],
         sidebar: [
             {
@@ -40,6 +40,8 @@ export default defineConfig({
             {
                 text: 'Release Notes',
                 items: [
+                    { text: 'v0.4.1', link: '/guide/release-notes/v0.4.1' },
+                    { text: 'v0.4.0', link: '/guide/release-notes/v0.4.0' },
                     { text: 'v0.3.2', link: '/guide/release-notes/v0.3.2' },
                     { text: 'v0.3.1', link: '/guide/release-notes/v0.3.1' },
                     { text: 'v0.3.0', link: '/guide/release-notes/v0.3.0' },
@@ -66,7 +68,7 @@ export default defineConfig({
             }
         ],
         socialLinks: [
-            { icon: 'github', link: 'https://github.com/julyx10/lap' }
+            { icon: 'github', link: 'https://github.com/pedoc/lap' }
         ],
         footer: {
             message: 'Released under the GPL-3.0 License.',

@@ -1,58 +1,4 @@
 {
-  "sidebar": {
-    "home": "Accueil",
-    "library": "Bibliothèque",
-    "album": "Albums",
-    "search": "Recherche",
-    "rating": "Notes",
-    "tag": "Tags",
-    "calendar": "Calendrier",
-    "location": "Lieux",
-    "people": "Personnes",
-    "camera": "Appareils",
-    "map": "Carte",
-    "settings": "Paramètres"
-  },
-  "collection": {
-    "title": "Collections",
-    "add": "Nouvelle collection",
-    "edit_collections": "Modifier les collections",
-    "recent": "Collections récentes",
-    "search": "Rechercher des collections",
-    "enter_new_collection_name": "Nom de la nouvelle collection",
-    "not_found": "Aucune collection trouvée",
-    "name_exists": "Une collection portant ce nom existe déjà",
-    "name_save_failed": "Impossible d’enregistrer le nom de la collection",
-    "default_name": "Collection {index}",
-    "expand": "Développer",
-    "collapse": "Réduire",
-    "rename": "Renommer",
-    "reorder": "Réorganiser",
-    "delete": "Supprimer",
-    "delete_confirm_title": "Supprimer la collection",
-    "delete_confirm_message": "Supprimer « {name} » ? Les fichiers de la collection ne seront pas supprimés.",
-    "delete_confirm_ok": "Supprimer",
-    "empty_content": "La collection est vide",
-    "drop_here": "Déposez les fichiers ici",
-    "drop_action": "Ajouter",
-    "drop_title_hint": "Déposer pour ajouter",
-    "empty_drop_hint": "Faites glisser les éléments dans la collection pour les ajouter.",
-    "added_toast": "{count} fichier(s) ajouté(s) à la collection",
-    "add_failed_toast": "Impossible d’ajouter les fichiers à {count} collection(s)",
-    "already_exists_toast": "{count} fichier(s) déjà dans la collection",
-    "clear": "Vider la collection",
-    "clear_confirm_title": "Vider la collection",
-    "clear_confirm_message": "Supprimer tous les fichiers de \"{name}\" ? Les fichiers eux-mêmes ne seront pas supprimés.",
-    "clear_confirm_ok": "Vider",
-    "removed_toast": "{count} fichier(s) retiré(s) de la collection"
-  },
-  "library": {
-    "all_files": "Tous les fichiers",
-    "on_this_day": "Ce jour-là",
-    "review": "Révision",
-    "database_corrupted": "La base de données de cette bibliothèque est corrompue",
-    "database_corrupted_hint": "Veuillez essayer de passer à une autre bibliothèque."
-  },
   "album": {
     "drop": {
       "add": "Glissez un dossier pour l’ajouter",
@@ -72,10 +18,6 @@
       "title": "Dossier indisponible",
       "description": "Reconnectez le périphérique de stockage ou vérifiez l’emplacement du dossier."
     },
-    "folder_not_found": {
-      "title": "Dossier introuvable",
-      "description": "Le dossier a peut-être été déplacé ou supprimé. Actualisez son dossier parent."
-    },
     "edit": {
       "title_add": "Nouvel album",
       "title": "Modifier l’album",
@@ -84,7 +26,7 @@
       "name": "Nom",
       "description": "Description",
       "description_placeholder": "Entrer la description de l'album",
-      "images": "Photos",
+      "images": "Images",
       "videos": "Vidéos",
       "section_general": "Général",
       "section_scan": "État de l’analyse",
@@ -109,7 +51,6 @@
       "last_scan_time": "Dernier scan",
       "tab_general": "Général",
       "file_types": "Exclure des types de fichiers",
-      "photos": "Photos",
       "raw": "RAW",
       "file_types_required": "Conservez au moins un type de fichier inclus.",
       "pixel_filter": "Exclure les petites images",
@@ -125,10 +66,6 @@
       "save_failed": "Impossible d’enregistrer les paramètres de l’album. Veuillez réessayer.",
       "file_types_hint": "Les types de fichiers sélectionnés sont exclus de cet album.",
       "tab_exclusions": "Exclusions"
-    },
-    "no_albums": {
-      "title": "Aucun album",
-      "description": "Ajoutez un album contenant des photos ou des vidéos pour commencer"
     },
     "no_smart_albums": {
       "description": "Créez des albums intelligents avec des règles de requête personnalisées."
@@ -148,6 +85,9 @@
       "add_rule": "Ajouter une règle",
       "rules_count": "{count}/{max} règles",
       "remove_rule": "Supprimer la règle",
+      "search_options": "Filtrer…",
+      "no_matches": "Aucun résultat",
+      "select_value": "Sélectionner…",
       "group": "Regrouper",
       "sort": "Tri",
       "order": "Ordre",
@@ -187,6 +127,8 @@
         "live_motion_photos": "Photos Live et animées"
       },
       "operators": {
+        "in_period": "dans la période",
+        "on": "le",
         "is": "=",
         "is_not": "≠",
         "gt": ">",
@@ -231,151 +173,6 @@
       }
     }
   },
-  "offline": {
-    "cloud_only": "Disponible uniquement en ligne",
-    "cloud_only_pending": "Disponible uniquement en ligne — informations incomplètes",
-    "original_unavailable": "Le fichier original est indisponible",
-    "requires_original": "Nécessite le fichier original. Reconnectez le périphérique de stockage."
-  },
-  "import_files": {
-    "title": "Importer des fichiers",
-    "media": "Fichiers multimédias pris en charge",
-    "progress": "Importation de {processed} / {total} fichiers…",
-    "summary": "Importés : {imported} · Échecs : {failed}",
-    "formats_failed": "Impossible de charger les formats de fichiers pris en charge.",
-    "destination_unavailable": "Le dossier de destination est indisponible.",
-    "copy_failed": "Impossible d’importer ce fichier."
-  },
-  "import_organize": {
-    "section_folders": "Sélectionner un dossier",
-    "section_status": "État de l’importation",
-    "to_import": "À importer",
-    "files_progress": "{processed} / {total} fichiers ({size})",
-    "source": "Source",
-    "source_placeholder": "Choisir dossier source",
-    "destination": "Destination",
-    "folder_layout": "Organisation des dossiers",
-    "layout_day": "Par jour — YYYY/YYYY-MM-DD",
-    "layout_month": "Par mois — YYYY/YYYY-MM",
-    "layout_year": "Par année — YYYY",
-    "layout_none": "Un dossier",
-    "import": "Importer",
-    "preparing": "Préparation de l’importation",
-    "importing": "Importation des fichiers",
-    "complete": "Importation terminée",
-    "cancelled": "Importation annulée",
-    "continue": "Continuer",
-    "imported": "Importés : {count}",
-    "skipped": "Ignorés : {count}",
-    "failed": "Échecs : {count}",
-    "error_nested": "Les dossiers source et destination ne peuvent pas se contenir l'un l'autre",
-    "error_destination_outside": "Le dossier de destination doit se trouver dans l'album",
-    "error_source": "Impossible d'accéder au dossier source",
-    "error_failed": "Échec de l'importation : {message}"
-  },
-  "welcome": {
-    "add_album_title": "Commencez avec un nouvel album",
-    "add_album_description": "Sélectionnez un dossier et laissez Lap organiser vos photos et vidéos.",
-    "smart_album_title": "Organiser avec des albums intelligents",
-    "smart_album_description": "Utilisez des règles pour regrouper automatiquement les photos qui vous intéressent.",
-    "collection_title": "Regrouper les photos dans des collections",
-    "collection_description": "Regroupez les photos d’un événement ou projet, par glisser-déposer, sans déplacer les originaux."
-  },
-  "search": {
-    "title": "Recherche",
-    "similar_images": "Photos associées",
-    "image_search_placeholder": "Rechercher des images, noms de fichiers ou descriptions",
-    "matches": "Résultats",
-    "unknown_location": "Lieu inconnu",
-    "unknown_camera": "Appareil photo inconnu",
-    "unknown_lens": "Objectif inconnu",
-    "semantic_matches": "Correspondances visuelles",
-    "text_matches": "Correspondances textuelles",
-    "index": {
-      "wait_index": "En attente de scan",
-      "indexing": "Scan en cours... {count}/{total}",
-      "scan_summary": "Indexés {indexed} · Ignorés {skipped} non pris en charge · Échecs {failed}",
-      "discovering": "Analyse de l'album... {count}/{total}",
-      "preparing_previews": "Génération des aperçus... {count}/{total}",
-      "preparing_search": "Préparation de la recherche... {count}/{total}",
-      "complete": "Analyse terminée",
-      "complete_with_issues": "Analyse terminée avec {count} problèmes",
-      "paused": "Scan en pause",
-      "description": "Génération des miniatures pour la recherche et l'aperçu. Cela peut prendre quelques minutes.",
-      "cancel": "Annuler le scan",
-      "recovery": {
-        "title": "Analyse interrompue",
-        "continue": "Continuer",
-        "skip": "Ignorer",
-        "skip_once": "Ignorer ce fichier et continuer",
-        "file_label": "Dernier fichier analysé",
-        "message": "La précédente analyse ne s'est pas terminée normalement.",
-        "message_with_file": "L’analyse précédente ne s’est pas terminée correctement.\n\nDernier fichier analysé :\n{file}\n\nSi vous continuez, Lap ignorera ce fichier une fois et reprendra l’analyse."
-      }
-    }
-  },
-  "face_index": {
-    "start": "Indexer visages",
-    "indexing": "Indexation... {current}/{total}",
-    "clustering": "Regroupement...",
-    "faces_found": "{count} visages trouvés",
-    "cluster_graph": "Graphe de similarité: {percent}%",
-    "cluster_iterate": "Itération {current}/{total}",
-    "cluster_converged": "Convergé à l'itération {current}",
-    "cluster_assign": "Création personne {current}/{total}",
-    "cluster_thumbnail": "Génération miniatures...",
-    "cancel": "Annuler",
-    "incomplete": "Indexation incomplète ({count} photos restantes)",
-    "resume": "Reprendre"
-  },
-  "favorite": {
-    "title": "Favoris",
-    "files": "Fichiers favoris",
-    "folders": "Dossiers favoris"
-  },
-  "rating": {
-    "title": "Notes",
-    "unrated": "Sans note",
-    "all_rated": "Tous les éléments notés",
-    "rated": "Noté",
-    "mixed": "Divers",
-    "clear_rating": "Effacer la note",
-    "five_stars": "5 étoiles",
-    "four_stars": "4 étoiles",
-    "three_stars": "3 étoiles",
-    "two_stars": "2 étoiles",
-    "one_star": "1 étoile"
-  },
-  "culling": {
-    "title": "Sélection",
-    "picks": "Sélectionnées",
-    "rejected": "Rejetées",
-    "unreviewed": "Non examinées"
-  },
-  "tag": {
-    "title": "Tags",
-    "delete_tag": "Supprimer tag",
-    "edit_tag": "Modifier les étiquettes",
-    "search_tags": "Rechercher tags",
-    "enter_new_tag_name": "Nouveau nom",
-    "not_found": "Aucun tag trouvé",
-    "name_exists": "Un tag portant ce nom existe déjà",
-    "name_save_failed": "Impossible d’enregistrer le nom du tag",
-    "load_failed": "Impossible de charger l’état des tags. Fermez cette boîte de dialogue et réessayez."
-  },
-  "subject": {
-    "title": "Sujets",
-    "items": {
-      "family": "Famille",
-      "portraits": "Portraits",
-      "kids": "Enfants",
-      "pets": "Animaux de compagnie",
-      "food": "Cuisine",
-      "sports": "Sport",
-      "landscape": "Paysage",
-      "night": "Nuit"
-    }
-  },
   "calendar": {
     "title": "Calendrier",
     "tabs": {
@@ -383,13 +180,6 @@
       "months": "Mois",
       "days": "Jours"
     },
-    "day": "Jour",
-    "week": "Semaine",
-    "month": "Mois",
-    "year": "Année",
-    "today": "Aujourd'hui",
-    "monthly": "Mensuel",
-    "daily": "Quotidien",
     "weekdays": [
       "Dim",
       "Lun",
@@ -398,15 +188,6 @@
       "Jeu",
       "Ven",
       "Sam"
-    ],
-    "weekdays_long": [
-      "Dimanche",
-      "Lundi",
-      "Mardi",
-      "Mercredi",
-      "Jeudi",
-      "Vendredi",
-      "Samedi"
     ],
     "months": [
       "Jan",
@@ -437,136 +218,333 @@
       "Décembre"
     ]
   },
-  "toolbar": {
-    "search": {
-      "title": "Rechercher",
-      "placeholder": "Nom de fichier"
+  "collection": {
+    "title": "Collections",
+    "add": "Nouvelle collection",
+    "edit_collections": "Modifier les collections",
+    "search": "Rechercher des collections",
+    "not_found": "Aucune collection trouvée",
+    "name_exists": "Une collection portant ce nom existe déjà",
+    "name_save_failed": "Impossible d’enregistrer le nom de la collection",
+    "default_name": "Collection {index}",
+    "rename": "Renommer",
+    "reorder": "Réorganiser",
+    "delete": "Supprimer",
+    "delete_confirm_title": "Supprimer la collection",
+    "delete_confirm_message": "Supprimer « {name} » ? Les fichiers de la collection ne seront pas supprimés.",
+    "delete_confirm_ok": "Supprimer",
+    "empty_content": "La collection est vide",
+    "drop_here": "Déposez les fichiers ici",
+    "drop_action": "Ajouter",
+    "drop_title_hint": "Déposer pour ajouter",
+    "added_toast": "{count} élément(s) ajouté(s) à la collection",
+    "add_failed_toast": "Impossible d’ajouter les éléments à {count} collection(s)",
+    "already_exists_toast": "{count} élément(s) déjà dans la collection",
+    "clear": "Vider la collection",
+    "clear_confirm_title": "Vider la collection",
+    "clear_confirm_message": "Supprimer tous les fichiers de \"{name}\" ? Les fichiers eux-mêmes ne seront pas supprimés.",
+    "clear_confirm_ok": "Vider",
+    "removed_toast": "{count} élément(s) retiré(s) de la collection"
+  },
+  "culling": {
+    "title": "Sélection",
+    "picks": "Sélectionnées",
+    "rejected": "Rejetées",
+    "unreviewed": "Non examinées"
+  },
+  "assign_tags": {
+    "recent_link": "Récents",
+    "title": "Attribuer des étiquettes"
+  },
+  "face_index": {
+    "indexing": "Indexation... {current}/{total}",
+    "clustering": "Regroupement...",
+    "faces_found": "{count} visages trouvés",
+    "cluster_graph": "Graphe de similarité: {percent}%",
+    "cluster_iterate": "Itération {current}/{total}",
+    "cluster_converged": "Convergé à l'itération {current}",
+    "cluster_assign": "Création personne {current}/{total}",
+    "cluster_thumbnail": "Génération miniatures...",
+    "cancel": "Annuler",
+    "incomplete": "Indexation incomplète ({count} photos restantes)",
+    "resume": "Reprendre"
+  },
+  "favorite": {
+    "files": "Favoris"
+  },
+  "file_info": {
+    "add_metadata": "Ajouter : {field}…",
+    "metadata_placeholders": {
+      "e_title": "Titre court",
+      "e_headline": "Titre pour publication",
+      "comments": "Décrivez le contenu ou ajoutez du contexte",
+      "e_artist": "Nom",
+      "e_artist_hint": "Un par ligne",
+      "e_copyright": "© {year} Nom"
     },
-    "filter": {
-      "select_mode": "Sélection multiple",
-      "select_files": "Sélectionner des fichiers",
-      "show_selection_panel": "Ouvrir le panneau de sélection multiple",
-      "hide_selection_panel": "Replier le panneau de sélection multiple",
-      "exit_select_mode": "Quitter la sélection multiple",
-      "select_count": "{count} sélectionnés",
-      "group_type_options": [
-        "Aucun",
-        "Dossier",
-        "Jour",
-        "Mois",
-        "Note",
-        "Lieu",
-        "Appareil",
-        "Objectif",
-        "Année",
-        "Type de fichier",
-        "Sélection"
-      ],
-      "sort_type_options": [
-        "Date de prise",
-        "Date de création",
-        "Date de modification",
-        "Nom",
-        "Taille",
-        "Dimension",
-        "Durée",
-        "Aléatoire",
-        "Ajout"
-      ],
-      "similarity": "Similarité",
-      "sort_order_options": [
-        "Croissant",
-        "Décroissant"
-      ],
-      "file_type_options": [
-        "Tous",
-        "Photos",
-        "Fichiers RAW",
-        "Vidéos"
-      ],
-      "file_type_other": "Autres"
+    "edit_metadata_no_fields": "Sélectionnez au moins un champ de la section Organisation dans Personnaliser les champs avant de modifier les métadonnées.",
+    "edit_metadata": "Modifier les métadonnées",
+    "metadata_save_failed": "Impossible d’enregistrer les métadonnées",
+    "paths_copied": "{count} chemin(s) de fichier copié(s) dans le presse-papiers",
+    "copy_path": "Copier le chemin du fichier",
+    "copy_path_failed": "Impossible de copier le chemin",
+    "field_preset": "Champs visibles",
+    "fields_default": "Par défaut",
+    "fields_all": "Tout afficher",
+    "fields_custom": "Personnalisé",
+    "hide_empty_fields": "Masquer automatiquement les champs vides",
+    "customize_fields": "Personnaliser les champs",
+    "title": "Info fichier",
+    "preview": "Aperçu",
+    "thumbnail": "Miniature",
+    "change_thumbnail": "Changer la miniature",
+    "histogram": "Histogramme",
+    "general": "Général",
+    "metadata": "Métadonnées",
+    "map": "Carte",
+    "open_apple_maps": "Ouvrir dans Apple Plans",
+    "empty_title": "Aucun fichier sélectionné",
+    "empty_desc": "Sélectionnez un fichier pour afficher ses détails et ses métadonnées.",
+    "album_name": "Album",
+    "name": "Nom",
+    "folder": "Dossier",
+    "dimension": "Dimension",
+    "size": "Taille",
+    "created_at": "Créé le",
+    "modified_at": "Modifié le",
+    "last_scan_time": "Dernier scan",
+    "camera": "Appareil",
+    "taken_at": "Pris le",
+    "lens": "Objectif",
+    "geo_location": "Lieu",
+    "comment": "Description",
+    "capture_settings": "Exposition",
+    "organization": "Organisation",
+    "file": "Fichier",
+    "capture": "Prise de vue",
+    "source_metadata": "Autres informations",
+    "detail_fields": {
+      "highlightCorrection": "Correction des hautes lumières",
+      "title": "Titre",
+      "headline": "En-tête",
+      "creator": "Auteur",
+      "copyright": "Copyright",
+      "credit": "Crédit",
+      "source": "Source",
+      "usageTerms": "Conditions d’utilisation",
+      "rightsUrl": "URL du copyright",
+      "software": "Logiciel",
+      "flash": "Flash",
+      "whiteBalance": "Balance des blancs",
+      "exposureMode": "Mode d’exposition",
+      "exposureProgram": "Programme d’exposition",
+      "meteringMode": "Mesure",
+      "focalLength35mm": "Équivalent 35 mm",
+      "timeZone": "Fuseau de prise de vue",
+      "direction": "Direction de prise de vue",
+      "directionRef": "Référence du nord",
+      "iccProfile": "Profil ICC",
+      "colorSpace": "Espace colorimétrique",
+      "bitDepth": "Profondeur de couleur",
+      "filmSimulation": "Simulation de film",
+      "dynamicRange": "Plage dynamique",
+      "highlightTone": "Hautes lumières",
+      "shadowTone": "Ombres",
+      "saturation": "Couleur",
+      "sharpness": "Netteté",
+      "noiseReduction": "Réduction du bruit",
+      "clarity": "Clarté",
+      "whiteBalanceShift": "Décalage BdB",
+      "grainEffect": "Effet de grain",
+      "colorChromeEffect": "Effet Color Chrome",
+      "colorChromeFxBlue": "Color Chrome Bleu",
+      "focusMode": "Mode de mise au point",
+      "driveMode": "Mode d'entraînement",
+      "imageStabilization": "Stabilisation",
+      "pictureStyle": "Style d'image",
+      "pictureControl": "Picture Control",
+      "creativeStyle": "Style créatif",
+      "pictureProfile": "Profil d'image",
+      "pictureEffect": "Effet de photo",
+      "photoStyle": "Style photo",
+      "autoLightingOptimizer": "Correction auto de luminosité",
+      "highlightTonePriority": "Priorité hautes lumières",
+      "activeDLighting": "D-Lighting actif",
+      "dynamicRangeOptimizer": "Optimiseur de plage dynamique",
+      "intelligentDRange": "Plage dynamique intelligente",
+      "pictureMode": "Mode image",
+      "artFilter": "Filtre artistique",
+      "gradation": "Gradation",
+      "imageTone": "Tonalité d’image",
+      "dynamicRangeExpansion": "Correction hautes lumières",
+      "shadowCorrection": "Correction des ombres",
+      "contrast": "Contraste",
+      "shutterCount": "Nombre de déclenchements"
     },
-    "tooltip": {
-      "restore": "Restaurer",
-      "refresh": "Actualiser",
-      "show_info": "Afficher info",
-      "hide_info": "Masquer info",
-      "open_dedup": "Trouver les doublons et photos similaires",
-      "clear_history": "Effacer historique",
-      "index_faces": "Indexer visages",
-      "sort": "Trier",
-      "monthly": "Mensuel",
-      "daily": "Quotidien",
-      "time_asc": "Temps crois",
-      "time_desc": "Temps décrois",
-      "back": "Retour",
-      "scanning": "Scan en cours…",
-      "scan_paused": "Scan en pause",
-      "scan_queued": "En attente de scan"
+    "metadata_details_retry": "Lecture des métadonnées impossible. Cliquez pour réessayer.",
+    "true_north": "Nord géographique",
+    "magnetic_north": "Nord magnétique",
+    "camera_settings": "Réglages de l'appareil",
+    "show_camera_parameters": "Afficher les paramètres de l’appareil",
+    "camera_settings_hint": "Affiche les paramètres de l’appareil enregistrés dans la photo. Les champs disponibles varient selon le fabricant.",
+    "all_brands": "Toutes"
+  },
+  "format": {
+    "relative_time": {
+      "just_now": "à l'instant",
+      "seconds": "il y a {count} secondes",
+      "minutes": "il y a {count} minutes",
+      "hours": "il y a {count} heures",
+      "days": "il y a {count} jours",
+      "weeks": "il y a {count} semaines",
+      "months": "il y a {count} mois",
+      "years": "il y a {count} ans"
     }
   },
+  "image_viewer": {
+    "sharpness_grid": "Grille de netteté du navigateur",
+    "sharpness_grid_hint": "Indique les zones nettes dans le navigateur",
+    "live": "LIVE",
+    "motion": "MOTION",
+    "title": "Visionneuse d’images",
+    "media_server_unavailable": "Impossible de charger les photos et vidéos originales. Redémarrez Lap pour réessayer.",
+    "failed": "Impossible de charger la photo. Le fichier est manquant ou corrompu.",
+    "raw_render_unavailable": "Impossible de rendre ce RAW ; aperçu intégré affiché.",
+    "af_unavailable": "Aucune donnée AF prise en charge pour cette image",
+    "toolbar": {
+      "prev": "Précédent",
+      "next": "Suivant",
+      "slide_show": "Diaporama",
+      "pause": "Pause",
+      "zoom_in": "Zoom av.",
+      "zoom_out": "Zoom arr.",
+      "zoom_fit": "Ajuster à la fenêtre",
+      "zoom_fit_short": "Adapt.",
+      "af_area": "Afficher les zones AF",
+      "fullscreen": "Plein écran",
+      "exit_fullscreen": "Quitter plein écran",
+      "pin": "Épingler barre",
+      "unpin": "Désépingler barre",
+      "close": "Fermer",
+      "sync_viewport_on": "Lier le zoom et le déplacement",
+      "sync_viewport_off": "Délier le zoom et le déplacement"
+    }
+  },
+  "import_files": {
+    "title": "Importer des fichiers",
+    "media": "Fichiers multimédias pris en charge",
+    "progress": "Importation de {processed} / {total} fichiers…",
+    "summary": "Importés : {imported} · Échecs : {failed}",
+    "formats_failed": "Impossible de charger les formats de fichiers pris en charge.",
+    "destination_unavailable": "Le dossier de destination est indisponible.",
+    "copy_failed": "Impossible d’importer ce fichier."
+  },
+  "import_organize": {
+    "title": "Importer un dossier",
+    "section_folders": "Sélectionner un dossier",
+    "section_status": "État de l’importation",
+    "to_import": "À importer",
+    "files_progress": "{processed} / {total} éléments ({size})",
+    "source": "Source",
+    "source_placeholder": "Choisir dossier source",
+    "destination": "Destination",
+    "folder_layout": "Organisation des dossiers",
+    "layout_day": "Par jour — YYYY/YYYY-MM-DD",
+    "layout_month": "Par mois — YYYY/YYYY-MM",
+    "layout_year": "Par année — YYYY",
+    "layout_structure": "Conserver la structure des dossiers",
+    "import": "Importer",
+    "preparing": "Préparation de l’importation",
+    "importing": "Importation des éléments",
+    "complete": "Importation terminée",
+    "cancelled": "Importation annulée",
+    "continue": "Continuer",
+    "imported": "Importés : {count}",
+    "skipped": "Ignorés : {count}",
+    "failed": "Échecs : {count}",
+    "error_nested": "Les dossiers source et destination ne peuvent pas se contenir l'un l'autre",
+    "error_destination_outside": "Le dossier de destination doit se trouver dans l'album",
+    "error_source": "Impossible d'accéder au dossier source",
+    "error_failed": "Échec de l'importation : {message}"
+  },
   "info_panel": {
-    "tabs": [
-      "Info",
-      "Ajuster"
-    ],
-    "empty_title": "Cette liste est vide",
-    "empty_desc": "Ajoutez des fichiers ou mettez à jour le filtre actuel pour afficher des éléments ici.",
-    "select_hint": "Aucun fichier sélectionné",
+    "select_hint": "Aucun élément sélectionné",
     "deselect": "Décocher",
-    "select_mode_entered": "Le mode de sélection multiple est activé",
-    "selection_load_failed": "Impossible de charger tous les fichiers pour la sélection. Réessayez.",
+    "selection_load_failed": "Impossible de charger tous les éléments pour la sélection. Réessayez.",
+    "file_action_unavailable": "Ce fichier n’est plus disponible dans la fenêtre principale.",
     "large_batch": {
       "title": "Confirmer l’opération groupée",
-      "content": "Cette opération traitera {count} fichiers et peut prendre du temps. Continuer ?",
+      "content": "Cette opération traitera {count} éléments et peut prendre du temps. Continuer ?",
       "ok": "Continuer"
     },
     "drag_action": {
       "copy": "Copier",
       "move": "Déplacer"
     },
-    "edit_disabled": "Sélectionnez une seule photo à modifier",
-    "type_image": "Photo",
-    "type_images": "Photos",
+    "type_image": "Image",
+    "type_images": "Images",
     "type_video": "Vidéo",
     "type_videos": "Vidéos",
     "select_title": "Sélection",
+    "bulk_actions": "Actions groupées",
+    "selected_items": "Éléments sélectionnés",
     "favorite_all": "Favori",
     "unfavorite_all": "Retirer",
-    "action": "Action",
     "file_actions": "Actions sur les fichiers",
+    "more": "Plus…",
     "organize": "Organiser",
     "more_actions": "Autres actions",
-    "tag_all": "Tag",
     "dedup": {
+      "trash_selected": "Déplacer la sélection dans la corbeille",
+      "delete_selected": "Supprimer la sélection",
+      "keep_rules": {
+        "description": "Les fichiers sont conservés automatiquement selon l’ordre de priorité ci-dessous.",
+        "title": "Règles de conservation",
+        "folders": "Dossiers préférés",
+        "subfolders": "Sous-dossiers inclus. Les premiers de la liste sont prioritaires",
+        "folders_skipped": "Aucun dossier, règle ignorée",
+        "add_folder": "Ajouter un dossier",
+        "folder_already_added": "Déjà ajouté",
+        "format": "Format préféré",
+        "similar_only": "Images similaires uniquement",
+        "raw_first": "RAW en priorité",
+        "jpeg_heic_first": "JPEG / HEIC en priorité",
+        "size": "Taille préférée",
+        "largest_dimensions": "Résolution la plus élevée",
+        "smallest_dimensions": "Résolution la plus faible",
+        "largest_file_size": "Taille de fichier maximale",
+        "smallest_file_size": "Taille de fichier minimale",
+        "ignore": "Ignorer",
+        "time": "Date préférée",
+        "created_earliest": "Création la plus ancienne",
+        "created_latest": "Création la plus récente",
+        "modified_earliest": "Modification la plus ancienne",
+        "modified_latest": "Modification la plus récente"
+      },
       "title": "Doublons",
       "tabs": {
         "exact": "Doublons",
-        "similar": "Photos similaires"
+        "similar": "Images similaires"
       },
       "scanning": "Analyse des doublons en cours...",
       "error_title": "Impossible d’analyser les doublons",
-      "error_desc": "L’analyse n’a pas pu aboutir. Actualisez la liste des fichiers et réessayez.",
+      "error_desc": "L’analyse n’a pas pu aboutir. Actualisez la liste des fichiers et réessayez",
       "empty_title": "Aucun doublon potentiel dans cette liste",
-      "empty_desc": "Essayez d'élargir les filtres ou d'analyser une autre liste de fichiers.",
-      "similar_title": "Les photos similaires arrivent ensuite",
-      "similar_desc": "Cet onglet sera utilisé pour les photos visuellement similaires lorsque le flux des doublons exacts sera étendu.",
+      "empty_desc": "Essayez d'élargir les filtres ou d'analyser une autre liste de fichiers",
       "similar": {
-        "description": "Trouvez des photos similaires dans la vue actuelle.",
-        "analyze": "Analyser {count} photos",
-        "large_scan_confirm": "Analyser {count} photos ? Cela peut prendre plusieurs minutes.",
+        "analyze_images": "Analyser les images similaires",
+        "analyze": "Analyser",
+        "no_eligible_photos": "Aucune image à analyser",
+        "large_scan_confirm": "Analyser {count} images ? Cela peut prendre plusieurs minutes",
         "cancel": "Annuler",
         "preparing": "Préparation des résultats actuels",
         "finding_matches": "Recherche des correspondances les plus proches",
         "building_sets": "Création des groupes similaires",
-        "analyzing": "Analyse des photos similaires",
+        "analyzing": "Analyse des images similaires",
         "groups_title": "Groupes similaires",
         "results": "Résultats",
-        "groups_count": "{count} groupes similaires",
-        "load_more": "Charger plus",
-        "error_title": "Impossible de charger les photos similaires",
-        "empty_title": "Aucune photo similaire trouvée",
-        "analyze_confirm": "Analyser",
+        "error_title": "Impossible de charger les images similaires",
+        "empty_title": "Aucune image similaire trouvée",
         "reanalyze": "Analyser à nouveau"
       },
       "reclaimable_size": "Récupérable",
@@ -575,127 +553,38 @@
       "actions_title": "Actions",
       "compare": "Comparer",
       "rescan": "Relancer l’analyse",
-      "keep_strategy": "Règle de conservation par défaut",
-      "keep_strategy_options": {
-        "best_quality": "Meilleure qualité",
-        "oldest_created": "Préférer le plus ancien (création)",
-        "oldest_modified": "Préférer le plus ancien (modification)"
-      },
       "keep_label": "Conserver",
-      "unkeep_label": "Ne pas conserver",
-      "delete_selected": "Supprimer les éléments sélectionnés",
+      "trash_all": "Tout placer dans la corbeille",
       "delete_all": "Tout supprimer",
-      "move_selected_to_trash": "Mettre à la corbeille ({count} sélectionnés · {size})",
-      "no_removable_files": "Aucun fichier supprimable à mettre à la corbeille",
-      "set_keep": "Conserver",
-      "removable_copies_summary": "{count} copies supprimables · {size}",
-      "similar_photos_summary": "{count} photos similaires · {size}"
+      "no_removable_files": "Aucun élément supprimable à mettre à la corbeille",
+      "removable_items_summary": "{count} éléments supprimables · {size}",
+      "similar_items_summary": "{count} éléments similaires · {size}"
     }
   },
-  "tooltip": {
-    "loading": "Chargement...",
-    "beta": {
-      "person": "La reconnaissance faciale est en bêta et peut être imprécise."
-    },
-    "not_found": {
-      "albums": "Aucun album trouvé",
-      "files": "Aucun fichier trouvé",
-      "image_search_failed": "Recherche d’images indisponible",
-      "image_search_failed_hint": "Vérifiez que le modèle de recherche d’images est disponible, puis réessayez.",
-      "image_search_language_unsupported": "Le modèle de recherche par défaut ne prend en charge que l’anglais",
-      "image_search_language_unsupported_hint": "Choisissez le modèle multilingue dans les paramètres pour rechercher dans cette langue.",
-      "image_files": "Aucun fichier photo trouvé",
-      "raw_files": "Aucun fichier RAW trouvé",
-      "video_files": "Aucun fichier vidéo trouvé",
-      "image_raw_files": "Aucun fichier photo ou RAW trouvé",
-      "image_video_files": "Aucun fichier photo ou vidéo trouvé",
-      "raw_video_files": "Aucun fichier RAW ou vidéo trouvé",
-      "folder_files": "Ce dossier ne contient aucun fichier",
-      "folder_files_hint": "Parcourez les sous-dossiers ou activez « Afficher les fichiers des sous-dossiers » dans les paramètres.",
-      "folders": "Aucun dossier trouvé",
-      "favorite_folders": "Aucun dossier favori trouvé",
-      "favorite_folders_hint": "Mettez un dossier en favori dans Albums pour voir ici ses fichiers et sous-dossiers",
-      "folder_excluded": "Ce dossier est exclu de la recherche",
-      "folder_excluded_hint": "Incluez ce dossier via le menu contextuel pour voir ses fichiers ici.",
-      "tag": "Aucun tag trouvé",
-      "tag_hint": "Ajoutez des tags à vos fichiers pour les voir ici",
-      "calendar": "Aucun élément de calendrier trouvé",
-      "calendar_hint": "Ajoutez des photos avec une date de prise de vue pour les voir ici",
-      "location": "Aucun lieu trouvé",
-      "location_hint": "Ajoutez des photos avec des données de localisation pour les voir ici",
-      "person": "Aucune personne trouvée",
-      "recognized_person": "Aucune personne reconnue trouvée",
-      "person_hint": "Indexez les visages dans Albums pour voir les personnes ici",
-      "camera": "Aucun appareil trouvé",
-      "camera_hint": "Ajoutez des photos avec des métadonnées d'appareil pour les voir ici",
-      "lens": "Aucun objectif trouvé"
-    },
-    "set_album_cover": {
-      "success": "Couverture définie",
-      "failed": "Échec définition couverture"
-    },
-    "set_desktop_wallpaper": {
-      "success": "Fond d'écran mis à jour",
-      "failed": "Impossible de définir le fond d'écran"
-    },
-    "refresh_subfolders": {
-      "success": "Sous-dossiers actualisés",
-      "failed": "Impossible d’actualiser les sous-dossiers"
-    },
-    "copy_image": {
-      "success": "{count} fichier(s) copié(s) dans le presse-papiers",
-      "limit": "Vous pouvez copier jusqu'à {count} fichiers à la fois.",
-      "failed": "Impossible de copier la photo. Format non pris en charge ou fichier corrompu."
-    },
-    "drag_out": {
-      "too_many": "Vous pouvez faire glisser au maximum {count} fichiers à la fois. Réduisez la sélection.",
-      "failed": "Impossible de démarrer le glisser-déposer. Vérifiez que les fichiers originaux sont accessibles."
-    },
-    "open_external": {
-      "mixed_selection": "Sélectionnez uniquement des photos ou uniquement des vidéos pour les ouvrir dans un éditeur externe.",
-      "no_app": "Aucun éditeur externe n'est défini. Choisissez-en un dans les Paramètres.",
-      "failed": "Impossible d'ouvrir l'éditeur externe."
-    },
-    "save_image": {
-      "success": "Photo enregistrée",
-      "save_as_success": "Photo enregistrée comme nouveau fichier",
-      "failed": "Impossible d'enregistrer la photo. Format non pris en charge ou fichier corrompu."
-    },
-    "update_image": {
-      "success": "Photo mise à jour",
-      "failed": "Impossible de mettre à jour la photo depuis le fichier."
-    },
-    "image_viewer": {
-      "first_image": "Première photo",
-      "last_image": "Dernière photo"
-    },
-    "album_exists": "Cet album existe déjà",
-    "album_nested": "Ce dossier chevauche un autre album"
+  "library": {
+    "all_files": "Tous les fichiers",
+    "on_this_day": "Ce jour-là",
+    "recently_added": "Ajouts récents",
+    "database_corrupted": "La base de données de cette bibliothèque est corrompue",
+    "database_corrupted_hint": "Veuillez essayer de passer à une autre bibliothèque."
   },
-  "statusbar": {
-    "files_summary": "{count} fichiers ({size})"
+  "map": {
+    "zoom_in": "Zoom av.",
+    "zoom_out": "Zoom arr.",
+    "zoom_center": "Centrer",
+    "standard": "Standard",
+    "satellite": "Satellite",
+    "photo_count": "{count} photos",
+    "no_photos_in_view": "Aucune photo",
+    "photos_in_view": "{count} photos dans cette zone"
   },
   "menu": {
-    "select": {
-      "all": "Tout sélectionner",
-      "none": "Tout désélectionner",
-      "invert": "Inverser sélection"
-    },
-    "home": {
-      "delete": "Supprimer",
-      "pin": "Épingler",
-      "unpin": "Désépingler"
-    },
-    "library": {
-      "add": "Nouvelle bibliothèque...",
-      "edit": "Modifier bibliothèque...",
-      "manage": "Gérer bibliothèques...",
-      "remove": "Supprimer bibliothèque",
-      "default": "Bibliothèque par défaut"
-    },
+    "sort_more": "Plus",
+    "group_by": "Regrouper par",
     "album": {
       "add": "Nouvel album",
       "edit": "Modifier l’album...",
+      "import_folder": "Importer un dossier…",
       "scan": "Scanner l'album",
       "reorder": "Réorganiser",
       "pause_scan": "Mettre en pause le scan",
@@ -703,55 +592,7 @@
       "exclude_from_search": "Exclure de recherche",
       "remove": "Supprimer",
       "delete_folder": "Supprimer le dossier",
-      "refresh_subfolders": "Actualiser les sous-dossiers"
-    },
-    "file": {
-      "new_folder": "Nouveau dossier",
-      "view_in_new_window": "Détacher fenêtre...",
-      "copy": "Copier dans presse-papiers",
-      "paste": "Coller",
-      "edit_image": "Modifier...",
-      "open_image_in_app": "Ouvrir la photo dans {app}...",
-      "open_video_in_app": "Ouvrir la vidéo dans {app}...",
-      "open_selected_images_in_app": "Ouvrir les photos dans {app}...",
-      "compare_selected_images": "Comparer",
-      "open_selected_videos_in_app": "Ouvrir les vidéos dans {app}...",
-      "open_in_app": "Ouvrir dans une app externe...",
-      "manage_app": "Gérer les apps...",
-      "find_similar_images": "Trouver des photos associées",
-      "find_person_images": "Trouver cette personne",
-      "print": "Imprimer...",
-      "rename": "Renommer",
-      "move_to": "Déplacer vers...",
-      "copy_to": "Copier vers...",
-      "move_copy": "Déplacer / Copier",
-      "move_within_library": "Déplacer dans la bibliothèque...",
-      "move_to_folder": "Déplacer vers le dossier...",
-      "copy_to_folder": "Copier vers le dossier...",
-      "move_to_trash": "Mettre à la corbeille",
-      "delete": "Supprimer",
-      "reveal_in_finder": "Afficher dans le Finder...",
-      "reveal_in_file_explorer": "Afficher dans l'Explorateur...",
-      "refresh_file_info": "Actualiser les informations du fichier",
-      "set_album_cover": "Définir comme couverture",
-      "set_as": "Définir comme",
-      "set_desktop_wallpaper": "Définir comme fond d'écran",
-      "show_info": "Afficher info",
-      "remove_from_collection": "Retirer de la collection",
-      "create_montage": "Créer un collage",
-      "save_xmp": "Enregistrer les métadonnées dans XMP",
-      "xmp_save_success": "Métadonnées XMP enregistrées pour {count} fichier(s)",
-      "xmp_save_failed": "Échec de l’enregistrement XMP pour {count} fichier(s)",
-      "comment": "Description…"
-    },
-    "calendar": {
-      "monthly": "Mensuel",
-      "daily": "Quotidien",
-      "time_asc": "Temps crois",
-      "time_desc": "Temps décrois"
-    },
-    "location": {
-      "search": "Rechercher des lieux"
+      "refresh_folders": "Actualiser les dossiers"
     },
     "camera_panel": {
       "camera_title": "Appareils",
@@ -759,8 +600,56 @@
       "camera_search": "Rechercher des appareils photo",
       "lens_search": "Rechercher des objectifs"
     },
-    "search": {
-      "clear_history": "Effacer historique"
+    "file": {
+      "compare_selected_images": "Comparer...",
+      "copy": "Copier dans presse-papiers",
+      "copy_to": "Copier vers...",
+      "copy_to_folder": "Copier vers le dossier...",
+      "create_montage": "Créer un collage...",
+      "delete": "Supprimer",
+      "edit_image": "Modifier...",
+      "find_person_images": "Trouver cette personne",
+      "explore_same_folder": "Explorer le même dossier",
+      "find_similar_images": "Trouver des photos associées",
+      "index_cloud_files": null,
+      "manage_app": "Gérer les apps...",
+      "move_copy": "Déplacer / Copier",
+      "move_to": "Déplacer vers...",
+      "move_to_folder": "Déplacer vers le dossier...",
+      "move_within_library": "Déplacer dans la bibliothèque...",
+      "new_folder": "Nouveau dossier",
+      "open_in_app": "Ouvrir dans une app externe...",
+      "paste": "Coller",
+      "print": "Imprimer...",
+      "refresh_file_info": "Actualiser les informations du fichier",
+      "remove_from_collection": "Retirer de la collection",
+      "rename": "Renommer...",
+      "reveal_in_file_explorer": "Afficher dans l'Explorateur...",
+      "reveal_in_finder": "Afficher dans le Finder...",
+      "save_xmp": "Enregistrer les métadonnées dans XMP",
+      "set_album_cover": "Définir comme couverture",
+      "set_as": "Définir comme",
+      "set_desktop_wallpaper": "Définir comme fond d'écran",
+      "show_info": "Afficher info",
+      "view_in_new_window": "Détacher fenêtre...",
+      "xmp_save_failed": "Échec de l’enregistrement XMP pour {count} fichier(s)",
+      "xmp_save_success": "Métadonnées XMP enregistrées pour {count} fichier(s)"
+    },
+    "home": {
+      "delete": "Supprimer"
+    },
+    "library": {
+      "manage": "Gérer bibliothèques..."
+    },
+    "location": {
+      "search": "Rechercher des lieux"
+    },
+    "meta": {
+      "favorite": "Favori",
+      "unfavorite": "Retirer favori",
+      "tag": "Tags...",
+      "collection": "Collections...",
+      "rotate": "Pivoter la vue"
     },
     "person": {
       "index_faces": "Indexer visages",
@@ -768,131 +657,45 @@
       "unnamed": "Personne sans nom",
       "search": "Rechercher des personnes"
     },
+    "search": {
+      "clear_history": "Effacer historique"
+    },
+    "select": {
+      "all": "Tout sélectionner",
+      "none": "Tout désélectionner",
+      "invert": "Inverser sélection"
+    },
     "tag": {
       "rename": "Renommer",
       "delete": "Supprimer",
-      "new_group": "Nouveau groupe",
-      "edit_group": "Modifier le groupe",
-      "delete_group": "Supprimer le groupe",
-      "search": "Rechercher des tags ou groupes",
-      "clear_search": "Effacer la recherche",
-      "active_tag": "Tag sélectionné dans ce groupe",
-      "name": "Nom",
-      "locate": "Afficher le tag",
-      "empty": "Aucun tag",
-      "move_to": "Déplacer vers un groupe",
-      "delete_message": "Supprimer « {name} » ? Ses tags seront déplacés vers Default. Les tags des fichiers seront conservés.",
-      "exists_in": "Ce tag existe déjà dans « {group} ».",
-      "name_exists": "Un groupe portant ce nom existe déjà.",
-      "new_tag_group": "Groupe du nouveau tag"
-    },
-    "meta": {
-      "favorite": "Favori",
-      "unfavorite": "Retirer favori",
-      "tag": "Tags...",
-      "collection": "Collections...",
-      "comment": "Description…",
-      "rotate": "Pivoter la vue"
-    },
-    "sort": {
-      "sort_by_name": "Par nom",
-      "sort_by_count": "Par nombre"
+      "search": "Rechercher des étiquettes",
+      "clear_search": "Effacer la recherche"
     }
   },
   "msgbox": {
-    "ok": "OK",
-    "discard": "Abandonner",
-    "reset": "Réinitialiser",
+    "batch_rename": {
+      "rename": "Renommer",
+      "title": "Renommer par lot",
+      "name": "Nom",
+      "placeholder": "Nouveau nom",
+      "start": "Début",
+      "digits": "Chiffres",
+      "no_padding": "Sans zéros",
+      "preview": "Aperçu",
+      "count": "{count} éléments",
+      "before": "Nom actuel",
+      "after": "Nouveau nom",
+      "preview_limit": "Aperçu des 100 premiers éléments. Tous les éléments sélectionnés seront renommés.",
+      "invalid": "Saisissez un nom et un numéro de départ entier positif.",
+      "success": "{count} éléments renommés."
+    },
     "cancel": "Annuler",
-    "close": "Fermer",
-    "unsaved_changes": {
-      "title": "Modifications non enregistrées",
-      "message": "Vous avez des modifications non enregistrées. Voulez-vous les enregistrer ?"
-    },
-    "input": {
-      "file_name_invalid": "Nom invalide: \\ / : * ? \" < > |."
-    },
-    "reset_faces": {
-      "title": "Réinitialiser index",
-      "content": "Supprimer toutes les données faciales ? Irréversible.",
-      "ok": "Réinitialiser"
-    },
     "clear_search_history": {
       "title": "Effacer historique",
       "content": "Voulez-vous vraiment effacer l'historique ?",
       "ok": "Effacer"
     },
-    "delete_person": {
-      "title": "Supprimer personne",
-      "content": "Supprimer '{person}' ?",
-      "ok": "Supprimer"
-    },
-    "drop_import": {
-      "title": "Importation impossible",
-      "message": "Veuillez d'abord sélectionner un album. Les fichiers ne peuvent être importés que dans un album spécifique.",
-      "success": "{count} fichier(s) importé(s)",
-      "no_clipboard_image": "Le presse-papiers ne contient aucune image.",
-      "overlay": "Déposez les fichiers pour les importer",
-      "no_files": "Aucun fichier n'a pu être importé. Assurez-vous de déposer des fichiers photo pris en charge."
-    },
-    "manage_libraries": {
-      "title": "Gérer bibliothèques",
-      "libraries": "Bibliothèques",
-      "name": "Nom",
-      "visible": "Visible",
-      "action": "Action",
-      "default": "Par défaut",
-      "current": "Actuelle",
-      "show": "Afficher",
-      "hide": "Masquer",
-      "hidden": "Masqué",
-      "remove": "Supprimer",
-      "reorder": "Réorganiser",
-      "rename": "Renommer",
-      "switch_to": "Basculer vers",
-      "add_new": "Nouvelle bibliothèque",
-      "add": "Ajouter",
-      "placeholder": "Nom bibliothèque",
-      "max_limit_reached": "Limite atteinte",
-      "created_at_lower": "créé le",
-      "calculating_stats": "Calcul de la taille de la bibliothèque...",
-      "unable_to_load": "Impossible de charger",
-      "library_file_path": "Chemin fichier",
-      "library_file_size": "Taille fichier",
-      "created_at": "Créé le",
-      "clean_cache": "Nettoyer le cache inutilisé",
-      "cache_cleaned": "{count} vignettes supprimées, {size} libérés.",
-      "cache_size": "cache des vignettes {size}"
-    },
-    "remove_library": {
-      "title": "Supprimer bibliothèque",
-      "content": "Supprimer '{library}' ? Le fichier sera effacé.",
-      "ok": "Supprimer",
-      "success": "'{library}' supprimée.",
-      "error": "Impossible de supprimer la bibliothèque."
-    },
-    "remove_album": {
-      "title": "Supprimer album",
-      "content": "'{album}' sera supprimé. Les fichiers restent.",
-      "ok": "Supprimer"
-    },
-    "rename_folder": {
-      "title": "Renommer dossier",
-      "content": "Nouveau nom:",
-      "ok": "Renommer",
-      "error": "Impossible de renommer le dossier."
-    },
-    "new_folder": {
-      "title": "Nouveau dossier",
-      "error": "Impossible de créer le dossier."
-    },
-    "move_to": {
-      "title": "Déplacer '{source}' vers",
-      "content": "Choisir destination:",
-      "ok": "Déplacer",
-      "success": "'{source}' a été déplacé vers '{dest}'.",
-      "error": "Impossible de déplacer '{source}' vers '{dest}'."
-    },
+    "close": "Fermer",
     "copy_to": {
       "title": "Copier '{source}' vers",
       "content": "Choisir destination:",
@@ -900,19 +703,29 @@
       "success": "'{source}' a été copié vers '{dest}'.",
       "error": "Impossible de copier '{source}' vers '{dest}'."
     },
-    "move_to_folder": {
-      "title": "Déplacer vers le dossier",
-      "confirm_title": "Déplacer hors de la bibliothèque ?",
-      "warning": "Déplacer '{source}' vers :\n{dest}\n\nCes éléments seront supprimés de la bibliothèque actuelle.",
-      "ok": "Déplacer",
-      "success": "'{source}' déplacé vers '{dest}'.",
-      "error": "Échec du déplacement de '{source}' vers '{dest}'."
-    },
     "copy_to_folder": {
       "title": "Copier vers le dossier",
       "success": "'{source}' copié vers '{dest}'.",
       "error": "Échec de la copie de '{source}' vers '{dest}'.",
       "index_error": "{count} fichier(s) ont été copiés, mais n’ont pas pu être ajoutés à l’index de la bibliothèque."
+    },
+    "delete_person": {
+      "title": "Supprimer personne",
+      "content": "Supprimer '{person}' ?",
+      "ok": "Supprimer"
+    },
+    "delete_tag": {
+      "title": "Supprimer « {tag} » ?",
+      "ok": "Supprimer"
+    },
+    "discard": "Abandonner",
+    "drop_import": {
+      "title": "Importation impossible",
+      "message": "Veuillez d'abord sélectionner un album. Les fichiers ne peuvent être importés que dans un album spécifique.",
+      "success": "{count} fichier(s) importé(s)",
+      "no_clipboard_image": "Le presse-papiers ne contient aucune image.",
+      "overlay": "Déposez les fichiers pour les importer",
+      "no_files": "Aucun fichier n'a pu être importé. Assurez-vous de déposer des fichiers photo pris en charge."
     },
     "file_conflict": {
       "title": "Le fichier existe déjà",
@@ -923,93 +736,36 @@
       "apply_all": "Appliquer à tous les conflits",
       "same_folder": "L'élément est déjà dans le dossier sélectionné."
     },
-    "rename_file": {
-      "title": "Renommer fichier",
-      "placeholder": "Entrer un nouveau nom de fichier",
-      "ok": "Renommer",
-      "error": "Impossible de renommer le fichier."
-    },
-    "move_to_trash": {
-      "title": "Mettre à la corbeille",
-      "file_content": "Le fichier '{file}' sera mis à la corbeille.",
-      "files_content": "{count} fichiers sélectionnés seront mis à la corbeille.",
-      "removable_files_content": "Les {count} fichiers supprimables seront tous mis à la corbeille.",
-      "raw_jpeg_companions_content": "{count} fichier(s) associé(s) RAW+JPEG seront également supprimés.",
-      "folder_content": "Le dossier '{folder}' sera mis à la corbeille.",
-      "ok": "Mettre",
-      "file_success": "Le fichier '{file}' a été mis à la corbeille.",
-      "files_success": "{count} fichiers sélectionnés ont été mis à la corbeille.",
-      "folder_success": "Le dossier '{folder}' a été mis à la corbeille.",
-      "file_error": "Impossible de mettre le fichier à la corbeille.",
-      "files_error": "Impossible de mettre les fichiers sélectionnés à la corbeille.",
-      "folder_error": "Impossible de mettre le dossier à la corbeille."
-    },
-    "permanent_delete": {
-      "title": "Supprimer définitivement",
-      "file_content": "Le fichier '{file}' sera supprimé définitivement.",
-      "files_content": "{count} fichiers sélectionnés seront supprimés définitivement.",
-      "removable_files_content": "Les {count} fichiers supprimables seront tous supprimés définitivement.",
-      "folder_content": "Le dossier '{folder}' sera supprimé définitivement.",
-      "checkbox": "Supprimer définitivement (action irréversible)",
-      "ok": "Supprimer",
-      "file_success": "Le fichier '{file}' a été supprimé définitivement.",
-      "files_success": "{count} fichiers sélectionnés ont été supprimés définitivement.",
-      "folder_success": "Le dossier '{folder}' a été supprimé définitivement.",
-      "file_error": "Impossible de supprimer définitivement le fichier.",
-      "files_error": "Impossible de supprimer définitivement les fichiers sélectionnés.",
-      "folder_error": "Impossible de supprimer définitivement le dossier."
-    },
-    "trash_failed": {
-      "title": "Échec du déplacement vers la Corbeille",
-      "file_content": "Le fichier '{file}' n’a pas pu être déplacé vers la Corbeille.\n\nVoulez-vous le supprimer définitivement à la place ?",
-      "files_content": "{count} fichiers sélectionnés n’ont pas pu être déplacés vers la Corbeille.\n\nVoulez-vous les supprimer définitivement à la place ?",
-      "folder_content": "Le dossier '{folder}' n’a pas pu être déplacé vers la Corbeille.\n\nVoulez-vous le supprimer définitivement à la place ?",
-      "ok": "Supprimer définitivement"
-    },
-    "open_external_many": {
-      "title": "Ouvrir {count} fichiers dans une application externe ?",
-      "message": "L’ouverture simultanée d’un grand nombre de fichiers peut ralentir ou bloquer l’application externe et affecter les performances du système. Voulez-vous continuer ?",
-      "ok": "Ouvrir quand même"
-    },
-    "new_tag": {
-      "title": "Nouveau tag",
-      "ok": "Créer",
-      "error": "Impossible de créer le tag."
-    },
-    "delete_tag": {
-      "title": "Supprimer tag",
-      "content": "'{tag}' sera supprimé.",
-      "ok": "Supprimer",
-      "success": "'{tag}' supprimé.",
-      "error": "Impossible de supprimer le tag."
-    },
-    "edit_comment": {
-      "title": "Modifier la description",
-      "placeholder": "Saisir une description",
-      "ok": "Enregistrer"
-    },
-    "select_folder": {
-      "error": "Échec sélection dossier."
-    },
-    "select_file": {
-      "error": "Échec sélection fichier."
+    "file_delete": {
+      "permanent_summary": "1 fichier sera supprimé définitivement. | {count} fichiers seront supprimés définitivement.",
+      "trash_summary": "1 fichier sera placé dans la corbeille. | {count} fichiers seront placés dans la corbeille.",
+      "title": "Supprimer définitivement {count} fichier ? | Supprimer définitivement {count} fichiers ?",
+      "confirm": "Supprimer {count} fichier | Supprimer {count} fichiers",
+      "irreversible": "Cette action est irréversible.",
+      "mixed_hint": "S’applique uniquement aux paires RAW. Les autres éléments sélectionnés sont toujours supprimés en entier.",
+      "trash_unavailable": "Impossible de placer ces fichiers dans la corbeille. La corbeille est peut-être indisponible sur ce lecteur."
     },
     "file_refresh": {
-      "rebuild_previews": "Reconstruire les aperçus de tous les fichiers sélectionnés",
-      "skipped": "Ignorés : {count}",
-      "checking": "Vérification…",
-      "pending": "{count} fichiers à mettre à jour",
-      "up_to_date": "Les informations des fichiers sont à jour.",
-      "check_failed": "Certains fichiers n’ont pas pu être vérifiés.",
-      "update": "Mettre à jour",
-      "status": "État de l’actualisation",
-      "running": "Actualisation…",
-      "cancelling": "Annulation…",
       "cancelled": "Annulé",
+      "cancelling": "Annulation…",
+      "check_failed": "Certains fichiers n’ont pas pu être vérifiés.",
+      "checking": "Vérification…",
       "complete": "Terminé",
+      "failed": "Échecs : {count}",
+      "kept_local": null,
+      "kept_local_hint": null,
+      "metadata_failed": "Échecs d’importation des métadonnées : {count}",
+      "pending": "{count} fichiers à mettre à jour",
+      "rebuild_previews": "Reconstruire les aperçus de tous les fichiers sélectionnés",
+      "release_requested": null,
+      "running": "Actualisation…",
+      "skipped": "Ignorés : {count}",
+      "status": "État de l’actualisation",
       "succeeded": "Actualisés : {count}",
-      "failed": "Échecs : {count}"
+      "up_to_date": "Les informations des fichiers sont à jour.",
+      "update": "Mettre à jour"
     },
+    "folder_delete_contents": "Cela inclut tous les fichiers et sous-dossiers.",
     "image_editor": {
       "title": "Modifier",
       "tab_edit": "Général",
@@ -1109,6 +865,31 @@
       "save_as_new": "Enregistrer sous",
       "overwrite_confirm": "Écraser le fichier original ? Irréversible."
     },
+    "input": {
+      "file_name_invalid": "Nom invalide: \\ / : * ? \" < > |."
+    },
+    "manage_libraries": {
+      "items": "Éléments",
+      "size": "Taille",
+      "description": "Gérez les photos et vidéos professionnelles, personnelles, etc. dans des bibliothèques séparées.",
+      "title": "Gérer bibliothèques",
+      "libraries": "Bibliothèques",
+      "default": "Par défaut",
+      "current": "Actuelle",
+      "show": "Afficher",
+      "hide": "Masquer",
+      "hidden": "Masqué",
+      "remove": "Supprimer",
+      "rename": "Renommer",
+      "switch_to": "Basculer vers",
+      "add_new": "Nouvelle bibliothèque",
+      "add": "Ajouter",
+      "placeholder": "Nom bibliothèque",
+      "calculating_stats": "Calcul de la taille de la bibliothèque...",
+      "unable_to_load": "Impossible de charger",
+      "cache_size": "cache des vignettes {size}",
+      "summary": "{libraries} bibliothèques · {items} éléments ({size})"
+    },
     "montage": {
       "title": "Collage",
       "layout": "Disposition",
@@ -1118,6 +899,7 @@
       "style": "Style",
       "export": "Export : {size}",
       "random_rotation": "Rotation aléatoire",
+      "border_color": "Couleur de bordure",
       "border_width": "Épaisseur de la bordure",
       "page": "Page",
       "page_size": "Format",
@@ -1137,166 +919,342 @@
       "file_name": "Nom du fichier",
       "browse": "Parcourir...",
       "folder_required": "Choisissez un dossier."
-    }
-  },
-  "file_info": {
-    "title": "Info fichier",
-    "preview": "Aperçu",
-    "thumbnail": "Miniature",
-    "histogram": "Histogramme",
-    "preview_size": "Taille de la miniature",
-    "general": "Général",
-    "metadata": "Métadonnées",
-    "location": "Lieu",
-    "map": "Carte",
-    "open_apple_maps": "Ouvrir dans Apple Plans",
-    "empty_title": "Aucun fichier sélectionné",
-    "empty_desc": "Sélectionnez un fichier pour afficher ses détails et ses métadonnées.",
-    "album_name": "Album",
-    "name": "Nom",
-    "folder": "Dossier",
-    "dimension": "Dimension",
-    "size": "Taille",
-    "duration": "Durée",
-    "created_at": "Créé le",
-    "modified_at": "Modifié le",
-    "last_scan_time": "Dernier scan",
-    "marks": "Marquages",
-    "camera": "Appareil",
-    "camera_make": "Marque",
-    "camera_model": "Modèle",
-    "taken_at": "Pris le",
-    "taken_by": "Pris par",
-    "software": "Logiciel",
-    "artist": "Artiste",
-    "copyright": "Droits d'auteur",
-    "description": "Description",
-    "lens": "Objectif",
-    "lens_make": "Marque obj.",
-    "lens_model": "Modèle obj.",
-    "exposure_bias": "Biais exp.",
-    "exposure_time": "Temps exp.",
-    "aperture": "Ouverture",
-    "focal_length": "Focale",
-    "iso": "ISO",
-    "flash": "Flash",
-    "color_type": "Type couleur",
-    "bit_depth": "Profondeur",
-    "alpha_channel": "Canal alpha",
-    "gps_latitude": "Latitude",
-    "gps_longitude": "Longitude",
-    "gps_altitude": "Altitude",
-    "geo_location": "Lieu",
-    "tags": "Tags",
-    "comment": "Description",
-    "capture_settings": "Exposition",
-    "organization": "Organisation",
-    "file": "Fichier",
-    "capture": "Prise de vue",
-    "source_metadata": "Métadonnées du fichier source",
-    "source_description": "Description originale",
-    "coordinates": "Coordonnées",
-    "detail_fields": {
-      "title": "Titre original",
-      "creator": "Auteur",
-      "copyright": "Copyright",
-      "description": "Description originale",
-      "credit": "Crédit",
-      "source": "Source",
-      "usageTerms": "Conditions d’utilisation",
-      "rightsUrl": "URL du copyright",
-      "software": "Logiciel",
-      "flash": "Flash",
-      "whiteBalance": "Balance des blancs",
-      "exposureMode": "Mode d’exposition",
-      "exposureProgram": "Programme d’exposition",
-      "meteringMode": "Mesure",
-      "focalLength35mm": "Équivalent 35 mm",
-      "timeZone": "Fuseau de prise de vue",
-      "direction": "Direction de prise de vue",
-      "directionRef": "Référence du nord",
-      "iccProfile": "Profil ICC",
-      "colorSpace": "Espace colorimétrique",
-      "bitDepth": "Profondeur de couleur"
     },
-    "metadata_details_retry": "Lecture des métadonnées impossible. Cliquez pour réessayer.",
-    "true_north": "Nord géographique",
-    "magnetic_north": "Nord magnétique"
-  },
-  "map": {
-    "show_map": "Voir carte",
-    "hide_map": "Masquer carte",
-    "zoom_in": "Zoom av.",
-    "zoom_out": "Zoom arr.",
-    "zoom_center": "Centrer",
-    "standard": "Standard",
-    "satellite": "Satellite",
-    "heatmap": "Carte thermique",
-    "photo_count": "{count} photos",
-    "no_photos_in_view": "Aucune photo",
-    "photos_in_view": "{count} photos dans cette zone",
-    "photos_in_view_limited": "Affichage des {count} premières photos - zoomez pour plus"
-  },
-  "format": {
-    "relative_time": {
-      "just_now": "à l'instant",
-      "seconds": "il y a {count} secondes",
-      "minutes": "il y a {count} minutes",
-      "hours": "il y a {count} heures",
-      "days": "il y a {count} jours",
-      "weeks": "il y a {count} semaines",
-      "months": "il y a {count} mois",
-      "years": "il y a {count} ans"
+    "move_to": {
+      "title": "Déplacer '{source}' vers",
+      "content": "Choisir destination:",
+      "ok": "Déplacer",
+      "success": "'{source}' a été déplacé vers '{dest}'.",
+      "error": "Impossible de déplacer '{source}' vers '{dest}'."
+    },
+    "move_to_folder": {
+      "title": "Déplacer vers le dossier",
+      "confirm_title": "Déplacer hors de la bibliothèque ?",
+      "warning": "Déplacer '{source}' vers :\n{dest}\n\nCes éléments seront supprimés de la bibliothèque actuelle.",
+      "ok": "Déplacer",
+      "success": "'{source}' déplacé vers '{dest}'.",
+      "error": "Échec du déplacement de '{source}' vers '{dest}'."
+    },
+    "move_to_trash": {
+      "title": "Mettre à la corbeille",
+      "files_content": "{count} éléments sélectionnés seront mis à la corbeille.",
+      "removable_files_content": "Les {count} éléments supprimables seront tous mis à la corbeille.",
+      "folder_content": "Le dossier '{folder}' sera mis à la corbeille.",
+      "ok": "Mettre",
+      "file_success": "Le fichier '{file}' a été mis à la corbeille.",
+      "files_success": "{count} éléments sélectionnés ont été mis à la corbeille.",
+      "folder_success": "Le dossier '{folder}' a été mis à la corbeille.",
+      "files_error": "Impossible de mettre les éléments sélectionnés à la corbeille.",
+      "folder_error": "Impossible de mettre le dossier à la corbeille."
+    },
+    "new_folder": {
+      "title": "Nouveau dossier",
+      "error": "Impossible de créer le dossier."
+    },
+    "new_tag": {
+      "title": "Nouveau tag"
+    },
+    "ok": "OK",
+    "open_external_many": {
+      "title": "Ouvrir {count} fichiers dans une application externe ?",
+      "message": "L’ouverture simultanée d’un grand nombre de fichiers peut ralentir ou bloquer l’application externe et affecter les performances du système. Voulez-vous continuer ?",
+      "ok": "Ouvrir quand même"
+    },
+    "permanent_delete": {
+      "title": "Supprimer définitivement",
+      "files_content": "{count} éléments sélectionnés seront supprimés définitivement.",
+      "removable_files_content": "Les {count} éléments supprimables seront tous supprimés définitivement.",
+      "folder_content": "Le dossier '{folder}' sera supprimé définitivement.",
+      "file_success": "Le fichier '{file}' a été supprimé définitivement.",
+      "files_success": "{count} éléments sélectionnés ont été supprimés définitivement.",
+      "folder_success": "Le dossier '{folder}' a été supprimé définitivement.",
+      "files_error": "Impossible de supprimer définitivement les éléments sélectionnés.",
+      "folder_error": "Impossible de supprimer définitivement le dossier."
+    },
+    "raw_pair_delete": {
+      "scope": "Fichiers de paires RAW à supprimer",
+      "both": "Les deux fichiers",
+      "raw": "RAW uniquement",
+      "companion": "JPEG / HEIC uniquement",
+      "format": "{format} uniquement",
+      "failed": "Échecs de suppression : {count}."
+    },
+    "remove_album": {
+      "title": "Supprimer album",
+      "content": "'{album}' sera supprimé. Les fichiers restent.",
+      "ok": "Supprimer"
+    },
+    "remove_library": {
+      "title": "Supprimer bibliothèque",
+      "content": "Supprimer « {library} » ? Vos fichiers d’origine ne seront pas supprimés. La base de données de la bibliothèque sera supprimée définitivement.",
+      "ok": "Supprimer"
+    },
+    "rename_file": {
+      "title": "Renommer fichier",
+      "placeholder": "Entrer un nouveau nom de fichier",
+      "ok": "Renommer",
+      "error": "Impossible de renommer le fichier."
+    },
+    "reset": "Réinitialiser",
+    "reset_faces": {
+      "title": "Réinitialiser index",
+      "content": "Supprimer toutes les données faciales ? Irréversible.",
+      "ok": "Réinitialiser"
+    },
+    "save": "Enregistrer",
+    "select_folder": {
+      "error": "Échec sélection dossier."
+    },
+    "trash_failed": {
+      "title": "Échec du déplacement vers la Corbeille",
+      "file_content": "Le fichier '{file}' n’a pas pu être déplacé vers la Corbeille.\n\nVoulez-vous le supprimer définitivement à la place ?",
+      "files_content": "{count} éléments sélectionnés n’ont pas pu être déplacés vers la Corbeille.\n\nVoulez-vous les supprimer définitivement à la place ?",
+      "folder_partial_warning": "La tentative précédente a peut-être déplacé une partie du contenu vers la corbeille.",
+      "ok": "Supprimer définitivement"
+    },
+    "unsaved_changes": {
+      "title": "Modifications non enregistrées",
+      "message": "Vous avez des modifications non enregistrées. Voulez-vous les enregistrer ?"
     }
   },
-  "image_viewer": {
-    "sharpness_grid": "Grille de netteté du navigateur",
-    "sharpness_grid_hint": "Indique les zones nettes dans le navigateur",
-    "live": "LIVE",
-    "motion": "MOTION",
-    "title": "Visionneuse d’images",
-    "loading": "Chargement...",
-    "loading_original": "Chargement de la photo originale...",
-    "failed": "Impossible de charger la photo. Le fichier est manquant ou corrompu.",
-    "raw_render_unavailable": "Impossible de rendre ce RAW ; aperçu intégré affiché.",
-    "toolbar": {
-      "prev": "Précédent",
-      "next": "Suivant",
-      "slide_show": "Diaporama",
-      "pause": "Pause",
-      "zoom_in": "Zoom av.",
-      "zoom_out": "Zoom arr.",
-      "zoom_fit": "Ajuster à la fenêtre",
-      "zoom_actual": "Taille réelle",
-      "fullscreen": "Plein écran",
-      "exit_fullscreen": "Quitter plein écran",
-      "pin": "Épingler barre",
-      "unpin": "Désépingler barre",
-      "close": "Fermer",
-      "sync_viewport_on": "Lier le zoom et le déplacement",
-      "sync_viewport_off": "Délier le zoom et le déplacement"
-    }
+  "offline": {
+    "badge": "Hors ligne",
+    "download_to_open": "Téléchargez cette photo dans votre application de stockage cloud avant de l’ouvrir.",
+    "cloud_only": "Disponible uniquement en ligne",
+    "cloud_only_pending": "Disponible uniquement en ligne — informations incomplètes",
+    "original_unavailable": "Le fichier original est indisponible",
+    "requires_original": "Nécessite le fichier original. Reconnectez le périphérique de stockage."
   },
-  "video": {
-    "loading": "Chargement vidéo...",
-    "loading_compatible": "Préparation de la lecture compatible...",
-    "failed": "Erreur lecture",
-    "errors": {
-      "aborted": "Annulé",
-      "network": "Erreur réseau",
-      "decode": "Erreur décodage",
-      "format": "Format vidéo non supporté ou fichier corrompu.",
-      "external_player_recommended": "Cette vidéo nécessite un transcodage de compatibilité pour être lue ici. Pour les vidéos longues, Lap recommande d'utiliser un lecteur externe au lieu d'attendre le traitement en arrière-plan.",
-      "unsafe_webview": "Ce format vidéo n’est pas pris en charge pour la lecture.",
-      "open_in_external_app": "Ouvrir dans un lecteur externe",
-      "open_in_external_app_named": "Ouvrir la vidéo dans {app}...",
-      "use_external": "Pour ouvrir les formats non pris en charge, configurez un lecteur externe dans les Paramètres.",
-      "use_external_generic": "Essayez de l'ouvrir dans le lecteur externe.",
-      "use_external_with_app": "Essayez d'ouvrir dans {app} à la place.",
-      "unknown": "Erreur inconnue"
+  "rating": {
+    "mixed": "Mixte",
+    "title": "Notes",
+    "unrated": "Sans note",
+    "rated": "Noté",
+    "clear_rating": "Effacer la note",
+    "five_stars": "5 étoiles",
+    "four_stars": "4 étoiles",
+    "three_stars": "3 étoiles",
+    "two_stars": "2 étoiles",
+    "one_star": "1 étoile"
+  },
+  "search": {
+    "in_scope": "Rechercher dans « {scope} »",
+    "title": "Recherche",
+    "similar_images": "Photos associées",
+    "image_search_placeholder": "Saisir une recherche…",
+    "matches": "Résultats",
+    "unknown_location": "Lieu inconnu",
+    "unknown_camera": "Appareil photo inconnu",
+    "unknown_lens": "Objectif inconnu",
+    "semantic_matches": "Correspondances visuelles",
+    "text_matches": "Correspondances textuelles",
+    "index": {
+      "wait_index": "En attente de scan",
+      "indexing": "Scan en cours... {count}/{total}",
+      "discovering": "Analyse de l'album... {count}/{total}",
+      "preparing_previews": "Génération des aperçus... {count}/{total}",
+      "preparing_search": "Préparation de la recherche... {count}/{total}",
+      "complete": "Analyse terminée",
+      "complete_with_issues": "Analyse terminée avec {count} problèmes",
+      "paused": "Scan en pause",
+      "cancel": "Annuler le scan",
+      "recovery": {
+        "title": "L’analyse précédente s’est terminée de façon inattendue",
+        "continue": "Analyser",
+        "skip": "Ignorer",
+        "skip_once": "Ignorer ce fichier",
+        "file_label": "Dernier fichier analysé",
+        "message": "Lap s’est fermé de façon inattendue pendant l’analyse de cet album."
+      }
     }
   },
   "settings": {
+    "about": {
+      "title": "À propos",
+      "package": {
+        "app_description": "Un gestionnaire photo orienté hors ligne pour de grandes photothèques locales.",
+        "version": "Version",
+        "build_time": "Date build",
+        "license": "Licence",
+        "link": "Lien",
+        "website": "Site web",
+        "github": "GitHub",
+        "feedback": "Retour",
+        "sponsor": "Soutien",
+        "sponsor_action": "Aidez Lap à continuer de s’améliorer",
+        "privacy": "Confidentialite"
+      },
+      "section_updates": "Mises à jour",
+      "auto_update": {
+        "update": "Mettre à jour",
+        "check": "Vérifier les mises à jour",
+        "checking": "Vérification...",
+        "install": "Installer et redémarrer",
+        "installing": "Installation...",
+        "new_version_available": "Nouvelle version disponible : {version}",
+        "latest_version": "Vous avez la dernière version.",
+        "downloading_update": "Téléchargement de la mise à jour...",
+        "downloading_started": "Téléchargement commencé...",
+        "downloading": "Téléchargement... {percent}%",
+        "download_finished": "Téléchargement terminé. Installation...",
+        "update_installed": "Mise à jour installée. Redémarrage...",
+        "update_installed_waiting_restart": "Mise à jour installée. Veuillez redémarrer l'application.",
+        "release_note": "Notes de version",
+        "restart": "Redémarrer",
+        "platform_unavailable": "La mise à jour n’est pas encore disponible pour votre plateforme. Veuillez réessayer plus tard.",
+        "failed_check": "Échec de la vérification des mises à jour",
+        "failed_install": "Échec de l'installation de la mise à jour"
+      }
+    },
+    "advanced": {
+      "file_delete_section": "Suppression de fichiers",
+      "file_delete_behavior": "Lors de la suppression",
+      "file_delete_trash_hint": "Place un seul fichier dans la corbeille sans confirmation",
+      "file_delete_permanent_hint": "La suppression définitive exige toujours une confirmation",
+      "title": "Avancé",
+      "external_app": {
+        "manage_external_apps": "Gérer les applications externes",
+        "external_image_editor": "Ouvrir l’image avec",
+        "external_video_app": "Ouvrir la vidéo avec",
+        "no_apps_added": "Aucune app ajoutée",
+        "add_app": "Ajouter une app",
+        "remove_app": "Retirer",
+        "default_app": "Par défaut",
+        "set_default": "Définir par défaut"
+      },
+      "section_diagnostics": "Diagnostics",
+      "debug_mode": "Mode débogage",
+      "map": {
+        "section_map": "Carte",
+        "map_provider": "Fournisseur de cartes",
+        "map_provider_hint": "Choisissez le service de cartes pour la vue Carte",
+        "map_provider_options": [
+          "Global (par défaut)",
+          "Chine (Tianditu)"
+        ],
+        "tianditu_token": "Jeton API Tianditu",
+        "tianditu_token_hint": "Requis pour les tuiles Tianditu",
+        "tianditu_token_placeholder": "Collez votre jeton",
+        "tianditu_token_status_saved": "Enregistré",
+        "tianditu_token_status_empty": "Non configuré"
+      },
+      "thumbnail_cache": {
+        "cleanup": {
+          "title": "Nettoyer le cache inutilisé",
+          "hint": "Supprimer les miniatures inutilisées des bibliothèques listées",
+          "button": "Nettoyer",
+          "progress": "Traitement {current} / {total} · {name}",
+          "freed": "{size} libérés.",
+          "empty": "Aucun cache de miniatures inutilisé à nettoyer.",
+          "failed": "Impossible de nettoyer ces bibliothèques :",
+          "list_error": "Impossible de charger la liste des bibliothèques."
+        },
+        "rolling_back": "Restauration en cours…",
+        "cancelled": "Annulé. Le cache d’origine est conservé.",
+        "new_location": "Nouvel emplacement : {path}",
+        "migrating": "Migration des miniatures…",
+        "migration_hint": "Les miniatures de toutes les bibliothèques seront déplacées. Le nouvel emplacement ne sera utilisé qu’après la réussite de la migration. L’annulation conserve l’emplacement actuel.",
+        "migration_progress": "Progression de la migration",
+        "ready": "Prêt pour la migration",
+        "start": "Démarrer",
+        "cancelling": "Annulation en cours…",
+        "rebuild_message": "L’ancien emplacement du cache est indisponible. Continuer sans déplacer ses fichiers ? Les miniatures seront régénérées au besoin au nouvel emplacement. Les données des bibliothèques, les photos originales et les fichiers de l’ancien disque resteront inchangés.",
+        "rebuild_confirm": "Continuer et régénérer",
+        "section_thumbnail_cache": "Cache des miniatures",
+        "thumbnail_quality": "Modifier la résolution des miniatures",
+        "thumbnail_quality_hint": "Des réglages plus élevés offrent un aperçu plus net, mais nécessitent plus de temps de génération et d’espace disque",
+        "thumbnail_quality_options": [
+          "Faible (256 px)",
+          "Standard (512 px)",
+          "Élevée (1024 px)"
+        ],
+        "unavailable": "Emplacement du cache indisponible. Reconnectez le disque avant d’utiliser ou de déplacer ce cache.",
+        "current_location": "Changer l’emplacement du cache",
+        "counting": "Comptage des fichiers du cache…",
+        "finishing": "Finalisation du déplacement…",
+        "success": "L’emplacement du cache des miniatures a été modifié",
+        "cleanup_warning": "Le cache a été déplacé, mais certains anciens fichiers n’ont pas pu être supprimés :",
+        "busy": "Veuillez attendre la fin du déplacement du cache des miniatures."
+      }
+    },
+    "browse": {
+      "show_subfolder_files": "Afficher les sous-dossiers",
+      "group_raw_jpeg_pairs": "Regrouper les paires RAW",
+      "group_raw_jpeg_pairs_hint": "Afficher les fichiers RAW et JPEG/HEIC correspondants comme un seul élément",
+      "folder_sort": "Trier les sous-dossiers",
+      "folder_sort_options": [
+        "Nom (A à Z)",
+        "Nom (Z à A)",
+        "Date (Les plus anciens d'abord)",
+        "Date (Les plus récents d'abord)"
+      ],
+      "calendar_sort_options": [
+        "Date de prise",
+        "Date de création",
+        "Date de modification"
+      ],
+      "category_sort_options": [
+        "Nom",
+        "Nombre"
+      ],
+      "section_album": "Dossier d'album",
+      "show_subfolder_files_hint": "La vue dossier inclut les fichiers des sous-dossiers",
+      "folder_sort_hint": "Ordre de tri des dossiers affichés sous les albums"
+    },
+    "database": {
+      "section_storage": "Maintenance des données",
+      "current_location": "Changer l’emplacement des données",
+      "system_default": "Valeur système par défaut",
+      "change_location": "Modifier",
+      "change_location_confirm": "Choisir un dossier",
+      "prechange_title": "Changer l’emplacement des données",
+      "prechange_message": "Les données de la bibliothèque contiennent les métadonnées, favoris, notes, tags et autres informations d’organisation. L’emplacement système par défaut est recommandé. Si vous le changez, utilisez un dossier local pour de meilleures performances.",
+      "restore_default_location": "Réinitialiser l’emplacement par défaut",
+      "restore_default_confirm_title": "Réinitialiser l’emplacement par défaut",
+      "restore_default_confirm_message": "Toutes les données de la bibliothèque seront replacées dans l’emplacement par défaut.",
+      "restore_default_confirm_ok": "Réinitialiser",
+      "busy_library_indexing": "Impossible de changer l’emplacement des données pendant l’indexation de la bibliothèque.",
+      "busy_face_indexing": "Impossible de changer l’emplacement des données pendant l’indexation des visages.",
+      "cleanup_warning": "Les données de la bibliothèque ont été déplacées, mais certains anciens fichiers n’ont pas pu être supprimés :",
+      "change_success": "Les données de la bibliothèque ont été déplacées avec succès",
+      "restore_default_success": "Les données de la bibliothèque ont été rétablies à l’emplacement par défaut",
+      "backup": "Sauvegarder",
+      "backup_title": "Sauvegarder les bibliothèques",
+      "backup_hint": "Enregistrer les bases de données sélectionnées dans un fichier ZIP",
+      "backup_dialog_title": "Sauvegarder les bibliothèques",
+      "backup_select_hint": "Sélectionnez les bibliothèques à inclure dans la sauvegarde :",
+      "backup_estimated_size": "Taille estimée : {size}",
+      "backup_select_all": "Tout sélectionner",
+      "backup_creating": "Création de la sauvegarde...",
+      "backup_success": "Sauvegarde enregistrée dans {path} ({size})",
+      "restore": "Restaurer",
+      "restore_title": "Restaurer depuis une sauvegarde",
+      "restore_hint": "Restaurer les bibliothèques depuis un fichier ZIP",
+      "restore_dialog_title": "Restaurer depuis une sauvegarde",
+      "restore_select_file": "Sélectionner le fichier de sauvegarde",
+      "restore_file_info": "Sauvegarde : {path}",
+      "restore_libraries": "{count} bibliothèques ({size})",
+      "restore_new_library": "Nouvelle bibliothèque",
+      "restore_conflict": "Existe déjà → sera renommée",
+      "restore_restoring": "Restauration en cours...",
+      "restore_success": "Restauration terminée. {count} bibliothèques restaurées : {names}",
+      "restore_note": "Les bibliothèques dont le nom est en conflit seront renommées et les données existantes ne seront pas écrasées.",
+      "restore_created_at": "Créé le : {date}"
+    },
+    "face_recognition": {
+      "title": "Recherche de personnes",
+      "enable": "Activer la reconnaissance faciale",
+      "beta_hint": "Bêta : encore en développement",
+      "similarity": "Similitude visage",
+      "cluster_threshold": "Seuil regroupement",
+      "cluster_threshold_hint": "Plus élevé = plus strict, plus de personnes. Plus bas = plus souple, peut fusionner des personnes différentes",
+      "cluster_threshold_options": [
+        "Très élevé",
+        "Élevé",
+        "Moyen",
+        "Faible"
+      ]
+    },
     "general": {
       "title": "Général",
       "section_language": "Langue et région",
@@ -1305,48 +1263,10 @@
       "appearance": "Apparence",
       "appearance_options": [
         "Clair",
-        "Sombre"
+        "Sombre",
+        "Suivre le système"
       ],
       "theme": "Thème",
-      "theme_options_light": [
-        "Défaut",
-        "Cupcake",
-        "Bumblebee",
-        "Emerald",
-        "Corporate",
-        "Retro",
-        "Cyberpunk",
-        "Valentine",
-        "Garden",
-        "Lofi",
-        "Pastel",
-        "Fantasy",
-        "Wireframe",
-        "Cmyk",
-        "Autumn",
-        "Acid",
-        "Lemonade",
-        "Winter",
-        "Nord",
-        "Caramellatte",
-        "Silk"
-      ],
-      "theme_options_dark": [
-        "Défaut",
-        "Synthwave",
-        "Halloween",
-        "Forest",
-        "Aqua",
-        "Black",
-        "Luxury",
-        "Dracula",
-        "Business",
-        "Night",
-        "Coffee",
-        "Dim",
-        "Sunset",
-        "Abyss"
-      ],
       "select_language": "Langue",
       "date_time_format": "Format de date et d'heure",
       "date_time_format_options": [
@@ -1363,58 +1283,48 @@
       ],
       "show_tool_tip": "Conseils des boutons",
       "show_status_bar": "Barre d'état",
-      "auto_check_updates": "Rechercher automatiquement les mises à jour"
-    },
-    "raw": {
-      "title": "RAW",
-      "section_pairs": "Fichiers appariés",
-      "pair_source": "Affichage par défaut des paires",
-      "pair_source_hint": "Utilisé pour les miniatures et aperçus appariés",
-      "pair_jpeg": "JPEG / HEIC",
-      "rawPreviewSource": "Source d’aperçu par défaut",
-      "preview_source_hint": "Si la source préférée est indisponible, utilise l’autre",
-      "rawRenderBrightness": "Luminosité du rendu",
-      "option_embedded": "Privilégier l’aperçu intégré",
-      "option_rendered": "Développer le RAW en priorité",
-      "option_original": "Exposition d’origine",
-      "option_brightened": "Éclaircie",
-      "brightness_hint": "S’applique uniquement au développement RAW",
-      "switch_to": "Passer à {source}",
-      "show_pair": "Afficher le {format} associé",
-      "source_embedded": "Intégré",
-      "source_rendered": "Rendu",
-      "source_brightened": "Éclaircie",
-      "preview_mode": "Mode d'aperçu RAW"
-    },
-    "metadata": {
-      "title": "Métadonnées",
-      "section_import": "Importer les métadonnées",
-      "import": "Depuis EXIF, IPTC et XMP",
-      "import_hint": "Importer les favoris, notes, marqueurs de sélection, étiquettes et descriptions lors des analyses et actualisations, en conservant les modifications locales."
-    },
-    "browse": {
-      "section_album": "Dossier d'album",
-      "show_subfolder_files": "Afficher les fichiers des sous-dossiers",
-      "show_subfolder_files_hint": "La vue dossier inclut les fichiers des sous-dossiers",
-      "group_raw_jpeg_pairs": "Regrouper les paires RAW",
-      "group_raw_jpeg_pairs_hint": "Afficher les fichiers RAW et JPEG/HEIC correspondants comme un seul élément",
-      "folder_sort": "Tri des dossiers",
-      "folder_sort_hint": "Ordre de tri des dossiers affichés sous les albums",
-      "folder_sort_options": [
-        "Nom (A à Z)",
-        "Nom (Z à A)",
-        "Date (Les plus anciens d'abord)",
-        "Date (Les plus récents d'abord)"
-      ],
-      "calendar_sort_options": [
-        "Date de prise",
-        "Date de création",
-        "Date de modification"
-      ],
-      "category_sort_options": [
-        "Nom",
-        "Nombre"
-      ]
+      "auto_check_updates": "Rechercher automatiquement les mises à jour",
+      "theme_names": {
+        "light": "Défaut",
+        "cupcake": "Cupcake",
+        "bumblebee": "Bourdon",
+        "emerald": "Émeraude",
+        "corporate": "Entreprise",
+        "retro": "Rétro",
+        "cyberpunk": "Cyberpunk",
+        "valentine": "Saint-Valentin",
+        "garden": "Jardin",
+        "lofi": "Lo-Fi",
+        "pastel": "Pastel",
+        "fantasy": "Fantaisie",
+        "wireframe": "Fil de fer",
+        "cmyk": "CMYK",
+        "autumn": "Automne",
+        "acid": "Acide",
+        "lemonade": "Limonade",
+        "winter": "Hiver",
+        "nord": "Nord",
+        "caramellatte": "Latte caramel",
+        "silk": "Soie",
+        "dark": "Défaut",
+        "synthwave": "Synthwave",
+        "halloween": "Halloween",
+        "forest": "Forêt",
+        "aqua": "Aqua",
+        "black": "Noir",
+        "luxury": "Luxe",
+        "dracula": "Dracula",
+        "business": "Affaires",
+        "night": "Nuit",
+        "coffee": "Café",
+        "dim": "Sombre",
+        "sunset": "Coucher de soleil",
+        "abyss": "Abîme"
+      },
+      "theme_builtin": "Intégrés",
+      "theme_custom": "Personnalisés",
+      "theme_new": "Nouveau thème…",
+      "theme_edit": "Modifier le thème…"
     },
     "grid": {
       "title": "Disposition",
@@ -1433,7 +1343,14 @@
         "Remplir",
         "Étirer"
       ],
+      "spacing": "Espacement des miniatures",
+      "spacing_options": [
+        "Compact",
+        "Confortable",
+        "Aéré"
+      ],
       "thumbnail_corners": "Coins des miniatures",
+      "hover_info_tooltip": "Info-bulle d'information au survol",
       "thumbnail_corner_options": [
         "Suivre le thème",
         "Carrés"
@@ -1451,7 +1368,7 @@
         "Objectif",
         "Exposition"
       ],
-      "show_thumbnail_badges": "Afficher les badges sur les miniatures",
+      "show_thumbnail_badges": "Badges sur les miniatures",
       "thumbnail_badge_options": [
         "(Vide)",
         "Format du fichier",
@@ -1478,6 +1395,30 @@
         "Moyen",
         "Grand",
         "Très grand"
+      ]
+    },
+    "image_search": {
+      "title": "Recherche",
+      "search_image": "Recherche d'images",
+      "search_model": "Choisir le modèle",
+      "default_model_hint": "Le modèle par défaut prend uniquement en charge la recherche de photos en anglais",
+      "multilingual_model_hint": "Recherche dans plus de 50 langues",
+      "search_model_options": [
+        "Par défaut (anglais)",
+        "Multilingue"
+      ],
+      "multilingual_model_download_title": "Télécharger le modèle de recherche multilingue ?",
+      "multilingual_model_download_message": "Le modèle de recherche de photos multilingue n'est pas installé. Téléchargez-le pour activer la recherche dans plus de 50 langues.",
+      "download": "Télécharger",
+      "downloading_multilingual_model": "Téléchargement du modèle multilingue",
+      "multilingual_model_download_failed": "Échec du téléchargement du modèle de recherche multilingue",
+      "similarity": "Similarité de recherche",
+      "similarity_hint": "Contrôle les correspondances visuelles des recherches par mots-clés",
+      "similarity_options": [
+        "Strict",
+        "Ciblé",
+        "Standard",
+        "Large"
       ]
     },
     "image_view": {
@@ -1512,7 +1453,6 @@
         "Gris clair",
         "Blanc"
       ],
-      "section_slideshow": "Diaporama",
       "slide_show_interval": "Intervalle: {second} s",
       "slide_show_transition": "Transition du diaporama",
       "slide_show_transition_options": [
@@ -1524,41 +1464,49 @@
       "auto_play_video": "Lecture auto vidéo",
       "loop_video": "Vidéo en boucle"
     },
-    "image_search": {
-      "title": "Recherche",
-      "search_image": "Recherche de photos",
-      "search_model": "Choisir le modèle",
-      "default_model_hint": "Le modèle par défaut prend uniquement en charge la recherche de photos en anglais",
-      "multilingual_model_hint": "Recherche dans plus de 50 langues",
-      "search_model_options": [
-        "Par défaut (anglais)",
-        "Multilingue"
-      ],
-      "multilingual_model_download_title": "Télécharger le modèle de recherche multilingue ?",
-      "multilingual_model_download_message": "Le modèle de recherche de photos multilingue n'est pas installé. Téléchargez-le pour activer la recherche dans plus de 50 langues.",
-      "download": "Télécharger",
-      "downloading_multilingual_model": "Téléchargement du modèle multilingue",
-      "multilingual_model_download_success": "Le modèle de recherche multilingue est prêt. Redémarrez Lap pour l'utiliser.",
-      "multilingual_model_download_failed": "Échec du téléchargement du modèle de recherche multilingue",
-      "similarity": "Similarité de recherche",
-      "similarity_hint": "Contrôle les correspondances visuelles des recherches par mots-clés",
-      "similarity_options": [
-        "Strict",
-        "Ciblé",
-        "Standard",
-        "Large"
-      ]
+    "metadata": {
+      "title": "Métadonnées",
+      "section_import": "Importer les métadonnées",
+      "import": "Depuis EXIF, IPTC et XMP",
+      "import_hint": "Importer les favoris, notes, marqueurs de sélection, étiquettes et descriptions lors des analyses et actualisations, en conservant les modifications locales."
     },
-    "similar_photos": {
-      "title": "Photos similaires",
-      "grouping_strictness": "Rigueur du regroupement",
-      "grouping_strictness_hint": "Définit à quel point les photos doivent correspondre pour figurer dans le même groupe",
-      "grouping_strictness_options": [
-        "Très stricte",
-        "Stricte",
-        "Modérée",
-        "Souple"
-      ]
+    "network": {
+      "title": "Network",
+      "proxy_title": "Network proxy",
+      "proxy_hint": "Use this proxy for app network requests, including downloads and online features. Supported URL schemes: http, https, socks5.",
+      "proxy_enabled": "Enable proxy",
+      "save_proxy": "Apply",
+      "proxy_saved": "Proxy settings saved.",
+      "resources_title": "Optional downloads",
+      "resources_hint": "Missing models or FFmpeg components can be downloaded here. They are stored in the app data folder, not in the install package.",
+      "ai_models": "AI and face recognition models",
+      "ffmpeg": "FFmpeg and FFprobe",
+      "ready": "Installed",
+      "missing": "Not installed",
+      "downloading": "Downloading",
+      "download_models": "Download models",
+      "download_ffmpeg": "Download FFmpeg",
+      "download_complete": "Download completed.",
+      "test_proxy": "Test proxy",
+      "testing_proxy": "Testing proxy…",
+      "proxy_test_success": "Google is reachable through the proxy."
+    },
+    "raw": {
+      "title": "RAW",
+      "section_pairs": "Fichiers appariés",
+      "pair_source": "Affichage par défaut des paires",
+      "pair_source_hint": "Utilisé pour les miniatures et aperçus appariés",
+      "pair_jpeg": "JPEG / HEIC",
+      "rawPreviewSource": "Source d’aperçu par défaut",
+      "preview_source_hint": "Si la source préférée est indisponible, utilise l’autre",
+      "option_embedded": "Aperçu intégré",
+      "option_rendered": "Rendu RAW",
+      "option_brightened": "Éclaircissement automatique",
+      "show_pair": "Afficher le {format} associé",
+      "source_embedded": "Aperçu intégré",
+      "source_rendered": "Rendu RAW",
+      "source_brightened": "Éclaircissement automatique",
+      "preview_mode": "Mode d'aperçu RAW"
     },
     "shortcuts": {
       "title": "Raccourcis",
@@ -1583,17 +1531,21 @@
         "last_image": "Dernière",
         "page_up": "Page précédente",
         "page_down": "Page suivante",
-        "quick_preview": "Ouvrir / fermer l’aperçu rapide",
+        "quick_preview": "Ouvrir l’aperçu / fermer l’aperçu de l’image",
+        "toggle_playback": "Mettre en pause / reprendre la vidéo",
         "close_viewer": "Fermer la visionneuse",
         "search_similar": "Trouver des photos associées",
         "show_info": "Afficher les informations",
         "zoom_in": "Zoom avant",
         "zoom_out": "Zoom arrière",
         "zoom_fit": "Taille réelle / Ajuster à la fenêtre",
+        "cycle_raw_preview": "Basculer le mode d’aperçu RAW",
+        "toggle_af_areas": "Afficher/masquer les zones AF",
         "cycle_background": "Changer d’arrière-plan",
         "open_new_window": "Détacher la fenêtre",
         "open_external_app": "Ouvrir dans une app externe",
         "edit_image": "Modifier",
+        "copy_file_path": "Copier le chemin du fichier",
         "copy_file": "Copier dans le presse-papier",
         "paste_file": "Coller",
         "reveal_in_finder": "Afficher dans le Finder",
@@ -1634,176 +1586,255 @@
         "thumbnail_decrease": "Réduire les miniatures"
       }
     },
-    "advanced": {
-      "title": "Avancé",
-      "external_app": {
-        "section_external_apps": "Applications externes",
-        "manage_external_apps": "Gérer les applications externes",
-        "external_image_editor": "Ouvrir la photo avec",
-        "external_video_app": "Ouvrir la vidéo avec",
-        "external_app_not_selected": "Aucune app selectionnee",
-        "choose_app": "Choisir",
-        "clear_app": "Effacer",
-        "default_app": "Par défaut",
-        "set_default_app": "Définir par défaut"
-      },
-      "section_diagnostics": "Diagnostics",
-      "debug_mode": "Mode débogage",
-      "map": {
-        "section_map": "Carte",
-        "map_provider": "Fournisseur de cartes",
-        "map_provider_hint": "Choisissez le service de cartes pour la vue Carte",
-        "map_provider_options": [
-          "Global (par défaut)",
-          "Chine (Tianditu)"
-        ],
-        "tianditu_token": "Jeton API Tianditu",
-        "tianditu_token_hint": "Requis pour les tuiles Tianditu",
-        "tianditu_token_placeholder": "Collez votre jeton",
-        "tianditu_token_status_saved": "Enregistré",
-        "tianditu_token_status_empty": "Non configuré"
-      },
-      "thumbnail_cache": {
-        "rolling_back": "Restauration en cours…",
-        "cancelled": "Annulé. Le cache d’origine est conservé.",
-        "new_location": "Nouvel emplacement : {path}",
-        "migrating": "Migration des miniatures…",
-        "migration_hint": "Les miniatures de toutes les bibliothèques seront déplacées. Le nouvel emplacement ne sera utilisé qu’après la réussite de la migration. L’annulation conserve l’emplacement actuel.",
-        "migration_progress": "Progression de la migration",
-        "ready": "Prêt pour la migration",
-        "start": "Démarrer",
-        "cancelling": "Annulation en cours…",
-        "rebuild_message": "L’ancien emplacement du cache est indisponible. Continuer sans déplacer ses fichiers ? Les miniatures seront régénérées au besoin au nouvel emplacement. Les données des bibliothèques, les photos originales et les fichiers de l’ancien disque resteront inchangés.",
-        "rebuild_confirm": "Continuer et régénérer",
-        "section_thumbnail_cache": "Cache des miniatures",
-        "thumbnail_quality": "Modifier la résolution des miniatures",
-        "thumbnail_quality_hint": "Des réglages plus élevés offrent un aperçu plus net, mais nécessitent plus de temps de génération et d’espace disque",
-        "thumbnail_quality_options": [
-          "Faible (256 px)",
-          "Standard (512 px)",
-          "Élevée (1024 px)"
-        ],
-        "unavailable": "Emplacement du cache indisponible. Reconnectez le disque avant d’utiliser ou de déplacer ce cache.",
-        "current_location": "Changer l’emplacement du cache",
-        "counting": "Comptage des fichiers du cache…",
-        "finishing": "Finalisation du déplacement…",
-        "success": "L’emplacement du cache des miniatures a été modifié",
-        "cleanup_warning": "Le cache a été déplacé, mais certains anciens fichiers n’ont pas pu être supprimés :",
-        "busy": "Veuillez attendre la fin du déplacement du cache des miniatures."
-      }
-    },
-    "database": {
-      "title": "Stockage",
-      "section_storage": "Maintenance des données",
-      "current_location": "Changer l’emplacement des données",
-      "system_default": "Valeur système par défaut",
-      "change_location": "Modifier",
-      "change_location_confirm": "Choisir un dossier",
-      "prechange_title": "Changer l’emplacement des données",
-      "prechange_message": "Les données de la bibliothèque contiennent les métadonnées, favoris, notes, tags et autres informations d’organisation. L’emplacement système par défaut est recommandé. Si vous le changez, utilisez un dossier local pour de meilleures performances.",
-      "restore_default_location": "Réinitialiser l’emplacement par défaut",
-      "restore_default_confirm_title": "Réinitialiser l’emplacement par défaut",
-      "restore_default_confirm_message": "Toutes les données de la bibliothèque seront replacées dans l’emplacement par défaut.",
-      "restore_default_confirm_ok": "Réinitialiser",
-      "busy_library_indexing": "Impossible de changer l’emplacement des données pendant l’indexation de la bibliothèque.",
-      "busy_face_indexing": "Impossible de changer l’emplacement des données pendant l’indexation des visages.",
-      "cleanup_warning": "Les données de la bibliothèque ont été déplacées, mais certains anciens fichiers n’ont pas pu être supprimés :",
-      "change_success": "Les données de la bibliothèque ont été déplacées avec succès",
-      "restore_default_success": "Les données de la bibliothèque ont été rétablies à l’emplacement par défaut",
-      "backup": "Sauvegarder",
-      "backup_title": "Sauvegarder les bibliothèques",
-      "backup_hint": "Enregistrer les bases de données sélectionnées dans un fichier ZIP",
-      "backup_dialog_title": "Sauvegarder les bibliothèques",
-      "backup_select_hint": "Sélectionnez les bibliothèques à inclure dans la sauvegarde :",
-      "backup_estimated_size": "Taille estimée : {size}",
-      "backup_select_all": "Tout sélectionner",
-      "backup_creating": "Création de la sauvegarde...",
-      "backup_success": "Sauvegarde enregistrée dans {path} ({size})",
-      "restore": "Restaurer",
-      "restore_title": "Restaurer depuis une sauvegarde",
-      "restore_hint": "Restaurer les bibliothèques depuis un fichier ZIP",
-      "restore_dialog_title": "Restaurer depuis une sauvegarde",
-      "restore_select_file": "Sélectionner le fichier de sauvegarde",
-      "restore_file_info": "Sauvegarde : {path}",
-      "restore_created_at": "Créé le : {date}",
-      "restore_libraries": "{count} bibliothèques ({size})",
-      "restore_new_library": "Nouvelle bibliothèque",
-      "restore_conflict": "Existe déjà → sera renommée",
-      "restore_restoring": "Restauration en cours...",
-      "restore_success": "Restauration terminée. {count} bibliothèques restaurées : {names}",
-      "restore_note": "Les bibliothèques dont le nom est en conflit seront renommées et les données existantes ne seront pas écrasées."
-    },
-    "face_recognition": {
-      "title": "Recherche de personnes",
-      "enable": "Activer la reconnaissance faciale",
-      "beta_hint": "Bêta : encore en développement",
-      "similarity": "Similitude visage",
-      "cluster_threshold": "Seuil regroupement",
-      "cluster_threshold_hint": "Plus élevé = plus strict, plus de personnes. Plus bas = plus souple, peut fusionner des personnes différentes",
-      "cluster_threshold_options": [
-        "Très élevé",
-        "Élevé",
-        "Moyen",
-        "Faible"
+    "similar_photos": {
+      "title": "Images similaires",
+      "grouping_strictness": "Rigueur du regroupement",
+      "grouping_strictness_hint": "Définit à quel point les images doivent correspondre pour figurer dans le même groupe",
+      "grouping_strictness_options": [
+        "Très stricte",
+        "Stricte",
+        "Modérée",
+        "Souple"
       ]
-    },
-    "about": {
-      "title": "À propos",
-      "package": {
-        "name": "Nom paquet",
-        "description": "Description",
-        "app_description": "Un gestionnaire photo orienté hors ligne pour de grandes photothèques locales.",
-        "version": "Version",
-        "build_time": "Date build",
-        "author": "Auteur",
-        "license": "Licence",
-        "link": "Lien",
-        "website": "Site web",
-        "github": "Mettre une etoile sur GitHub",
-        "feedback": "Retour",
-        "privacy": "Confidentialite"
-      },
-      "section_updates": "Mises à jour",
-      "auto_update": {
-        "update": "Mettre à jour",
-        "check": "Vérifier les mises à jour",
-        "checking": "Vérification...",
-        "install": "Installer et redémarrer",
-        "installing": "Installation...",
-        "new_version_available": "Nouvelle version disponible : {version}",
-        "latest_version": "Vous avez la dernière version.",
-        "downloading_update": "Téléchargement de la mise à jour...",
-        "downloading_started": "Téléchargement commencé...",
-        "downloading": "Téléchargement... {percent}%",
-        "download_finished": "Téléchargement terminé. Installation...",
-        "update_installed": "Mise à jour installée. Redémarrage...",
-        "update_installed_waiting_restart": "Mise à jour installée. Veuillez redémarrer l'application.",
-        "release_note": "Notes de version",
-        "restart": "Redémarrer",
-        "failed_check": "Échec de la vérification des mises à jour",
-        "failed_install": "Échec de l'installation de la mise à jour"
-      }
-    },
-    "network": {
-      "title": "Network",
-      "proxy_title": "Network proxy",
-      "proxy_hint": "Use this proxy for app network requests, including downloads and online features. Supported URL schemes: http, https, socks5.",
-      "proxy_enabled": "Enable proxy",
-      "save_proxy": "Apply",
-      "proxy_saved": "Proxy settings saved.",
-      "resources_title": "Optional downloads",
-      "resources_hint": "Missing models or FFmpeg components can be downloaded here. They are stored in the app data folder, not in the install package.",
-      "ai_models": "AI and face recognition models",
-      "ffmpeg": "FFmpeg and FFprobe",
-      "ready": "Installed",
-      "missing": "Not installed",
-      "downloading": "Downloading",
-      "download_models": "Download models",
-      "download_ffmpeg": "Download FFmpeg",
-      "download_complete": "Download completed.",
-      "test_proxy": "Test proxy",
-      "testing_proxy": "Testing proxy…",
-      "proxy_test_success": "Google is reachable through the proxy."
     }
+  },
+  "sidebar": {
+    "library": "Bibliothèque",
+    "album": "Albums",
+    "tag": "Tags",
+    "calendar": "Calendrier",
+    "location": "Lieux",
+    "people": "Personnes",
+    "camera": "Appareils",
+    "map": "Carte",
+    "settings": "Paramètres"
+  },
+  "statusbar": {
+    "name_and_size": "Nom du fichier (taille)",
+    "color_info": "Informations colorimétriques",
+    "customize": "Personnaliser la barre d’état…",
+    "customize_title": "Personnaliser la barre d’état",
+    "restore_defaults": "Rétablir les valeurs par défaut",
+    "selection_summary": "Sélection : {count} ({size})",
+    "files_summary": "{count} fichiers ({size})",
+    "items_summary": "{count} éléments ({size})"
+  },
+  "subject": {
+    "title": "Sujets",
+    "items": {
+      "family": "Famille",
+      "portraits": "Portraits",
+      "kids": "Enfants",
+      "pets": "Animaux de compagnie",
+      "food": "Cuisine",
+      "sports": "Sport",
+      "landscape": "Paysage",
+      "night": "Nuit"
+    }
+  },
+  "tag": {
+    "multi_filter": "Filtre multi-étiquettes",
+    "exit_multi_filter": "Quitter le filtrage multi-étiquettes",
+    "selected_files": "{count} fichiers sélectionnés",
+    "no_selected_tags": "Aucune étiquette sélectionnée",
+    "show_selected_only": "Afficher uniquement les étiquettes sélectionnées",
+    "title": "Tags",
+    "delete_tag": "Supprimer tag",
+    "edit_tag": "Modifier les étiquettes",
+    "not_found": "Aucun tag trouvé",
+    "name_exists": "Un tag portant ce nom existe déjà",
+    "name_save_failed": "Impossible d’enregistrer le nom du tag",
+    "move_failed": "Impossible de déplacer l’étiquette",
+    "delete_failed": "Impossible de supprimer l’étiquette",
+    "load_failed": "Impossible de charger les étiquettes. Réessayez.",
+    "root": "Niveau racine",
+    "add_child": "Nouvelle sous-étiquette",
+    "invalid_name": "Les noms des étiquettes ne peuvent pas contenir , ; ou {'|'}.",
+    "invalid_move": "Une étiquette ne peut pas être déplacée dans sa propre arborescence.",
+    "delete_tree": "Cette étiquette et ses sous-étiquettes seront supprimées. Les images seront conservées."
+  },
+  "toolbar": {
+    "browser_filters": {
+      "title": "Filtres",
+      "file_type": "Type de fichier",
+      "favorite": "Favoris",
+      "rating": "Note",
+      "culling": "Sélection",
+      "tags": "Étiquettes",
+      "all": "Tout",
+      "favorited": "Favoris",
+      "not_favorited": "Non favoris",
+      "unrated": "Non noté",
+      "pick": "Sélectionnées",
+      "reject": "Rejetées",
+      "unreviewed": "Non examinées",
+      "tagged": "Étiquetées",
+      "untagged": "Non étiquetées",
+      "reset": "Réinitialiser les filtres",
+      "rated": "Notées",
+      "remove": "Retirer le filtre",
+      "clear_all": "Tout effacer",
+      "counting": "Comptage…",
+      "results": "{count} sur {total} éléments",
+      "total_items": "{total} éléments",
+      "tooltip": "Filtre",
+      "disabled": "Filtre désactivé"
+    },
+    "search": {
+      "title": "Rechercher",
+      "placeholder": "Nom de fichier"
+    },
+    "filter": {
+      "show_selection_panel": "Ouvrir le panneau de sélection",
+      "exit_selection_mode": "Quitter le mode sélection",
+      "select_count": "{count} sélectionnés",
+      "group_type_options": [
+        "Aucun",
+        "Dossier",
+        "Jour",
+        "Mois",
+        "Note",
+        "Lieu",
+        "Appareil",
+        "Objectif",
+        "Année",
+        "Type de fichier",
+        "Sélection"
+      ],
+      "sort_type_options": [
+        "Date de prise",
+        "Date de création",
+        "Date de modification",
+        "Nom",
+        "Taille",
+        "Dimension",
+        "Durée",
+        "Aléatoire",
+        "Ajout"
+      ],
+      "similarity": "Similarité",
+      "sort_order_options": [
+        "Croissant",
+        "Décroissant"
+      ],
+      "file_type_options": [
+        "Tous",
+        "Images",
+        "RAW uniquement",
+        "Vidéos"
+      ],
+      "file_type_other": "Autres"
+    },
+    "tooltip": {
+      "refresh": "Actualiser",
+      "show_info": "Afficher info",
+      "hide_info": "Masquer info",
+      "info": "Infos",
+      "sort": "Trier",
+      "back": "Retour",
+      "scanning": "Scan en cours…",
+      "scan_paused": "Scan en pause",
+      "scan_queued": "En attente de scan"
+    }
+  },
+  "tooltip": {
+    "loading": "Chargement...",
+    "beta": {
+      "person": "La reconnaissance faciale est en bêta et peut être imprécise."
+    },
+    "not_found": {
+      "albums": "Aucun album trouvé",
+      "files": "Aucun élément trouvé",
+      "image_search_failed": "Recherche d’images indisponible",
+      "image_search_failed_hint": "Vérifiez que le modèle de recherche d’images est disponible, puis réessayez.",
+      "image_search_language_unsupported": "Le modèle de recherche par défaut ne prend en charge que l’anglais",
+      "image_search_language_unsupported_hint": "Choisissez le modèle multilingue dans les paramètres pour rechercher dans cette langue.",
+      "folder_files": "Ce dossier ne contient aucun fichier",
+      "folders": "Aucun dossier trouvé",
+      "favorite_folders": "Aucun dossier favori trouvé",
+      "favorite_folders_hint": "Mettez un dossier en favori dans Albums pour voir ici ses fichiers et sous-dossiers",
+      "folder_excluded": "Ce dossier est exclu de la recherche",
+      "folder_excluded_hint": "Incluez ce dossier via le menu contextuel pour voir ses fichiers ici.",
+      "tag": "Aucun tag trouvé",
+      "tag_hint": "Ajoutez des tags à vos fichiers pour les voir ici",
+      "calendar": "Aucun élément de calendrier trouvé",
+      "calendar_hint": "Ajoutez des photos avec une date de prise de vue pour les voir ici",
+      "location": "Aucun lieu trouvé",
+      "location_hint": "Ajoutez des photos avec des données de localisation pour les voir ici",
+      "person": "Aucune personne trouvée",
+      "recognized_person": "Aucune personne reconnue trouvée",
+      "person_hint": "Indexez les visages dans Albums pour voir les personnes ici",
+      "camera": "Aucun appareil trouvé",
+      "camera_hint": "Ajoutez des photos avec des métadonnées d'appareil pour les voir ici",
+      "lens": "Aucun objectif trouvé"
+    },
+    "set_album_cover": {
+      "success": "Couverture définie",
+      "failed": "Échec définition couverture"
+    },
+    "set_desktop_wallpaper": {
+      "success": "Fond d'écran mis à jour",
+      "failed": "Impossible de définir le fond d'écran"
+    },
+    "refresh_folders": {
+      "success": "Dossiers actualisés",
+      "failed": "Impossible d’actualiser les dossiers"
+    },
+    "copy_image": {
+      "success": "{count} fichier(s) copié(s) dans le presse-papiers",
+      "limit": "Vous pouvez copier jusqu'à {count} fichiers à la fois.",
+      "failed": "Impossible de copier la photo. Format non pris en charge ou fichier corrompu."
+    },
+    "drag_out": {
+      "too_many": "Vous pouvez faire glisser au maximum {count} fichiers à la fois. Réduisez la sélection.",
+      "failed": "Impossible de démarrer le glisser-déposer. Vérifiez que les fichiers originaux sont accessibles."
+    },
+    "open_external": {
+      "mixed_selection": "Sélectionnez uniquement des photos ou uniquement des vidéos pour les ouvrir dans un éditeur externe.",
+      "no_app": "Aucun éditeur externe n'est défini. Choisissez-en un dans les Paramètres.",
+      "failed": "Impossible d'ouvrir l'éditeur externe."
+    },
+    "save_image": {
+      "success": "Photo enregistrée",
+      "save_as_success": "Photo enregistrée comme nouveau fichier",
+      "failed": "Impossible d'enregistrer la photo. Format non pris en charge ou fichier corrompu."
+    },
+    "update_image": {
+      "success": "Photo mise à jour",
+      "failed": "Impossible de mettre à jour la photo depuis le fichier."
+    },
+    "image_viewer": {
+      "first_image": "Première photo",
+      "last_image": "Dernière photo"
+    },
+    "album_exists": "Cet album existe déjà",
+    "album_nested": "Ce dossier chevauche un autre album"
+  },
+  "video": {
+    "loading": "Chargement vidéo...",
+    "loading_compatible": "Préparation de la lecture compatible...",
+    "errors": {
+      "playback_failed": "Échec de la lecture",
+      "aborted": "Annulé",
+      "network": "Erreur réseau",
+      "decode": "Erreur décodage",
+      "format": "Format vidéo non supporté ou fichier corrompu.",
+      "external_player_recommended": "Cette vidéo nécessite un transcodage de compatibilité pour être lue ici. Pour les vidéos longues, Lap recommande d'utiliser un lecteur externe au lieu d'attendre le traitement en arrière-plan.",
+      "unsafe_webview": "Ce format vidéo n’est pas pris en charge pour la lecture.",
+      "open_in_external_app": "Ouvrir dans un lecteur externe",
+      "open_in_external_app_named": "Ouvrir la vidéo dans {app}...",
+      "use_external": "Pour ouvrir les formats non pris en charge, configurez un lecteur externe dans les Paramètres.",
+      "use_external_generic": "Essayez de l'ouvrir dans le lecteur externe.",
+      "use_external_with_app": "Essayez d'ouvrir dans {app} à la place.",
+      "unknown": "Erreur inconnue"
+    }
+  },
+  "welcome": {
+    "add_album_title": "Commencez avec un nouvel album",
+    "add_album_description": "Sélectionnez un dossier et laissez Lap organiser vos photos et vidéos.",
+    "smart_album_title": "Organiser avec des albums intelligents",
+    "smart_album_description": "Utilisez des règles pour regrouper automatiquement les photos qui vous intéressent.",
+    "text_search_title": "Rechercher des photos avec des mots",
+    "text_search_description": "Décrivez une scène, un objet ou un moment. L'IA locale de Lap trouve les photos visuellement correspondantes."
   }
 }

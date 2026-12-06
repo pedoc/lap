@@ -24,6 +24,7 @@ export const LIB_ITEM = {
   ALL: 'all-files',
   FAV: 'favorites',
   TODAY: 'on-this-day',
+  RECENT: 'recently-added',
   RATINGS: 'ratings',
   CULLING: 'culling',
   SUBJECTS: 'subjects',
@@ -61,6 +62,34 @@ export type ThumbnailBadge = (typeof THUMBNAIL_BADGE)[keyof typeof THUMBNAIL_BAD
 export const DATE_SORT = {
   TAKEN_DESC: 1,
 } as const;
+
+
+// sort type enum (matches toolbar.filter.sort_type_options order)
+export const SORT_TYPE = {
+  TAKEN_DATE: 0,
+  CREATED_DATE: 1,
+  MODIFIED_DATE: 2,
+  NAME: 3,
+  SIZE: 4,
+  DIMENSION: 5,
+  DURATION: 6,
+  RANDOM: 7,
+  ADDED: 8,
+} as const;
+
+export const SORT_MENU_PRIMARY = [
+  SORT_TYPE.TAKEN_DATE,
+  SORT_TYPE.NAME,
+  SORT_TYPE.SIZE,
+] as const;
+
+export const SORT_MENU_MORE = [
+  SORT_TYPE.CREATED_DATE,
+  SORT_TYPE.MODIFIED_DATE,
+  SORT_TYPE.DIMENSION,
+  SORT_TYPE.DURATION,
+  SORT_TYPE.RANDOM,
+] as const;
 
 // group by enum
 export const GROUP = {
@@ -108,14 +137,13 @@ export const SETTINGS_TAB = {
 export type SettingsTab = (typeof SETTINGS_TAB)[keyof typeof SETTINGS_TAB];
 
 // UI limits, dimensions and interaction timing
-export const SELECTED_THUMBNAIL_LIMIT = 15;
 export const RIGHT_PANEL_MIN_WIDTH = 160;
 export const PANEL_ANIMATION_MS = 200;
 export const MONTAGE_MAX_PHOTOS = 100;
 export const LARGE_BATCH_CONFIRM_THRESHOLD = 1000;
 export const EXTERNAL_OPEN_WARNING_THRESHOLD = 100;
-export const SETTINGS_BASE_WIDTH = 600;
-export const SETTINGS_BASE_HEIGHT = 620;
+export const SETTINGS_BASE_WIDTH = 640;
+export const SETTINGS_BASE_HEIGHT = 640;
 export const MONTAGE_BACKGROUND_PRESETS = ['#ffffff', '#f5f0e6', '#202020'];
 // Export size in pixels, landscape; print formats use 300 dpi.
 export const MONTAGE_PAGE_SIZES = {

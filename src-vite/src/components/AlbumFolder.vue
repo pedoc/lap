@@ -14,10 +14,11 @@
       :id="'folder-' + child.id" 
       :class="{ 'pl-4': !treeRoot && child.path !== rootPath }"
     >
-      <div v-if="child.id != 0 || selection.folderPath.value == rootPath"
-        :data-file-drop-path="unavailable || isFolderUnavailable(child.path) ? undefined : child.path"
-        :data-file-drop-album-id="unavailable || isFolderUnavailable(child.path) ? undefined : albumId"
-        class="group/folder"
+      <div v-if="shouldRenderFolder(child)"
+        :data-folder-path="child.path"
+        :data-file-drop-path="folderPicker || unavailable || isFolderUnavailable(child.path) ? undefined : child.path"
+        :data-file-drop-album-id="folderPicker || unavailable || isFolderUnavailable(child.path) ? undefined : albumId"
+        class="group/folder p-1 h-8 flex items-center rounded-box whitespace-nowrap cursor-pointer border-2 border-transparent"
         :class="folderClass(child)"
         @click="clickFolder(albumId, child)"
         @dblclick="!isFolderFiltering && expandFolder(child)"
@@ -26,8 +27,8 @@
         @mouseleave="hoveredFolderPath === child.path && (hoveredFolderPath = '')"
       >
         <IconRight
+          class="album-tree-chevron"
           :class="[
-            'p-1 w-6 h-6 shrink-0 transition-transform',
             isFolderFiltering
               ? (shouldShowFilteredChildren(child) ? 'rotate-90 pointer-events-none' : 'opacity-0 pointer-events-none')
               : (child.has_subfolders && !child.is_excluded_from_search ? '' : 'opacity-0 pointer-events-none'),
@@ -35,7 +36,10 @@
           ]"
           @click.stop="!isFolderFiltering && expandFolder(child)"
         />
-        <component :is="child.is_excluded_from_search ? IconFolderOff : IconFolder" class="p-1 w-6 h-6 shrink-0" />
+        <component
+          :is="child.is_excluded_from_search ? IconFolderOff : IconFolder"
+          class="p-1 w-6 h-6 shrink-0"
+        />
 
         <!-- name -->
         <input v-if="isCreatingFolder && creatingFolderPath === child.path"
@@ -71,7 +75,7 @@
           <div class="ml-auto flex flex-row items-center text-base-content/30">
             <IconHeartFilled v-if="child.is_favorite" class="mr-1 w-4 h-4 shrink-0 text-primary/70" />
             <span
-              v-if="!showFolderActions && getFolderFileCount(child.path) > 0"
+              v-if="!folderPicker && !showFolderActions && getFolderFileCount(child.path) > 0"
               class="sidebar-item-count shrink-0"
             >
               {{ getFolderFileCount(child.path).toLocaleString() }}
@@ -97,6 +101,14 @@
                 class="col-start-1 row-start-1 flex items-center gap-1 transition-opacity group-hover/folder:opacity-100 group-hover/folder:pointer-events-auto focus-within:opacity-100 focus-within:pointer-events-auto"
                 :class="isSelectedFolder(child) ? 'opacity-100' : 'opacity-0 pointer-events-none'"
               >
+                <TButton
+                  :icon="IconNewFolder"
+                  buttonSize="small"
+                  buttonClasses="cursor-pointer"
+                  :tooltip="$t('msgbox.new_folder.title')"
+                  :disabled="unavailable || isFolderUnavailable(child.path)"
+                  @click.stop="startNewFolder(child)"
+                />
                 <TButton
                   :icon="IconRename"
                   buttonSize="small"
@@ -125,6 +137,7 @@
         :rootPath="rootPath"
         :allowContextMenu="allowContextMenu"
         :showFolderActions="showFolderActions"
+        :folderPicker="folderPicker"
         :unavailable="unavailable"
         :treeRoot="false"
         :filterVisiblePaths="filterVisiblePaths"
@@ -138,25 +151,24 @@
   <!-- trash folder -->
   <MessageBox
     v-if="showTrashFolderMsgbox"
+    position-key="folder-delete"
     :title="trashFolderDialogTitle"
     :message="trashFolderDialogMessage"
     :OkText="trashFolderDialogOkText"
     :cancelText="$t('msgbox.cancel')"
     :warningOk="true"
-    :checkboxText="$t('msgbox.permanent_delete.checkbox')"
-    :checkboxChecked="deletePermanently"
+    :focusCancel="true"
+    :isLoading="isDeletingFolder"
     @ok="clickTrashFolder"
     @cancel="showTrashFolderMsgbox = false"
-    @checkbox-change="deletePermanently = $event"
   />
 
   <MessageBox
     v-if="showTrashFailedFolderMsgbox"
     :title="$t('msgbox.trash_failed.title')"
-    :message="$t('msgbox.trash_failed.folder_content', { folder: selectedFolder?.name || '' })"
-    :OkText="$t('msgbox.trash_failed.ok')"
-    :cancelText="$t('msgbox.cancel')"
-    :warningOk="true"
+    :message="folderTrashFailureMessage"
+    :OkText="$t('msgbox.ok')"
+    :isLoading="isDeletingFolder"
     @ok="confirmTrashFailedFolderDelete"
     @cancel="showTrashFailedFolderMsgbox = false"
   />
@@ -195,8 +207,8 @@ import { config, libConfig } from '@/common/config';
 import { shortenFilename, isValidFileName, getFolderPath, getFullPath, normalizePathForCompare, isWithinRootPath } from '@/common/utils';
 import {
   createFolder, renameFolder, fetchFolder, getAllAlbums, moveFolder, moveFolderOutsideLibrary,
-  copyFolder, checkFileExists, deleteFolder, deleteFolderPermanently, recountAlbum, selectFolder as selectFolderInDb,
-  isDirectoryAccessible, setFolderFavorite, setFolderSearchExcluded, hasImportableClipboard, refreshAlbumSubfolders,
+  copyFolder, checkFileExists, revealPath, prepareFolderDelete, deleteFolder, deleteFolderPermanently, recountAlbum, selectFolder as selectFolderInDb,
+  isDirectoryAccessible, setFolderFavorite, setFolderSearchExcluded, hasImportableClipboard, refreshAlbumFolders,
 } from '@/common/api';
 import { DEFAULT_PLATFORM, getShortcutLabel } from '@/common/shortcuts';
 import { Album, Folder } from '@/common/types';
@@ -214,7 +226,6 @@ import { ask, open as openDialog } from '@tauri-apps/plugin-dialog';
 
 import {
   IconRight,
-  IconExclamation,
   IconMore,
   IconNewFolder,
   IconRename,
@@ -241,10 +252,11 @@ const props = withDefaults(defineProps<{
   rootPath: string;         // root folder path (album path)
   allowContextMenu?: boolean; // whether to show context menu
   showFolderActions?: boolean;
+  folderPicker?: boolean;
   treeRoot?: boolean;       // only root tree listens to keyboard
   hideRoot?: boolean;
-  filterVisiblePaths?: string[];
-  filterMatchedPaths?: string[];
+  filterVisiblePaths?: ReadonlySet<string>;
+  filterMatchedPaths?: ReadonlySet<string>;
   unavailable?: boolean;
 }>(), {
   treeRoot: true,
@@ -278,9 +290,10 @@ const getFolderByPath = (children: Folder[] | undefined, path: string): Folder |
 };
 
 const selectedFolder = computed(() => getFolderByPath(props.children, selection.folderPath.value));
-const isFolderFiltering = computed(() => Array.isArray(props.filterVisiblePaths));
-const visibleFolderPaths = computed(() => new Set(props.filterVisiblePaths || []));
-const matchedFolderPaths = computed(() => new Set(props.filterMatchedPaths || []));
+const EMPTY_PATHS: ReadonlySet<string> = new Set();
+const isFolderFiltering = computed(() => props.filterVisiblePaths instanceof Set);
+const visibleFolderPaths = computed(() => props.filterVisiblePaths ?? EMPTY_PATHS);
+const matchedFolderPaths = computed(() => props.filterMatchedPaths ?? EMPTY_PATHS);
 const visibleChildren = computed(() => {
   const children = props.hideRoot && props.treeRoot
     ? (props.children || []).flatMap(folder => folder.path === props.rootPath ? folder.children || [] : [folder])
@@ -296,10 +309,10 @@ const folderClass = (folder: Folder) => {
   const selected = isSelectedFolder(folder);
   const matched = isFolderFiltering.value && matchedFolderPaths.value.has(folder.path);
   return [
-    'p-1 h-8 flex items-center rounded-box whitespace-nowrap cursor-pointer group border-2',
     selected
-      ? 'text-primary! bg-base-100 hover:bg-base-100 border-transparent'
-      : 'hover:text-base-content hover:bg-base-100/30 border-transparent',
+      ? 'bg-base-100 hover:bg-base-100'
+      : 'hover:text-base-content hover:bg-base-100/30',
+    selected ? 'text-primary!' : '',
     folder.is_excluded_from_search ? 'text-base-content/30! hover:text-base-content/30!' : '',
     matched ? 'text-primary/70' : isFolderFiltering.value && !selected ? 'text-base-content/60' : '',
   ];
@@ -311,21 +324,22 @@ const shouldRenderChildren = (folder: Folder) => {
   return isFolderFiltering.value ? shouldShowFilteredChildren(folder) : Boolean(folder.is_expanded);
 };
 
-const trashFolderDialogTitle = computed(() =>
-  deletePermanently.value
-    ? t('msgbox.permanent_delete.title')
-    : t('msgbox.move_to_trash.title')
-);
+const folderDeleteLabel = (permanent: boolean) =>
+  t(permanent ? 'menu.album.delete_folder' : 'msgbox.move_to_trash.title');
+const trashFolderDialogTitle = computed(() => folderDeleteLabel(deletePermanently.value));
 const trashFolderDialogOkText = computed(() =>
   deletePermanently.value
-    ? t('msgbox.permanent_delete.ok')
+    ? t('msgbox.permanent_delete.title')
     : t('msgbox.move_to_trash.ok')
 );
-const trashFolderDialogMessage = computed(() =>
-  deletePermanently.value
-    ? t('msgbox.permanent_delete.folder_content', { folder: selectedFolder.value?.name || '' })
-    : t('msgbox.move_to_trash.folder_content', { folder: selectedFolder.value?.name || '' })
-);
+const trashFolderDialogMessage = computed(() => {
+  const action = deletePermanently.value ? 'permanent_delete' : 'move_to_trash';
+  const message = t(`msgbox.${action}.folder_content`, { folder: pendingFolderDelete.value?.path || '' });
+  const contents = t('msgbox.folder_delete_contents');
+  return deletePermanently.value
+    ? `${message}\n\n${contents} ${t('msgbox.file_delete.irreversible')}`
+    : `${message}\n\n${contents}`;
+});
 
 // rename folder
 const isRenamingFolder = ref(false);
@@ -352,8 +366,17 @@ const {
 const showTrashFolderMsgbox = ref(false);
 const showTrashFailedFolderMsgbox = ref(false);
 const showMoveTo = ref(false);
-const permanentDeleteChecked = ref(false);
 const deletePermanently = ref(false);
+const pendingFolderDelete = ref<{ path: string; name: string; libraryId: string; identity: string } | null>(null);
+const isDeletingFolder = ref(false);
+const folderTrashFailure = ref<{ error: string; canDeletePermanently?: boolean; mayHavePartiallyCompleted?: boolean } | null>(null);
+const folderTrashFailureMessage = computed(() => {
+  const path = pendingFolderDelete.value?.path || '';
+  const message = `${t('msgbox.move_to_trash.folder_error')}\n\n${path}`;
+  const partialWarning = folderTrashFailure.value?.mayHavePartiallyCompleted
+    ? `\n\n${t('msgbox.trash_failed.folder_partial_warning')}` : '';
+  return `${message}${partialWarning}\n\n${folderTrashFailure.value?.error || ''}`;
+});
 const folderContextMenus = ref<Record<string, any>>({});
 
 function handleFolderContextMenu(folder: Folder, event: MouseEvent) {
@@ -390,12 +413,22 @@ async function startRenameFolder(folder: Folder) {
 }
 
 async function startDeleteFolder(folder: Folder) {
-  if (isRenamingFolder.value || isCreatingFolder.value || props.unavailable || folder.path === props.rootPath) return;
+  if (isDeletingFolder.value || isRenamingFolder.value || isCreatingFolder.value || props.unavailable || folder.path === props.rootPath) return;
   if (!await isDirectoryAccessible(folder.path)) return;
   if (disposed) return;
   await clickFolder(props.albumId, folder);
   if (disposed || selection.folderPath.value !== folder.path) return;
-  deletePermanently.value = permanentDeleteChecked.value;
+  const target = { path: folder.path, name: folder.name, libraryId: libConfig._libraryId, identity: '' };
+  try {
+    target.identity = await prepareFolderDelete(target.path, target.libraryId);
+  } catch (error) {
+    toast.error(String(error));
+    return;
+  }
+  if (disposed || target.libraryId !== libConfig._libraryId || selection.folderPath.value !== target.path) return;
+  pendingFolderDelete.value = target;
+  folderTrashFailure.value = null;
+  deletePermanently.value = typeof config !== 'undefined' && config.settings.fileDeleteBehavior === 'permanent';
   showTrashFolderMsgbox.value = true;
 }
 
@@ -514,10 +547,10 @@ const getMenuItemsForFolder = async (folder: any) => {
       action: null
     },
     {
-      label: localeMsg.value.menu.album.refresh_subfolders,
+      label: localeMsg.value.menu.album.refresh_folders,
       icon: IconRefresh,
       disabled: unavailable || refreshingSubfolderPaths.value.has(folder.path),
-      action: () => { void refreshSubfolders(folder); }
+      action: () => { void refreshFolders(folder); }
     },
     {
       label: folder?.is_excluded_from_search ? localeMsg.value.menu.album.include_in_search : localeMsg.value.menu.album.exclude_from_search,
@@ -531,7 +564,7 @@ const getMenuItemsForFolder = async (folder: any) => {
       action: null
     },
     {
-      label: localeMsg.value.menu.album.delete_folder,
+      label: folderDeleteLabel(config.settings.fileDeleteBehavior === 'permanent'),
       icon: IconTrash,
       disabled: unavailable || isRoot,
       action: () => { void startDeleteFolder(folder); }
@@ -568,22 +601,32 @@ const toggleFolderFavorite = async (folder: Folder) => {
 
 const refreshingSubfolderPaths = ref(new Set<string>());
 
-const refreshSubfolders = async (folder: Folder) => {
+const refreshFolders = async (folder: Folder) => {
+  const albumId = props.albumId;
+  const libraryId = libConfig._libraryId;
   const paths = new Set(refreshingSubfolderPaths.value);
   paths.add(folder.path);
   refreshingSubfolderPaths.value = paths;
   try {
-    await refreshAlbumSubfolders(props.albumId, folder.path);
+    const result = await refreshAlbumFolders(albumId, folder.path, libraryId);
+    if (disposed || libraryId !== libConfig._libraryId) return;
+    if (result.dirty_folder_count > 0) {
+      const treeChanged = Boolean(result.refresh_error)
+        || result.deleted_folder_count > 0 || result.folder_path_migrations.length > 0;
+      await tauriEmit('refresh-content', { libraryId, albumId, folderPath: folder.path, treeChanged });
+    }
     const refreshed = await fetchFolder(folder.path, true, config.settings.folderSort);
+    if (disposed || libraryId !== libConfig._libraryId) return;
     if (refreshed) {
       folder.has_subfolders = refreshed.has_subfolders;
       folder.children = refreshed.children;
       folder.is_expanded = true;
     }
-    toast.success(localeMsg.value.tooltip.refresh_subfolders.success);
+    if (result.refresh_error) throw new Error(result.refresh_error);
+    toast.success(localeMsg.value.tooltip.refresh_folders.success);
   } catch (error) {
-    console.error('Failed to refresh subfolders:', error);
-    toast.error(localeMsg.value.tooltip.refresh_subfolders.failed);
+    console.error('Failed to refresh folders:', error);
+    toast.error(localeMsg.value.tooltip.refresh_folders.failed);
   } finally {
     const nextPaths = new Set(refreshingSubfolderPaths.value);
     nextPaths.delete(folder.path);
@@ -607,7 +650,7 @@ const expandFolder = async (folder: any, forceRefresh = false) => {
 };
 
 const shouldRenderFolder = (folder: Folder) =>
-  folder.id !== 0 || selection.folderPath.value === props.rootPath;
+  folder.id !== 0 || props.folderPicker || selection.folderPath.value === props.rootPath;
 
 const flattenVisibleFolders = (nodes: Folder[] | undefined, result: Folder[] = []) => {
   if (!nodes) return result;
@@ -644,7 +687,7 @@ const shouldHandleTreeNavigation = (key: string) => {
   if (!props.treeRoot) return false;
   if (isFolderFiltering.value) return false;
   if (selection.albumId.value !== props.albumId || selection.selected.value) return false;
-  if (uiStore.inputStack.length > 0) return false;
+  if (!props.folderPicker && uiStore.inputStack.length > 0) return false;
   if (props.allowContextMenu && uiStore.activePane !== 'left-sidebar') return false;
   if (document.activeElement !== treeRootRef.value) return false;
 
@@ -676,6 +719,17 @@ const handleTreeKeyDown = async (event: { payload: { key: string } }) => {
     case 'ArrowLeft':
       if (currentFolder.is_expanded) {
         currentFolder.is_expanded = false;
+      } else if (currentFolder.path === props.rootPath) {
+        if (props.allowContextMenu) {
+          uiStore.setActivePane('left-sidebar');
+        }
+        selection.selectAlbum({
+          id: props.albumId,
+          path: props.rootPath,
+          name: '',
+        } as Album);
+        const albumListRoot = treeRootRef.value?.closest('[data-album-list-root="true"]') as HTMLElement | null;
+        albumListRoot?.focus({ preventScroll: true });
       } else {
         const parentFolder = getParentFolder(props.children, currentFolder.path);
         if (currentFolder.path === props.rootPath || (props.hideRoot && parentFolder?.path === props.rootPath)) {
@@ -1084,88 +1138,135 @@ const clickCopyToFolder = async () => {
 
 /// trash or permanently delete selected folder
 const clickTrashFolder = async () => {
-  const folderName = selectedFolder.value?.name || '';
-  permanentDeleteChecked.value = deletePermanently.value;
-  const deleteFn = deletePermanently.value ? deleteFolderPermanently : deleteFolder;
-  let deleteResult = 0;
-  let deleteErrored = false;
-  let deleteError: unknown;
+  const target = pendingFolderDelete.value;
+  if (!target || isDeletingFolder.value || target.libraryId !== libConfig._libraryId) return;
+  isDeletingFolder.value = true;
   try {
-    deleteResult = await deleteFn(selection.folderPath.value);
-  } catch (error) {
-    deleteErrored = true;
-    deleteError = error;
-    console.error('Failed to delete folder:', error);
-  }
-  if (deleteErrored) {
-    toast.error(
-      String(deleteError).startsWith('PRIVATE_FOLDER:') ? t('media_lifecycle.private_folder_operation') : deletePermanently.value
-        ? t('msgbox.permanent_delete.folder_error')
-        : t('msgbox.move_to_trash.folder_error')
-    );
-    return;
-  }
-  if (!deletePermanently.value && !deleteResult) {
-    showTrashFolderMsgbox.value = false;
-    showTrashFailedFolderMsgbox.value = true;
-    return;
-  }
-  const isDeleted = !!deleteResult;
-  if (isDeleted) {
-    const deletedFolderPath = selection.folderPath.value;
-
-    // The deleted folder is a direct child of props.children in this component's context
-    // (since the ContextMenu is rendered for each child in the v-for loop)
-    // So we can directly remove it from props.children using splice
-    if (props.children) {
-      const index = (props.children as Folder[]).findIndex((child: Folder) => child.path === deletedFolderPath);
-      if (index !== -1) {
-        (props.children as Folder[]).splice(index, 1);
+    const folderName = target.name;
+    folderTrashFailure.value = null;
+    let deleteResult = 0;
+    let deleteErrored = false;
+    try {
+      if (deletePermanently.value) {
+        deleteResult = await deleteFolderPermanently(target.path, target.libraryId, target.identity);
+      } else {
+        const result = await deleteFolder(target.path, target.libraryId, target.identity);
+        deleteResult = result.deletedCount;
+        if (result.error) {
+          folderTrashFailure.value = {
+            error: result.error,
+            canDeletePermanently: result.canDeletePermanently === true,
+            mayHavePartiallyCompleted: result.mayHavePartiallyCompleted === true,
+          };
+        }
       }
+    } catch (error) {
+      deleteErrored = true;
+      // Hidden/private originals reject the operation with a reason the user
+      // can act on; keep that explanation instead of a generic failure.
+      const isPrivateFailure = String(error).startsWith('PRIVATE_FOLDER:');
+      const failureMessage = isPrivateFailure ? t('media_lifecycle.private_folder_operation') : String(error);
+      if (!deletePermanently.value) {
+        folderTrashFailure.value = { error: failureMessage, canDeletePermanently: false };
+      } else {
+        toast.error(isPrivateFailure ? failureMessage : t('msgbox.permanent_delete.folder_error'));
+      }
+      console.error('Failed to delete folder:', error);
     }
+    if (disposed || target.libraryId !== libConfig._libraryId) return;
+    if (deleteErrored && deletePermanently.value) return;
+    if (!deletePermanently.value && folderTrashFailure.value) {
+      showTrashFolderMsgbox.value = false;
+      showTrashFailedFolderMsgbox.value = true;
+      return;
+    }
+    const isDeleted = !!deleteResult;
+    if (isDeleted) {
+      const deletedFolderPath = target.path;
 
-    // Navigate to parent folder (derive parent path from deleted folder's path)
-    const lastSlashIndex = deletedFolderPath.lastIndexOf('/');
-    const parentPath = lastSlashIndex > 0 ? deletedFolderPath.substring(0, lastSlashIndex) : props.rootPath;
+      // The deleted folder is a direct child of props.children in this component's context
+      // (since the ContextMenu is rendered for each child in the v-for loop)
+      // So we can directly remove it from props.children using splice
+      if (props.children) {
+        const index = (props.children as Folder[]).findIndex((child: Folder) => child.path === deletedFolderPath);
+        if (index !== -1) {
+          (props.children as Folder[]).splice(index, 1);
+        }
+      }
+
+      // Navigate to parent folder (derive parent path from deleted folder's path)
+      const lastSlashIndex = deletedFolderPath.lastIndexOf('/');
+      const parentPath = lastSlashIndex > 0 ? deletedFolderPath.substring(0, lastSlashIndex) : props.rootPath;
+      selection.folderPath.value = parentPath;
+
+      // Try to find parent folder to get its id
+      const parentFolder = getFolderByPath(props.children, parentPath);
+      if (parentFolder) {
+        selection.folderId.value = parentFolder.id;
+      }
+
+      showTrashFolderMsgbox.value = false;
+      toast.success(
+        deletePermanently.value
+          ? t('msgbox.permanent_delete.folder_success', { folder: folderName })
+          : t('msgbox.move_to_trash.folder_success', { folder: folderName })
+      );
+      if (props.showFolderActions) {
+        await selection.expandAndSelectFolder(props.albumId, parentPath);
+        await tauriEmit('albums-refreshed', { albums: await getAllAlbums() });
+        await tauriEmit('library-total-refreshed', { source: 'album-folder' });
+        await tauriEmit('refresh-content');
+      }
+    } else {
+      toast.error(
+        deletePermanently.value
+          ? t('msgbox.permanent_delete.folder_error')
+          : t('msgbox.move_to_trash.folder_error')
+      );
+    }
+  } finally {
+    isDeletingFolder.value = false;
+  }
+};
+
+/// Permanently delete the captured folder after the trash attempt was inconclusive.
+const confirmTrashFailedFolderDelete = async () => {
+  const target = pendingFolderDelete.value;
+  if (!target || isDeletingFolder.value || target.libraryId !== libConfig._libraryId) return;
+  if (folderTrashFailure.value?.canDeletePermanently !== true) return;
+  isDeletingFolder.value = true;
+  try {
+    const folderName = target.name;
+    const deletedCount = await deleteFolderPermanently(target.path, target.libraryId, target.identity);
+    if (disposed || target.libraryId !== libConfig._libraryId) return;
+    if (!deletedCount) {
+      toast.error(t('msgbox.permanent_delete.folder_error'));
+      return;
+    }
+    const index = props.children
+      ? (props.children as Folder[]).findIndex((child: Folder) => child.path === target.path)
+      : -1;
+    if (index !== -1) (props.children as Folder[]).splice(index, 1);
+    // Navigate to the parent folder, which is still part of this component's tree.
+    const lastSlashIndex = target.path.lastIndexOf('/');
+    const parentPath = lastSlashIndex > 0 ? target.path.substring(0, lastSlashIndex) : props.rootPath;
     selection.folderPath.value = parentPath;
-
-    // Try to find parent folder to get its id
     const parentFolder = getFolderByPath(props.children, parentPath);
-    if (parentFolder) {
-      selection.folderId.value = parentFolder.id;
-    }
-
+    if (parentFolder) selection.folderId.value = parentFolder.id;
+    showTrashFailedFolderMsgbox.value = false;
     showTrashFolderMsgbox.value = false;
-    toast.success(
-      deletePermanently.value
-        ? t('msgbox.permanent_delete.folder_success', { folder: folderName })
-        : t('msgbox.move_to_trash.folder_success', { folder: folderName })
-    );
+    toast.success(t('msgbox.permanent_delete.folder_success', { folder: folderName }));
     if (props.showFolderActions) {
       await selection.expandAndSelectFolder(props.albumId, parentPath);
       await tauriEmit('albums-refreshed', { albums: await getAllAlbums() });
       await tauriEmit('library-total-refreshed', { source: 'album-folder' });
       await tauriEmit('refresh-content');
     }
-  } else {
-    toast.error(
-      deletePermanently.value
-        ? t('msgbox.permanent_delete.folder_error')
-        : t('msgbox.move_to_trash.folder_error')
-    );
-  }
-};
-
-const confirmTrashFailedFolderDelete = async () => {
-  const previousDeletePermanently = deletePermanently.value;
-  const previousPermanentDeleteChecked = permanentDeleteChecked.value;
-  showTrashFailedFolderMsgbox.value = false;
-  deletePermanently.value = true;
-  try {
-    await clickTrashFolder();
+  } catch (error) {
+    console.error('Failed to permanently delete folder:', error);
+    if (!disposed) toast.error(t('msgbox.permanent_delete.folder_error'));
   } finally {
-    deletePermanently.value = previousDeletePermanently;
-    permanentDeleteChecked.value = previousPermanentDeleteChecked;
+    isDeletingFolder.value = false;
   }
 };
 

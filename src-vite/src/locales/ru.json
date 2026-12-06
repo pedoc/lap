@@ -1,58 +1,4 @@
 {
-  "sidebar": {
-    "home": "Главная",
-    "library": "Библиотека",
-    "album": "Альбомы",
-    "search": "Поиск",
-    "rating": "Оценки",
-    "tag": "Теги",
-    "calendar": "Календарь",
-    "location": "Места",
-    "people": "Люди",
-    "camera": "Камеры",
-    "map": "Карта",
-    "settings": "Настройки"
-  },
-  "collection": {
-    "title": "Коллекции",
-    "add": "Новая коллекция",
-    "edit_collections": "Изменить коллекции",
-    "recent": "Недавние коллекции",
-    "search": "Поиск коллекций",
-    "enter_new_collection_name": "Название новой коллекции",
-    "not_found": "Коллекции не найдены",
-    "name_exists": "Коллекция с таким именем уже существует",
-    "name_save_failed": "Не удалось сохранить имя коллекции",
-    "default_name": "Коллекция {index}",
-    "expand": "Развернуть",
-    "collapse": "Свернуть",
-    "rename": "Переименовать",
-    "reorder": "Изменить порядок",
-    "delete": "Удалить",
-    "delete_confirm_title": "Удалить коллекцию",
-    "delete_confirm_message": "Удалить \"{name}\"? Файлы в коллекции удалены не будут.",
-    "delete_confirm_ok": "Удалить",
-    "empty_content": "Коллекция пуста",
-    "drop_here": "Перетаскивайте сюда файлы",
-    "drop_action": "Добавить",
-    "drop_title_hint": "Перетащите для добавления",
-    "empty_drop_hint": "Перетащите элементы в коллекцию, чтобы их добавить.",
-    "added_toast": "Добавлено файлов в коллекцию: {count}",
-    "add_failed_toast": "Не удалось добавить файлы в коллекции ({count})",
-    "already_exists_toast": "Файлов в коллекции: {count}",
-    "clear": "Очистить коллекцию",
-    "clear_confirm_title": "Очистить коллекцию",
-    "clear_confirm_message": "Удалить все файлы из \"{name}\"? Сами файлы не будут удалены.",
-    "clear_confirm_ok": "Очистить",
-    "removed_toast": "Удалено файлов из коллекции: {count}"
-  },
-  "library": {
-    "all_files": "Все файлы",
-    "on_this_day": "В этот день",
-    "review": "Проверка",
-    "database_corrupted": "База данных этой библиотеки повреждена",
-    "database_corrupted_hint": "Попробуйте переключиться на другую библиотеку."
-  },
   "album": {
     "drop": {
       "add": "Перетащите папку, чтобы добавить",
@@ -72,10 +18,6 @@
       "title": "Папка недоступна",
       "description": "Подключите накопитель повторно или проверьте расположение папки."
     },
-    "folder_not_found": {
-      "title": "Папка не найдена",
-      "description": "Возможно, папка была перемещена или удалена. Обновите родительскую папку."
-    },
     "edit": {
       "title_add": "Новый альбом",
       "title": "Редактировать альбом",
@@ -84,7 +26,7 @@
       "name": "Имя",
       "description": "Описание",
       "description_placeholder": "Введите описание альбома",
-      "images": "Фотографии",
+      "images": "Изображения",
       "videos": "Видео",
       "section_general": "Общее",
       "section_scan": "Статус сканирования",
@@ -109,7 +51,6 @@
       "last_scan_time": "Последнее сканирование",
       "tab_general": "Общие",
       "file_types": "Исключать типы файлов",
-      "photos": "Фото",
       "raw": "RAW",
       "file_types_required": "Оставьте хотя бы один тип файлов включённым.",
       "pixel_filter": "Исключать маленькие изображения",
@@ -125,10 +66,6 @@
       "save_failed": "Не удалось сохранить настройки альбома. Попробуйте ещё раз.",
       "file_types_hint": "Выбранные типы файлов исключаются из этого альбома.",
       "tab_exclusions": "Исключения"
-    },
-    "no_albums": {
-      "title": "Нет альбомов",
-      "description": "Добавьте альбом с фотографиями или видео"
     },
     "no_smart_albums": {
       "description": "Создавайте смарт-альбомы из настраиваемых правил запроса."
@@ -148,6 +85,9 @@
       "add_rule": "Добавить правило",
       "rules_count": "Правила: {count}/{max}",
       "remove_rule": "Удалить правило",
+      "search_options": "Фильтр…",
+      "no_matches": "Нет совпадений",
+      "select_value": "Выбрать…",
       "group": "Группировка",
       "sort": "Сортировка",
       "order": "Порядок",
@@ -187,6 +127,8 @@
         "live_motion_photos": "Живые и динамические фото"
       },
       "operators": {
+        "in_period": "за период",
+        "on": "в день",
         "is": "=",
         "is_not": "≠",
         "gt": ">",
@@ -231,151 +173,6 @@
       }
     }
   },
-  "offline": {
-    "cloud_only": "Доступен только в сети",
-    "cloud_only_pending": "Доступен только в сети — сведения о файле неполные",
-    "original_unavailable": "Исходный файл недоступен",
-    "requires_original": "Требуется исходный файл. Подключите устройство хранения заново."
-  },
-  "import_files": {
-    "title": "Импорт файлов",
-    "media": "Поддерживаемые медиафайлы",
-    "progress": "Импорт файлов: {processed} / {total}…",
-    "summary": "Импортировано: {imported} · Ошибок: {failed}",
-    "formats_failed": "Не удалось загрузить поддерживаемые форматы файлов.",
-    "destination_unavailable": "Папка назначения недоступна.",
-    "copy_failed": "Не удалось импортировать этот файл."
-  },
-  "import_organize": {
-    "section_folders": "Выбор папки",
-    "section_status": "Состояние импорта",
-    "to_import": "К импорту",
-    "files_progress": "{processed} / {total} файлов ({size})",
-    "source": "Источник",
-    "source_placeholder": "Выберите исходную папку",
-    "destination": "Назначение",
-    "folder_layout": "Структура папок",
-    "layout_day": "По дням — YYYY/YYYY-MM-DD",
-    "layout_month": "По месяцам — YYYY/YYYY-MM",
-    "layout_year": "По годам — YYYY",
-    "layout_none": "Одна папка",
-    "import": "Импортировать",
-    "preparing": "Подготовка импорта",
-    "importing": "Импорт файлов",
-    "complete": "Импорт завершён",
-    "cancelled": "Импорт отменён",
-    "continue": "Продолжить",
-    "imported": "Импортировано: {count}",
-    "skipped": "Пропущено: {count}",
-    "failed": "Ошибок: {count}",
-    "error_nested": "Исходная и целевая папки не могут содержаться одна в другой",
-    "error_destination_outside": "Целевая папка должна находиться внутри альбома",
-    "error_source": "Невозможно получить доступ к исходной папке",
-    "error_failed": "Не удалось импортировать: {message}"
-  },
-  "welcome": {
-    "add_album_title": "Начните с нового альбома",
-    "add_album_description": "Выберите папку и позвольте Lap упорядочить ваши фото и видео.",
-    "smart_album_title": "Упорядочивайте объекты с помощью смарт-альбомов",
-    "smart_album_description": "Для автоматической группировки подходящих фото используйте правила.",
-    "collection_title": "Группируйте фото по коллекциям",
-    "collection_description": "Собирайте фото для события или проекта, добавляя их перетаскиванием без перемещения оригиналов."
-  },
-  "search": {
-    "title": "Поиск",
-    "similar_images": "Связанные фотографии",
-    "image_search_placeholder": "Поиск изображений, имён файлов или описаний",
-    "matches": "Совпадения",
-    "unknown_location": "Неизвестное место",
-    "unknown_camera": "Неизвестная камера",
-    "unknown_lens": "Неизвестный объектив",
-    "semantic_matches": "Визуальные совпадения",
-    "text_matches": "Текстовые совпадения",
-    "index": {
-      "wait_index": "В очереди на сканирование",
-      "indexing": "Сканирование... {count}/{total}",
-      "scan_summary": "Проиндексировано: {indexed} · Пропущено неподдерживаемых: {skipped} · Ошибок: {failed}",
-      "discovering": "Сканирование альбома... {count}/{total}",
-      "preparing_previews": "Подготовка предпросмотра... {count}/{total}",
-      "preparing_search": "Подготовка поиска... {count}/{total}",
-      "complete": "Сканирование завершено",
-      "complete_with_issues": "Сканирование завершено, ошибок: {count}",
-      "paused": "Сканирование приостановлено",
-      "description": "Создание миниатюр для поиска и предпросмотра. Это может занять несколько минут.",
-      "cancel": "Отменить сканирование",
-      "recovery": {
-        "title": "Сканирование прервано",
-        "continue": "Продолжить",
-        "skip": "Пропустить",
-        "skip_once": "Пропустить этот файл и продолжить",
-        "file_label": "Последний просканированный файл",
-        "message": "Предыдущее сканирование завершилось некорректно.",
-        "message_with_file": "Предыдущее сканирование завершилось некорректно.\n\nПоследний просканированный файл:\n{file}\n\nЕсли продолжить, Lap пропустит этот файл один раз и возобновит сканирование."
-      }
-    }
-  },
-  "face_index": {
-    "start": "Индексировать лица",
-    "indexing": "Индексация лиц... {current}/{total}",
-    "clustering": "Кластеризация...",
-    "faces_found": "Найдено лиц: {count}",
-    "cluster_graph": "Построение графика сходства: {percent}%",
-    "cluster_iterate": "Итерация {current}/{total}",
-    "cluster_converged": "Сходимость на {current}",
-    "cluster_assign": "Создание персоны {current}/{total}",
-    "cluster_thumbnail": "Создание миниатюр...",
-    "cancel": "Отмена",
-    "incomplete": "Не завершено (осталось фото: {count})",
-    "resume": "Продолжить"
-  },
-  "favorite": {
-    "title": "Избранное",
-    "files": "Избранные файлы",
-    "folders": "Избранные папки"
-  },
-  "rating": {
-    "title": "Оценки",
-    "unrated": "Без оценки",
-    "all_rated": "Все оценённые",
-    "rated": "С оценкой",
-    "mixed": "Разные",
-    "clear_rating": "Сбросить оценку",
-    "five_stars": "5 звёзд",
-    "four_stars": "4 звезды",
-    "three_stars": "3 звезды",
-    "two_stars": "2 звезды",
-    "one_star": "1 звезда"
-  },
-  "culling": {
-    "title": "Отбор",
-    "picks": "Отобранные",
-    "rejected": "Отклонённые",
-    "unreviewed": "Непросмотренные"
-  },
-  "tag": {
-    "title": "Теги",
-    "delete_tag": "Удалить тег",
-    "edit_tag": "Изменить теги",
-    "search_tags": "Найти теги",
-    "enter_new_tag_name": "Новое имя тега",
-    "not_found": "Теги не найдены",
-    "name_exists": "Тег с таким именем уже существует",
-    "name_save_failed": "Не удалось сохранить имя тега",
-    "load_failed": "Не удалось загрузить состояние тегов. Закройте это окно и повторите попытку."
-  },
-  "subject": {
-    "title": "Сюжеты",
-    "items": {
-      "family": "Семья",
-      "portraits": "Портреты",
-      "kids": "Дети",
-      "pets": "Питомцы",
-      "food": "Еда",
-      "sports": "Спорт",
-      "landscape": "Пейзаж",
-      "night": "Ночь"
-    }
-  },
   "calendar": {
     "title": "Календарь",
     "tabs": {
@@ -383,13 +180,6 @@
       "months": "Месяцы",
       "days": "Дни"
     },
-    "day": "День",
-    "week": "Неделя",
-    "month": "Месяц",
-    "year": "Год",
-    "today": "Сегодня",
-    "monthly": "По месяцам",
-    "daily": "По дням",
     "weekdays": [
       "Вс",
       "Пн",
@@ -398,15 +188,6 @@
       "Чт",
       "Пт",
       "Сб"
-    ],
-    "weekdays_long": [
-      "Воскресенье",
-      "Понедельник",
-      "Вторник",
-      "Среда",
-      "Четверг",
-      "Пятница",
-      "Суббота"
     ],
     "months": [
       "Янв",
@@ -437,136 +218,333 @@
       "Декабрь"
     ]
   },
-  "toolbar": {
-    "search": {
-      "title": "Поиск",
-      "placeholder": "Имя файла"
+  "collection": {
+    "title": "Коллекции",
+    "add": "Новая коллекция",
+    "edit_collections": "Изменить коллекции",
+    "search": "Поиск коллекций",
+    "not_found": "Коллекции не найдены",
+    "name_exists": "Коллекция с таким именем уже существует",
+    "name_save_failed": "Не удалось сохранить имя коллекции",
+    "default_name": "Коллекция {index}",
+    "rename": "Переименовать",
+    "reorder": "Изменить порядок",
+    "delete": "Удалить",
+    "delete_confirm_title": "Удалить коллекцию",
+    "delete_confirm_message": "Удалить \"{name}\"? Файлы в коллекции удалены не будут.",
+    "delete_confirm_ok": "Удалить",
+    "empty_content": "Коллекция пуста",
+    "drop_here": "Перетаскивайте сюда файлы",
+    "drop_action": "Добавить",
+    "drop_title_hint": "Перетащите для добавления",
+    "added_toast": "Добавлено элементов в коллекцию: {count}",
+    "add_failed_toast": "Не удалось добавить элементы в коллекции ({count})",
+    "already_exists_toast": "Элементов уже в коллекции: {count}",
+    "clear": "Очистить коллекцию",
+    "clear_confirm_title": "Очистить коллекцию",
+    "clear_confirm_message": "Удалить все файлы из \"{name}\"? Сами файлы не будут удалены.",
+    "clear_confirm_ok": "Очистить",
+    "removed_toast": "Удалено элементов из коллекции: {count}"
+  },
+  "culling": {
+    "title": "Отбор",
+    "picks": "Отобранные",
+    "rejected": "Отклонённые",
+    "unreviewed": "Непросмотренные"
+  },
+  "assign_tags": {
+    "recent_link": "Недавние",
+    "title": "Назначить теги"
+  },
+  "face_index": {
+    "indexing": "Индексация лиц... {current}/{total}",
+    "clustering": "Кластеризация...",
+    "faces_found": "Найдено лиц: {count}",
+    "cluster_graph": "Построение графика сходства: {percent}%",
+    "cluster_iterate": "Итерация {current}/{total}",
+    "cluster_converged": "Сходимость на {current}",
+    "cluster_assign": "Создание персоны {current}/{total}",
+    "cluster_thumbnail": "Создание миниатюр...",
+    "cancel": "Отмена",
+    "incomplete": "Не завершено (осталось фото: {count})",
+    "resume": "Продолжить"
+  },
+  "favorite": {
+    "files": "Избранное"
+  },
+  "file_info": {
+    "add_metadata": "Добавить: {field}…",
+    "metadata_placeholders": {
+      "e_title": "Краткий заголовок",
+      "e_headline": "Заголовок для публикации",
+      "comments": "Опишите содержимое или добавьте контекст",
+      "e_artist": "Имя",
+      "e_artist_hint": "По одному в строке",
+      "e_copyright": "© {year} Имя"
     },
-    "filter": {
-      "select_mode": "Множественный выбор",
-      "select_files": "Выбрать файлы",
-      "show_selection_panel": "Открыть панель множественного выбора",
-      "hide_selection_panel": "Свернуть панель множественного выбора",
-      "exit_select_mode": "Выйти из режима множественного выбора",
-      "select_count": "Выбрано: {count}",
-      "group_type_options": [
-        "Нет",
-        "Папка",
-        "День",
-        "Месяц",
-        "Оценка",
-        "Место",
-        "Камера",
-        "Объектив",
-        "Год",
-        "Тип файла",
-        "Отбор"
-      ],
-      "sort_type_options": [
-        "Дата съёмки",
-        "Дата создания",
-        "Дата изменения",
-        "Имя",
-        "Размер",
-        "Измерение",
-        "Длительность",
-        "Случайно",
-        "Добавление"
-      ],
-      "similarity": "Сходство",
-      "sort_order_options": [
-        "По возрастанию",
-        "По убыванию"
-      ],
-      "file_type_options": [
-        "Все",
-        "Фотографии",
-        "RAW-файлы",
-        "Видео"
-      ],
-      "file_type_other": "Другое"
+    "edit_metadata_no_fields": "Перед редактированием метаданных выберите хотя бы одно поле раздела «Организация» в настройках полей.",
+    "edit_metadata": "Редактировать метаданные",
+    "metadata_save_failed": "Не удалось сохранить метаданные",
+    "paths_copied": "Скопировано путей к файлам в буфер обмена: {count}",
+    "copy_path": "Копировать путь к файлу",
+    "copy_path_failed": "Не удалось скопировать путь",
+    "field_preset": "Видимые поля",
+    "fields_default": "По умолчанию",
+    "fields_all": "Показать все",
+    "fields_custom": "Настроить",
+    "hide_empty_fields": "Автоматически скрывать пустые поля",
+    "customize_fields": "Настроить поля",
+    "title": "Информация",
+    "preview": "Предпросмотр",
+    "thumbnail": "Миниатюра",
+    "change_thumbnail": "Изменить миниатюру",
+    "histogram": "Гистограмма",
+    "general": "Общее",
+    "metadata": "Метаданные",
+    "map": "Карта",
+    "open_apple_maps": "Открыть в Картах Apple",
+    "empty_title": "Не выбран файл",
+    "empty_desc": "Выберите файл, чтобы просмотреть его сведения и метаданные.",
+    "album_name": "Альбом",
+    "name": "Имя",
+    "folder": "Папка",
+    "dimension": "Размеры",
+    "size": "Размер",
+    "created_at": "Создано",
+    "modified_at": "Изменено",
+    "last_scan_time": "Последнее сканирование",
+    "camera": "Камера",
+    "taken_at": "Снято",
+    "lens": "Объектив",
+    "geo_location": "Место",
+    "comment": "Описание",
+    "capture_settings": "Экспозиция",
+    "organization": "Организация",
+    "file": "Файл",
+    "capture": "Съёмка",
+    "source_metadata": "Прочие сведения",
+    "detail_fields": {
+      "highlightCorrection": "Коррекция светов",
+      "title": "Название",
+      "headline": "Заголовок материала",
+      "creator": "Автор",
+      "copyright": "Авторские права",
+      "credit": "Поставщик",
+      "source": "Источник",
+      "usageTerms": "Условия использования",
+      "rightsUrl": "Ссылка на авторские права",
+      "software": "Программа",
+      "flash": "Вспышка",
+      "whiteBalance": "Баланс белого",
+      "exposureMode": "Режим экспозиции",
+      "exposureProgram": "Программа экспозиции",
+      "meteringMode": "Экспозамер",
+      "focalLength35mm": "Эквивалент 35 мм",
+      "timeZone": "Часовой пояс съёмки",
+      "direction": "Направление съёмки",
+      "directionRef": "Отсчёт севера",
+      "iccProfile": "Профиль ICC",
+      "colorSpace": "Цветовое пространство",
+      "bitDepth": "Глубина цвета",
+      "filmSimulation": "Моделирование плёнки",
+      "dynamicRange": "Динамический диапазон",
+      "highlightTone": "Тон светов",
+      "shadowTone": "Тон теней",
+      "saturation": "Цвет",
+      "sharpness": "Резкость",
+      "noiseReduction": "Шумоподавление",
+      "clarity": "Чёткость",
+      "whiteBalanceShift": "Сдвиг ББ",
+      "grainEffect": "Эффект зерна",
+      "colorChromeEffect": "Эффект Color Chrome",
+      "colorChromeFxBlue": "Color Chrome Синий",
+      "focusMode": "Режим фокусировки",
+      "driveMode": "Режим съёмки",
+      "imageStabilization": "Стабилизация",
+      "pictureStyle": "Стиль изображения",
+      "pictureControl": "Режим Picture Control",
+      "creativeStyle": "Творческий стиль",
+      "pictureProfile": "Профиль изображения",
+      "pictureEffect": "Эффект рисунка",
+      "photoStyle": "Фотостиль",
+      "autoLightingOptimizer": "Автокоррекция яркости",
+      "highlightTonePriority": "Приоритет светов",
+      "activeDLighting": "Активный D-Lighting",
+      "dynamicRangeOptimizer": "Оптимизатор динамического диапазона",
+      "intelligentDRange": "Интеллектуальный динамический диапазон",
+      "pictureMode": "Режим изображения",
+      "artFilter": "Художественный фильтр",
+      "gradation": "Градация",
+      "imageTone": "Тон изображения",
+      "dynamicRangeExpansion": "Коррекция светов",
+      "shadowCorrection": "Коррекция теней",
+      "contrast": "Контрастность",
+      "shutterCount": "Счётчик затвора"
     },
-    "tooltip": {
-      "restore": "Восстановить",
-      "refresh": "Обновить",
-      "show_info": "Показать информацию",
-      "hide_info": "Скрыть информацию",
-      "open_dedup": "Найти дубликаты и похожие фото",
-      "clear_history": "Очистить историю",
-      "index_faces": "Индексировать лица",
-      "sort": "Сортировка",
-      "monthly": "По месяцам",
-      "daily": "По дням",
-      "time_asc": "Время по возрастанию",
-      "time_desc": "Время по убыванию",
-      "back": "Назад",
-      "scanning": "Сканирование…",
-      "scan_paused": "Сканирование на паузе",
-      "scan_queued": "В очереди на сканирование"
+    "metadata_details_retry": "Не удалось прочитать метаданные. Нажмите, чтобы повторить.",
+    "true_north": "Истинный север",
+    "magnetic_north": "Магнитный север",
+    "camera_settings": "Настройки камеры",
+    "show_camera_parameters": "Показывать параметры камеры",
+    "camera_settings_hint": "Показывает параметры камеры, записанные в фотографии. Доступные поля зависят от производителя.",
+    "all_brands": "Все"
+  },
+  "format": {
+    "relative_time": {
+      "just_now": "только что",
+      "seconds": "{count} сек назад",
+      "minutes": "{count} мин назад",
+      "hours": "{count} ч назад",
+      "days": "{count} дн. назад",
+      "weeks": "{count} нед. назад",
+      "months": "{count} мес. назад",
+      "years": "{count} г. назад"
     }
   },
+  "image_viewer": {
+    "sharpness_grid": "Сетка резкости в навигаторе",
+    "sharpness_grid_hint": "Выделяет резкие области в навигаторе",
+    "live": "LIVE",
+    "motion": "ДВИЖЕНИЕ",
+    "title": "Просмотр изображений",
+    "media_server_unavailable": "Не удалось загрузить оригиналы фотографий и видео. Перезапустите Lap и повторите попытку.",
+    "failed": "Не удалось загрузить фото. Файл отсутствует или повреждён.",
+    "raw_render_unavailable": "Не удалось отрендерить этот RAW; показан встроенный предпросмотр.",
+    "af_unavailable": "Для этого изображения нет поддерживаемых данных автофокуса",
+    "toolbar": {
+      "prev": "Пред.",
+      "next": "След.",
+      "slide_show": "Слайд-шоу",
+      "pause": "Пауза",
+      "zoom_in": "Увеличить",
+      "zoom_out": "Уменьшить",
+      "zoom_fit": "По размеру окна",
+      "zoom_fit_short": "Впис.",
+      "af_area": "Показать области автофокуса",
+      "fullscreen": "Полный экран",
+      "exit_fullscreen": "Обычный режим",
+      "pin": "Закрепить",
+      "unpin": "Открепить",
+      "close": "Закрыть",
+      "sync_viewport_on": "Связать масштабирование и перемещение",
+      "sync_viewport_off": "Отвязать масштабирование и перемещение"
+    }
+  },
+  "import_files": {
+    "title": "Импорт файлов",
+    "media": "Поддерживаемые медиафайлы",
+    "progress": "Импорт файлов: {processed} / {total}…",
+    "summary": "Импортировано: {imported} · Ошибок: {failed}",
+    "formats_failed": "Не удалось загрузить поддерживаемые форматы файлов.",
+    "destination_unavailable": "Папка назначения недоступна.",
+    "copy_failed": "Не удалось импортировать этот файл."
+  },
+  "import_organize": {
+    "title": "Импортировать папку",
+    "section_folders": "Выбор папки",
+    "section_status": "Состояние импорта",
+    "to_import": "К импорту",
+    "files_progress": "{processed} / {total} элементов ({size})",
+    "source": "Источник",
+    "source_placeholder": "Выберите исходную папку",
+    "destination": "Назначение",
+    "folder_layout": "Структура папок",
+    "layout_day": "По дням — YYYY/YYYY-MM-DD",
+    "layout_month": "По месяцам — YYYY/YYYY-MM",
+    "layout_year": "По годам — YYYY",
+    "layout_structure": "Сохранить структуру папок",
+    "import": "Импортировать",
+    "preparing": "Подготовка импорта",
+    "importing": "Импорт элементов",
+    "complete": "Импорт завершён",
+    "cancelled": "Импорт отменён",
+    "continue": "Продолжить",
+    "imported": "Импортировано: {count}",
+    "skipped": "Пропущено: {count}",
+    "failed": "Ошибок: {count}",
+    "error_nested": "Исходная и целевая папки не могут содержаться одна в другой",
+    "error_destination_outside": "Целевая папка должна находиться внутри альбома",
+    "error_source": "Невозможно получить доступ к исходной папке",
+    "error_failed": "Не удалось импортировать: {message}"
+  },
   "info_panel": {
-    "tabs": [
-      "Инфо",
-      "Настройка"
-    ],
-    "empty_title": "Этот список пуст",
-    "empty_desc": "Добавьте файлы или обновите текущий фильтр, чтобы здесь появились элементы.",
-    "select_hint": "Не выбраны файлы",
+    "select_hint": "Не выбраны элементы",
     "deselect": "Отменить выбор",
-    "select_mode_entered": "Включён режим множественного выбора",
-    "selection_load_failed": "Не удалось загрузить все файлы для выбора. Повторите попытку.",
+    "selection_load_failed": "Не удалось загрузить все элементы для выбора. Повторите попытку.",
+    "file_action_unavailable": "Этот файл больше недоступен в главном окне.",
     "large_batch": {
       "title": "Подтвердить групповую операцию",
-      "content": "Файлов для обработки: {count}. Это может занять некоторое время. Продолжить?",
+      "content": "Элементов для обработки: {count}. Это может занять некоторое время. Продолжить?",
       "ok": "Продолжить"
     },
     "drag_action": {
       "copy": "Скопировать",
       "move": "Переместить"
     },
-    "edit_disabled": "Выберите одно фото для редактирования",
-    "type_image": "Фото",
-    "type_images": "Фотографии",
+    "type_image": "Изображение",
+    "type_images": "Изображения",
     "type_video": "Видео",
     "type_videos": "Видео",
     "select_title": "Выбор",
+    "bulk_actions": "Массовые действия",
+    "selected_items": "Выбранные элементы",
     "favorite_all": "Избранное",
     "unfavorite_all": "Убрать",
-    "action": "Действие",
     "file_actions": "Операции с файлами",
+    "more": "Ещё…",
     "organize": "Упорядочить",
     "more_actions": "Другие действия",
-    "tag_all": "Тег",
     "dedup": {
+      "trash_selected": "Переместить выбранные в корзину",
+      "delete_selected": "Удалить выбранные",
+      "keep_rules": {
+        "description": "Файлы автоматически сохраняются согласно указанному ниже порядку приоритета.",
+        "title": "Правила сохранения",
+        "folders": "Предпочтительные папки",
+        "subfolders": "Включая подпапки. Выше в списке — выше приоритет",
+        "folders_skipped": "Не задано, правило пропущено",
+        "add_folder": "Добавить папку",
+        "folder_already_added": "Уже добавлена",
+        "format": "Предпочтительный формат",
+        "similar_only": "Только похожие изображения",
+        "raw_first": "Сначала RAW",
+        "jpeg_heic_first": "Сначала JPEG / HEIC",
+        "size": "Предпочтительный размер",
+        "largest_dimensions": "Наивысшее разрешение",
+        "smallest_dimensions": "Наименьшее разрешение",
+        "largest_file_size": "Наибольший размер файла",
+        "smallest_file_size": "Наименьший размер файла",
+        "ignore": "Не учитывать",
+        "time": "Предпочтительная дата",
+        "created_earliest": "Создан раньше всех",
+        "created_latest": "Создан позже всех",
+        "modified_earliest": "Изменён раньше всех",
+        "modified_latest": "Изменён позже всех"
+      },
       "title": "Дубликаты",
       "tabs": {
         "exact": "Дубликаты",
-        "similar": "Похожие фото"
+        "similar": "Похожие изображения"
       },
       "scanning": "Сканирование дубликатов...",
       "error_title": "Не удалось проверить дубликаты",
-      "error_desc": "Сканирование не завершено. Обновите список файлов и повторите попытку.",
+      "error_desc": "Сканирование не завершено. Обновите список файлов и повторите попытку",
       "empty_title": "Дубликатов не обнаружено",
-      "empty_desc": "Добавьте файлы или расширьте действие фильтра.",
-      "similar_title": "Похожие фотографии появятся при следующем шаге",
-      "similar_desc": "Эта вкладка будет использоваться для визуально похожих фотографий после расширения точности поиска дубликатов.",
+      "empty_desc": "Добавьте файлы или расширьте действие фильтра",
       "similar": {
-        "description": "Найти похожие фото среди текущих.",
-        "analyze": "Анализ {count} фото",
-        "large_scan_confirm": "Проанализировать {count} фото? Это может занять несколько минут.",
+        "analyze_images": "Анализ похожих изображений",
+        "analyze": "Анализ",
+        "no_eligible_photos": "Нет изображений для анализа",
+        "large_scan_confirm": "Проанализировать {count} изображений? Это может занять несколько минут",
         "cancel": "Отмена",
         "preparing": "Подготовка текущих результатов",
         "finding_matches": "Поиск ближайших совпадений",
         "building_sets": "Создание похожих групп",
-        "analyzing": "Анализ похожих фотографий",
+        "analyzing": "Анализ похожих изображений",
         "groups_title": "Похожие группы",
         "results": "Результаты",
-        "groups_count": "Похожих групп: {count}",
-        "load_more": "Загрузить ещё",
-        "error_title": "Не удалось загрузить похожие фото",
-        "empty_title": "Похожие фото не найдены",
-        "analyze_confirm": "Анализ",
+        "error_title": "Не удалось загрузить похожие изображения",
+        "empty_title": "Похожие изображения не найдены",
         "reanalyze": "Повторить анализ"
       },
       "reclaimable_size": "Освободить",
@@ -575,127 +553,38 @@
       "actions_title": "Действия",
       "compare": "Сравнить",
       "rescan": "Пересканировать",
-      "keep_strategy": "Правило сохранения по умолчанию",
-      "keep_strategy_options": {
-        "best_quality": "Лучшее качество",
-        "oldest_created": "Самые старые по созданию",
-        "oldest_modified": "Самые старые по изменению"
-      },
       "keep_label": "Оставить",
-      "unkeep_label": "Не сохранять",
-      "delete_selected": "Удалить выбранное",
+      "trash_all": "Переместить всё в корзину",
       "delete_all": "Удалить все",
-      "move_selected_to_trash": "Удалить в Корзину ({count} выбрано · {size})",
-      "no_removable_files": "Нет удаляемых файлов для перемещения в Корзину",
-      "set_keep": "Оставить",
-      "removable_copies_summary": "Удаляемых копий: {count} · {size}",
-      "similar_photos_summary": "Похожих фото: {count} · {size}"
+      "no_removable_files": "Нет удаляемых элементов для перемещения в Корзину",
+      "removable_items_summary": "Удаляемых элементов: {count} · {size}",
+      "similar_items_summary": "Похожих элементов: {count} · {size}"
     }
   },
-  "tooltip": {
-    "loading": "Загрузка...",
-    "beta": {
-      "person": "Распознавание лиц в стадии бета-тестирования и может работать неточно."
-    },
-    "not_found": {
-      "albums": "Альбомы не найдены",
-      "files": "Файлы не найдены",
-      "image_search_failed": "Поиск изображений недоступен",
-      "image_search_failed_hint": "Проверьте доступность модели поиска изображений и повторите попытку.",
-      "image_search_language_unsupported": "Стандартная модель поиска поддерживает только английский язык",
-      "image_search_language_unsupported_hint": "Для поиска на этом языке выберите в настройках многоязычную модель.",
-      "image_files": "Фото не найдены",
-      "raw_files": "RAW-файлы не найдены",
-      "video_files": "Видео не найдены",
-      "image_raw_files": "Фото или RAW-файлы не найдены",
-      "image_video_files": "Фото или видео не найдены",
-      "raw_video_files": "RAW- и видеофайлы не найдены",
-      "folder_files": "В этой папке нет файлов",
-      "folder_files_hint": "Просмотрите вложенные папки или включите в настройках показ файлов из подпапок.",
-      "folders": "Папки не найдены",
-      "favorite_folders": "Избранные папки не найдены",
-      "favorite_folders_hint": "Добавьте папку в избранное в Альбомах, чтобы видеть здесь её файлы и подпапки",
-      "folder_excluded": "Эта папка исключена из поиска",
-      "folder_excluded_hint": "Включите эту папку в поиск через контекстное меню, чтобы видеть здесь её файлы.",
-      "tag": "Теги не найдены",
-      "tag_hint": "Добавьте теги к файлам, чтобы они появились здесь",
-      "calendar": "Нет элементов календаря",
-      "calendar_hint": "Добавьте фотографии с датой съёмки, чтобы они появились здесь",
-      "location": "Места не найдены",
-      "location_hint": "Добавьте фотографии с данными о местоположении, чтобы они появились здесь",
-      "person": "Люди не найдены",
-      "recognized_person": "Распознанных людей не найдено",
-      "person_hint": "Проиндексируйте лица в Альбомах, чтобы они появились здесь",
-      "camera": "Камеры не найдены",
-      "camera_hint": "Добавьте фотографии с метаданными камеры, чтобы они появились здесь",
-      "lens": "Объективы не найдены"
-    },
-    "set_album_cover": {
-      "success": "Обложка установлена",
-      "failed": "Ошибка установки обложки"
-    },
-    "set_desktop_wallpaper": {
-      "success": "Обои рабочего стола обновлены",
-      "failed": "Не удалось установить обои рабочего стола"
-    },
-    "refresh_subfolders": {
-      "success": "Подпапки обновлены",
-      "failed": "Не удалось обновить подпапки"
-    },
-    "copy_image": {
-      "success": "Скопировано файлов в буфер обмена: {count}",
-      "limit": "Максимум файлов, копируемых за раз: {count}.",
-      "failed": "Не удалось скопировать фото. Неподдерживаемый формат или повреждённый файл."
-    },
-    "drag_out": {
-      "too_many": "За один раз можно перетащить не более {count} файлов. Уменьшите выделение.",
-      "failed": "Не удалось начать перетаскивание. Проверьте доступность исходных файлов."
-    },
-    "open_external": {
-      "mixed_selection": "Выберите только фотографии или только видео, чтобы открыть их во внешнем редакторе.",
-      "no_app": "Не задан внешний редактор. Выберите его в настройках.",
-      "failed": "Не удалось открыть внешний редактор."
-    },
-    "save_image": {
-      "success": "Фото сохранено",
-      "save_as_success": "Фото сохранено как новый файл",
-      "failed": "Не удалось сохранить фото. Неподдерживаемый формат или повреждённый файл."
-    },
-    "update_image": {
-      "success": "Фотография обновлена из файла",
-      "failed": "Не удалось обновить фото из файла."
-    },
-    "image_viewer": {
-      "first_image": "Первое фото",
-      "last_image": "Последнее фото"
-    },
-    "album_exists": "Альбом уже существует",
-    "album_nested": "Эта папка пересекается с другим альбомом"
+  "library": {
+    "all_files": "Все файлы",
+    "on_this_day": "В этот день",
+    "recently_added": "Недавно добавленные",
+    "database_corrupted": "База данных этой библиотеки повреждена",
+    "database_corrupted_hint": "Попробуйте переключиться на другую библиотеку."
   },
-  "statusbar": {
-    "files_summary": "Файлов: {count} ({size})"
+  "map": {
+    "zoom_in": "Увеличить",
+    "zoom_out": "Уменьшить",
+    "zoom_center": "Центр",
+    "standard": "Стандарт",
+    "satellite": "Спутник",
+    "photo_count": "{count} фото",
+    "no_photos_in_view": "Нет фотографий",
+    "photos_in_view": "{count} фото в этой области"
   },
   "menu": {
-    "select": {
-      "all": "Выбрать все",
-      "none": "Снять выделение",
-      "invert": "Инвертировать"
-    },
-    "home": {
-      "delete": "Удалить",
-      "pin": "Закрепить",
-      "unpin": "Открепить"
-    },
-    "library": {
-      "add": "Новая библиотека...",
-      "edit": "Редактировать библиотеку...",
-      "manage": "Управление...",
-      "remove": "Удалить библиотеку",
-      "default": "По умолчанию"
-    },
+    "sort_more": "Ещё",
+    "group_by": "Группировать по",
     "album": {
       "add": "Новый альбом",
       "edit": "Редактировать альбом...",
+      "import_folder": "Импортировать папку…",
       "scan": "Сканировать",
       "reorder": "Изменить порядок",
       "pause_scan": "Приостановить сканирование",
@@ -703,55 +592,7 @@
       "exclude_from_search": "Исключить из поиска",
       "remove": "Удалить",
       "delete_folder": "Удалить папку",
-      "refresh_subfolders": "Обновить подпапки"
-    },
-    "file": {
-      "new_folder": "Новая папка",
-      "view_in_new_window": "В новом окне...",
-      "copy": "Скопировать в буфер",
-      "paste": "Вставить",
-      "edit_image": "Редактировать...",
-      "open_image_in_app": "Открыть фото в {app}...",
-      "open_video_in_app": "Открыть видео в {app}...",
-      "open_selected_images_in_app": "Открыть фотографии в {app}...",
-      "compare_selected_images": "Сравнить",
-      "open_selected_videos_in_app": "Открыть видео в {app}...",
-      "open_in_app": "Открыть во внешнем приложении...",
-      "manage_app": "Управление приложениями...",
-      "find_similar_images": "Найти связанные фотографии",
-      "find_person_images": "Найти этого человека",
-      "print": "Печать...",
-      "rename": "Переименовать",
-      "move_to": "Переместить в...",
-      "copy_to": "Скопировать в...",
-      "move_copy": "Переместить / скопировать",
-      "move_within_library": "Переместить в библиотеке...",
-      "move_to_folder": "Переместить в папку...",
-      "copy_to_folder": "Скопировать в папку...",
-      "move_to_trash": "Удалить в Корзину",
-      "delete": "Удалить",
-      "reveal_in_finder": "Показать в Finder...",
-      "reveal_in_file_explorer": "Показать в Проводнике...",
-      "refresh_file_info": "Обновить сведения о файле",
-      "set_album_cover": "Сделать обложкой",
-      "set_as": "Установить как",
-      "set_desktop_wallpaper": "Сделать обоями рабочего стола",
-      "show_info": "Показать информацию",
-      "remove_from_collection": "Удалить из коллекции",
-      "create_montage": "Создать коллаж",
-      "save_xmp": "Сохранить метаданные в XMP",
-      "xmp_save_success": "Метаданные XMP сохранены для {count} файлов",
-      "xmp_save_failed": "Не удалось сохранить XMP для {count} файлов",
-      "comment": "Описание…"
-    },
-    "calendar": {
-      "monthly": "Месяц",
-      "daily": "День",
-      "time_asc": "Время (возр.)",
-      "time_desc": "Время (убыв.)"
-    },
-    "location": {
-      "search": "Поиск мест"
+      "refresh_folders": "Обновить папки"
     },
     "camera_panel": {
       "camera_title": "Камеры",
@@ -759,8 +600,56 @@
       "camera_search": "Поиск камер",
       "lens_search": "Поиск объективов"
     },
-    "search": {
-      "clear_history": "Очистить историю"
+    "file": {
+      "compare_selected_images": "Сравнить...",
+      "copy": "Скопировать в буфер",
+      "copy_to": "Скопировать в...",
+      "copy_to_folder": "Скопировать в папку...",
+      "create_montage": "Создать коллаж...",
+      "delete": "Удалить",
+      "edit_image": "Редактировать...",
+      "find_person_images": "Найти этого человека",
+      "explore_same_folder": "Открыть ту же папку",
+      "find_similar_images": "Найти связанные фотографии",
+      "index_cloud_files": null,
+      "manage_app": "Управление приложениями...",
+      "move_copy": "Переместить / скопировать",
+      "move_to": "Переместить в...",
+      "move_to_folder": "Переместить в папку...",
+      "move_within_library": "Переместить в библиотеке...",
+      "new_folder": "Новая папка",
+      "open_in_app": "Открыть во внешнем приложении...",
+      "paste": "Вставить",
+      "print": "Печать...",
+      "refresh_file_info": "Обновить сведения о файле",
+      "remove_from_collection": "Удалить из коллекции",
+      "rename": "Переименовать...",
+      "reveal_in_file_explorer": "Показать в Проводнике...",
+      "reveal_in_finder": "Показать в Finder...",
+      "save_xmp": "Сохранить метаданные в XMP",
+      "set_album_cover": "Сделать обложкой",
+      "set_as": "Установить как",
+      "set_desktop_wallpaper": "Сделать обоями рабочего стола",
+      "show_info": "Показать информацию",
+      "view_in_new_window": "В новом окне...",
+      "xmp_save_failed": "Не удалось сохранить XMP для {count} файлов",
+      "xmp_save_success": "Метаданные XMP сохранены для {count} файлов"
+    },
+    "home": {
+      "delete": "Удалить"
+    },
+    "library": {
+      "manage": "Управление..."
+    },
+    "location": {
+      "search": "Поиск мест"
+    },
+    "meta": {
+      "favorite": "В избранное",
+      "unfavorite": "Убрать из избранного",
+      "tag": "Теги...",
+      "collection": "Коллекции...",
+      "rotate": "Повернуть вид"
     },
     "person": {
       "index_faces": "Индексировать лица",
@@ -768,131 +657,45 @@
       "unnamed": "Безымянный человек",
       "search": "Поиск людей"
     },
+    "search": {
+      "clear_history": "Очистить историю"
+    },
+    "select": {
+      "all": "Выбрать все",
+      "none": "Снять выделение",
+      "invert": "Инвертировать"
+    },
     "tag": {
       "rename": "Переименовать",
       "delete": "Удалить",
-      "new_group": "Новая группа",
-      "edit_group": "Изменить группу",
-      "delete_group": "Удалить группу",
-      "search": "Поиск тегов или групп",
-      "clear_search": "Очистить поиск",
-      "active_tag": "Выбранный тег в этой группе",
-      "name": "Название",
-      "locate": "Найти тег",
-      "empty": "Тегов пока нет",
-      "move_to": "Переместить в группу",
-      "delete_message": "Удалить \"{name}\"? Его теги будут перемещены в Default. Теги на файлах сохранятся.",
-      "exists_in": "Этот тег уже существует в \"{group}\".",
-      "name_exists": "Группа с таким названием уже существует.",
-      "new_tag_group": "Группа нового тега"
-    },
-    "meta": {
-      "favorite": "В избранное",
-      "unfavorite": "Убрать из избранного",
-      "tag": "Теги...",
-      "collection": "Коллекции...",
-      "comment": "Описание…",
-      "rotate": "Повернуть вид"
-    },
-    "sort": {
-      "sort_by_name": "По имени",
-      "sort_by_count": "По количеству"
+      "search": "Поиск тегов",
+      "clear_search": "Очистить поиск"
     }
   },
   "msgbox": {
-    "ok": "OK",
-    "discard": "Вернуть",
-    "reset": "Сброс",
+    "batch_rename": {
+      "rename": "Переименовать",
+      "title": "Пакетное переименование",
+      "name": "Имя",
+      "placeholder": "Новое имя",
+      "start": "Начальный номер",
+      "digits": "Разряды",
+      "no_padding": "Без нулей",
+      "preview": "Предпросмотр",
+      "count": "{count} элементов",
+      "before": "Текущее имя",
+      "after": "Новое имя",
+      "preview_limit": "Показаны первые 100 элементов. Будут переименованы все выбранные элементы.",
+      "invalid": "Введите имя и положительный целый начальный номер.",
+      "success": "Переименовано {count} элементов."
+    },
     "cancel": "Отмена",
-    "close": "Закрыть",
-    "unsaved_changes": {
-      "title": "Несохранённые изменения",
-      "message": "Есть несохранённые изменения. Сохранить их?"
-    },
-    "input": {
-      "file_name_invalid": "Недопустимые символы: \\ / : * ? \" < > |."
-    },
-    "reset_faces": {
-      "title": "Сброс индекса",
-      "content": "Удалить все данные о лицах? Это действие необратимо.",
-      "ok": "Сброс"
-    },
     "clear_search_history": {
       "title": "Очистить историю",
       "content": "Вы действительно хотите очистить историю поиска?",
       "ok": "Очистить"
     },
-    "delete_person": {
-      "title": "Удалить персону",
-      "content": "Удалить '{person}'?",
-      "ok": "Удалить"
-    },
-    "drop_import": {
-      "title": "Невозможно импортировать файлы",
-      "message": "Сначала выберите альбом. Файлы можно импортировать только в определённый альбом.",
-      "success": "Импортировано файлов: {count}",
-      "no_clipboard_image": "В буфере обмена нет изображения.",
-      "overlay": "Перетащите файлы для импорта",
-      "no_files": "Не удалось импортировать файлы. Убедитесь, что вы добавляете поддерживаемые фото."
-    },
-    "manage_libraries": {
-      "title": "Управление библиотеками",
-      "libraries": "Библиотеки",
-      "name": "Имя",
-      "visible": "Видимость",
-      "action": "Действие",
-      "default": "По умолчанию",
-      "current": "Текущая",
-      "show": "Показать",
-      "hide": "Скрыть",
-      "hidden": "Скрыто",
-      "remove": "Удалить",
-      "reorder": "Изменить порядок",
-      "rename": "Переименовать",
-      "switch_to": "Переключить на",
-      "add_new": "Новая библиотека",
-      "add": "Добавить",
-      "placeholder": "Имя библиотеки",
-      "max_limit_reached": "Достигнут лимит",
-      "created_at_lower": "создано",
-      "calculating_stats": "Подсчёт размера библиотеки...",
-      "unable_to_load": "Не удалось загрузить",
-      "library_file_path": "Путь к файлу",
-      "library_file_size": "Размер файла",
-      "created_at": "Создано",
-      "clean_cache": "Очистить неиспользуемый кэш",
-      "cache_cleaned": "Очищено миниатюр: {count}, освобождено {size}.",
-      "cache_size": "кэш миниатюр {size}"
-    },
-    "remove_library": {
-      "title": "Удалить библиотеку",
-      "content": "Удалить '{library}'? Файл с базой данных будет удалён.",
-      "ok": "Удалить",
-      "success": "Библиотека '{library}' удалена.",
-      "error": "Не удалось удалить библиотеку."
-    },
-    "remove_album": {
-      "title": "Удалить альбом",
-      "content": "Альбом '{album}' будет удалён. Сами файлы останутся.",
-      "ok": "Удалить"
-    },
-    "rename_folder": {
-      "title": "Переименовать папку",
-      "content": "Новое имя:",
-      "ok": "Переименовать",
-      "error": "Не удалось переименовать папку."
-    },
-    "new_folder": {
-      "title": "Новая папка",
-      "error": "Не удалось создать папку."
-    },
-    "move_to": {
-      "title": "Переместить '{source}'",
-      "content": "Выберите целевую папку:",
-      "ok": "Переместить",
-      "success": "'{source}' перемещён в '{dest}'.",
-      "error": "Не удалось переместить '{source}' в '{dest}'."
-    },
+    "close": "Закрыть",
     "copy_to": {
       "title": "Скопировать '{source}'",
       "content": "Выберите целевую папку:",
@@ -900,19 +703,29 @@
       "success": "'{source}' скопирован в '{dest}'.",
       "error": "Не удалось скопировать '{source}' в '{dest}'."
     },
-    "move_to_folder": {
-      "title": "Переместить в папку",
-      "confirm_title": "Переместить за пределы библиотеки?",
-      "warning": "Переместить '{source}' в:\n{dest}\n\nЭти элементы будут удалены из текущей библиотеки.",
-      "ok": "Переместить",
-      "success": "'{source}' перемещён в '{dest}'.",
-      "error": "Не удалось переместить '{source}' в '{dest}'."
-    },
     "copy_to_folder": {
       "title": "Скопировать в папку",
       "success": "'{source}' скопирован в '{dest}'.",
       "error": "Не удалось скопировать '{source}' в '{dest}'.",
       "index_error": "Файлы скопированы ({count} шт.), но их не удалось добавить в индекс библиотеки."
+    },
+    "delete_person": {
+      "title": "Удалить персону",
+      "content": "Удалить '{person}'?",
+      "ok": "Удалить"
+    },
+    "delete_tag": {
+      "title": "Удалить «{tag}»?",
+      "ok": "Удалить"
+    },
+    "discard": "Вернуть",
+    "drop_import": {
+      "title": "Невозможно импортировать файлы",
+      "message": "Сначала выберите альбом. Файлы можно импортировать только в определённый альбом.",
+      "success": "Импортировано файлов: {count}",
+      "no_clipboard_image": "В буфере обмена нет изображения.",
+      "overlay": "Перетащите файлы для импорта",
+      "no_files": "Не удалось импортировать файлы. Убедитесь, что вы добавляете поддерживаемые фото."
     },
     "file_conflict": {
       "title": "Файл уже существует",
@@ -923,93 +736,36 @@
       "apply_all": "Применить ко всем конфликтам",
       "same_folder": "Элемент уже находится в выбранной папке."
     },
-    "rename_file": {
-      "title": "Переименовать файл",
-      "placeholder": "Введите новое имя файла",
-      "ok": "Переименовать",
-      "error": "Не удалось переименовать файл."
-    },
-    "move_to_trash": {
-      "title": "Удаление в Корзину",
-      "file_content": "Файл '{file}' будет перемещён в Корзину.",
-      "files_content": "Выбранные файлы ({count} шт.) будут перемещены в Корзину.",
-      "removable_files_content": "Все удаляемые файлы ({count} шт.) будут перемещены в Корзину.",
-      "raw_jpeg_companions_content": "Также будут удалены парные файлы RAW+JPEG ({count} шт.).",
-      "folder_content": "Папка '{folder}' будет перемещена в Корзину.",
-      "ok": "Переместить",
-      "file_success": "Файл '{file}' перемещён в Корзину.",
-      "files_success": "Выбранные файлы ({count} шт.) перемещены в Корзину.",
-      "folder_success": "Папка '{folder}' перемещена в Корзину.",
-      "file_error": "Не удалось переместить файл в Корзину.",
-      "files_error": "Не удалось переместить выбранные файлы в Корзину.",
-      "folder_error": "Не удалось переместить папку в Корзину."
-    },
-    "permanent_delete": {
-      "title": "Удалить безвозвратно",
-      "file_content": "Файл '{file}' будет удалён безвозвратно.",
-      "files_content": "Выбранные файлы ({count} шт.) будут удалены безвозвратно.",
-      "removable_files_content": "Все {count} удаляемых файлов будут удалены безвозвратно.",
-      "folder_content": "Папка '{folder}' будет удалена безвозвратно.",
-      "checkbox": "Удалить безвозвратно (вернуть нельзя)",
-      "ok": "Удалить",
-      "file_success": "Файл '{file}' удалён безвозвратно.",
-      "files_success": "Выбранные файлы ({count} шт.) удалены безвозвратно.",
-      "folder_success": "Папка '{folder}' удалена безвозвратно.",
-      "file_error": "Не удалось удалить файл безвозвратно.",
-      "files_error": "Не удалось удалить выбранные файлы безвозвратно.",
-      "folder_error": "Не удалось удалить папку безвозвратно."
-    },
-    "trash_failed": {
-      "title": "Не удалось переместить в Корзину",
-      "file_content": "Файл '{file}' не удалось переместить в Корзину.\n\nУдалить его безвозвратно?",
-      "files_content": "Выбранные файлы ({count} шт.) не удалось переместить в Корзину.\n\nУдалить их безвозвратно?",
-      "folder_content": "Папку '{folder}' не удалось переместить в Корзину.\n\nУдалить её безвозвратно?",
-      "ok": "Удалить безвозвратно"
-    },
-    "open_external_many": {
-      "title": "Открыть файлы ({count} шт.) во внешнем приложении?",
-      "message": "Одновременное открытие большого количества файлов может замедлить или привести к зависанию внешнего приложения и снизить производительность системы. Продолжить?",
-      "ok": "Всё равно открыть"
-    },
-    "new_tag": {
-      "title": "Новый тег",
-      "ok": "Создать",
-      "error": "Не удалось создать тег."
-    },
-    "delete_tag": {
-      "title": "Удалить тег",
-      "content": "Тег '{tag}' будет удалён.",
-      "ok": "Удалить",
-      "success": "Тег '{tag}' удалён.",
-      "error": "Не удалось удалить тег."
-    },
-    "edit_comment": {
-      "title": "Изменить описание",
-      "placeholder": "Введите описание",
-      "ok": "Сохранить"
-    },
-    "select_folder": {
-      "error": "Ошибка выбора папки."
-    },
-    "select_file": {
-      "error": "Ошибка выбора файла."
+    "file_delete": {
+      "permanent_summary": "Будет удалено безвозвратно: {count}.",
+      "trash_summary": "Будет перемещено в корзину: {count}.",
+      "title": "Удалить безвозвратно: {count}?",
+      "confirm": "Удалить: {count}",
+      "irreversible": "Это действие нельзя отменить.",
+      "mixed_hint": "Применяется только к RAW-парам. Остальные выбранные элементы всегда удаляются полностью.",
+      "trash_unavailable": "Не удалось переместить файлы в корзину. Возможно, на этом диске корзина недоступна."
     },
     "file_refresh": {
-      "rebuild_previews": "Пересоздать превью всех выбранных файлов",
-      "skipped": "Пропущено: {count}",
-      "checking": "Проверка…",
-      "pending": "Требуют обновления: {count}",
-      "up_to_date": "Сведения о файлах актуальны.",
-      "check_failed": "Не удалось проверить некоторые файлы.",
-      "update": "Обновить",
-      "status": "Состояние обновления",
-      "running": "Обновление…",
-      "cancelling": "Отмена…",
       "cancelled": "Отменено",
+      "cancelling": "Отмена…",
+      "check_failed": "Не удалось проверить некоторые файлы.",
+      "checking": "Проверка…",
       "complete": "Завершено",
+      "failed": "Ошибок: {count}",
+      "kept_local": null,
+      "kept_local_hint": null,
+      "metadata_failed": "Ошибки импорта метаданных: {count}",
+      "pending": "Требуют обновления: {count}",
+      "rebuild_previews": "Пересоздать превью всех выбранных файлов",
+      "release_requested": null,
+      "running": "Обновление…",
+      "skipped": "Пропущено: {count}",
+      "status": "Состояние обновления",
       "succeeded": "Обновлено: {count}",
-      "failed": "Ошибок: {count}"
+      "up_to_date": "Сведения о файлах актуальны.",
+      "update": "Обновить"
     },
+    "folder_delete_contents": "Это касается всех файлов и вложенных папок.",
     "image_editor": {
       "title": "Редактировать",
       "tab_edit": "Общее",
@@ -1109,6 +865,31 @@
       "save_as_new": "Сохранить как",
       "overwrite_confirm": "Перезаписать исходный файл? Это действие необратимо."
     },
+    "input": {
+      "file_name_invalid": "Недопустимые символы: \\ / : * ? \" < > |."
+    },
+    "manage_libraries": {
+      "items": "Элементы",
+      "size": "Размер",
+      "description": "Управляйте рабочими, личными и другими фото и видео в отдельных библиотеках.",
+      "title": "Управление библиотеками",
+      "libraries": "Библиотеки",
+      "default": "По умолчанию",
+      "current": "Текущая",
+      "show": "Показать",
+      "hide": "Скрыть",
+      "hidden": "Скрыто",
+      "remove": "Удалить",
+      "rename": "Переименовать",
+      "switch_to": "Переключить на",
+      "add_new": "Новая библиотека",
+      "add": "Добавить",
+      "placeholder": "Имя библиотеки",
+      "calculating_stats": "Подсчёт размера библиотеки...",
+      "unable_to_load": "Не удалось загрузить",
+      "cache_size": "кэш миниатюр {size}",
+      "summary": "Библиотеки: {libraries} · Элементов: {items} ({size})"
+    },
     "montage": {
       "title": "Коллаж",
       "layout": "Макет",
@@ -1118,6 +899,7 @@
       "style": "Стиль",
       "export": "Экспорт: {size}",
       "random_rotation": "Случайный поворот",
+      "border_color": "Цвет рамки",
       "border_width": "Толщина рамки",
       "page": "Страница",
       "page_size": "Размер",
@@ -1137,166 +919,342 @@
       "file_name": "Имя файла",
       "browse": "Обзор...",
       "folder_required": "Выберите папку."
-    }
-  },
-  "file_info": {
-    "title": "Информация",
-    "preview": "Предпросмотр",
-    "thumbnail": "Миниатюра",
-    "histogram": "Гистограмма",
-    "preview_size": "Размер миниатюры",
-    "general": "Общее",
-    "metadata": "Метаданные",
-    "location": "Место",
-    "map": "Карта",
-    "open_apple_maps": "Открыть в Картах Apple",
-    "empty_title": "Не выбран файл",
-    "empty_desc": "Выберите файл, чтобы просмотреть его сведения и метаданные.",
-    "album_name": "Альбом",
-    "name": "Имя",
-    "folder": "Папка",
-    "dimension": "Размеры",
-    "size": "Размер",
-    "duration": "Длительность",
-    "created_at": "Создано",
-    "modified_at": "Изменено",
-    "last_scan_time": "Последнее сканирование",
-    "marks": "Метки",
-    "camera": "Камера",
-    "camera_make": "Фирма",
-    "camera_model": "Модель",
-    "taken_at": "Снято",
-    "taken_by": "Автор",
-    "software": "ПО",
-    "artist": "Автор",
-    "copyright": "Авторские права",
-    "description": "Описание",
-    "lens": "Объектив",
-    "lens_make": "Фирма",
-    "lens_model": "Модель",
-    "exposure_bias": "Экспокоррекция",
-    "exposure_time": "Выдержка",
-    "aperture": "Диафрагма",
-    "focal_length": "Фокусное расстояние",
-    "iso": "ISO",
-    "flash": "Вспышка",
-    "color_type": "Тип цвета",
-    "bit_depth": "Глубина цвета",
-    "alpha_channel": "Альфа-канал",
-    "gps_latitude": "Широта",
-    "gps_longitude": "Долгота",
-    "gps_altitude": "Высота над у.м.",
-    "geo_location": "Место",
-    "tags": "Теги",
-    "comment": "Описание",
-    "capture_settings": "Экспозиция",
-    "organization": "Организация",
-    "file": "Файл",
-    "capture": "Съёмка",
-    "source_metadata": "Метаданные исходного файла",
-    "source_description": "Исходное описание",
-    "coordinates": "Координаты",
-    "detail_fields": {
-      "title": "Исходный заголовок",
-      "creator": "Автор",
-      "copyright": "Авторские права",
-      "description": "Исходное описание",
-      "credit": "Поставщик",
-      "source": "Источник",
-      "usageTerms": "Условия использования",
-      "rightsUrl": "Ссылка на авторские права",
-      "software": "Программа",
-      "flash": "Вспышка",
-      "whiteBalance": "Баланс белого",
-      "exposureMode": "Режим экспозиции",
-      "exposureProgram": "Программа экспозиции",
-      "meteringMode": "Экспозамер",
-      "focalLength35mm": "Эквивалент 35 мм",
-      "timeZone": "Часовой пояс съёмки",
-      "direction": "Направление съёмки",
-      "directionRef": "Отсчёт севера",
-      "iccProfile": "Профиль ICC",
-      "colorSpace": "Цветовое пространство",
-      "bitDepth": "Глубина цвета"
     },
-    "metadata_details_retry": "Не удалось прочитать метаданные. Нажмите, чтобы повторить.",
-    "true_north": "Истинный север",
-    "magnetic_north": "Магнитный север"
-  },
-  "map": {
-    "show_map": "Показать карту",
-    "hide_map": "Скрыть карту",
-    "zoom_in": "Увеличить",
-    "zoom_out": "Уменьшить",
-    "zoom_center": "Центр",
-    "standard": "Стандарт",
-    "satellite": "Спутник",
-    "heatmap": "Тепловая карта",
-    "photo_count": "{count} фото",
-    "no_photos_in_view": "Нет фотографий",
-    "photos_in_view": "{count} фото в этой области",
-    "photos_in_view_limited": "Показаны первые {count} фото - увеличьте масштаб для уточнения"
-  },
-  "format": {
-    "relative_time": {
-      "just_now": "только что",
-      "seconds": "{count} сек назад",
-      "minutes": "{count} мин назад",
-      "hours": "{count} ч назад",
-      "days": "{count} дн. назад",
-      "weeks": "{count} нед. назад",
-      "months": "{count} мес. назад",
-      "years": "{count} г. назад"
+    "move_to": {
+      "title": "Переместить '{source}'",
+      "content": "Выберите целевую папку:",
+      "ok": "Переместить",
+      "success": "'{source}' перемещён в '{dest}'.",
+      "error": "Не удалось переместить '{source}' в '{dest}'."
+    },
+    "move_to_folder": {
+      "title": "Переместить в папку",
+      "confirm_title": "Переместить за пределы библиотеки?",
+      "warning": "Переместить '{source}' в:\n{dest}\n\nЭти элементы будут удалены из текущей библиотеки.",
+      "ok": "Переместить",
+      "success": "'{source}' перемещён в '{dest}'.",
+      "error": "Не удалось переместить '{source}' в '{dest}'."
+    },
+    "move_to_trash": {
+      "title": "Удаление в Корзину",
+      "files_content": "Выбранные элементы ({count} шт.) будут перемещены в Корзину.",
+      "removable_files_content": "Все удаляемые элементы ({count} шт.) будут перемещены в Корзину.",
+      "folder_content": "Папка '{folder}' будет перемещена в Корзину.",
+      "ok": "Переместить",
+      "file_success": "Файл '{file}' перемещён в Корзину.",
+      "files_success": "Выбранные элементы ({count} шт.) перемещены в Корзину.",
+      "folder_success": "Папка '{folder}' перемещена в Корзину.",
+      "files_error": "Не удалось переместить выбранные элементы в Корзину.",
+      "folder_error": "Не удалось переместить папку в Корзину."
+    },
+    "new_folder": {
+      "title": "Новая папка",
+      "error": "Не удалось создать папку."
+    },
+    "new_tag": {
+      "title": "Новый тег"
+    },
+    "ok": "OK",
+    "open_external_many": {
+      "title": "Открыть файлы ({count} шт.) во внешнем приложении?",
+      "message": "Одновременное открытие большого количества файлов может замедлить или привести к зависанию внешнего приложения и снизить производительность системы. Продолжить?",
+      "ok": "Всё равно открыть"
+    },
+    "permanent_delete": {
+      "title": "Удалить безвозвратно",
+      "files_content": "Выбранные элементы ({count} шт.) будут удалены безвозвратно.",
+      "removable_files_content": "Все удаляемые элементы ({count} шт.) будут удалены безвозвратно.",
+      "folder_content": "Папка '{folder}' будет удалена безвозвратно.",
+      "file_success": "Файл '{file}' удалён безвозвратно.",
+      "files_success": "Выбранные элементы ({count} шт.) удалены безвозвратно.",
+      "folder_success": "Папка '{folder}' удалена безвозвратно.",
+      "files_error": "Не удалось удалить выбранные элементы безвозвратно.",
+      "folder_error": "Не удалось удалить папку безвозвратно."
+    },
+    "raw_pair_delete": {
+      "scope": "Файлы RAW-пар для удаления",
+      "both": "Оба файла",
+      "raw": "Только RAW",
+      "companion": "Только JPEG / HEIC",
+      "format": "Только {format}",
+      "failed": "Не удалось удалить: {count}."
+    },
+    "remove_album": {
+      "title": "Удалить альбом",
+      "content": "Альбом '{album}' будет удалён. Сами файлы останутся.",
+      "ok": "Удалить"
+    },
+    "remove_library": {
+      "title": "Удалить библиотеку",
+      "content": "Удалить «{library}»? Исходные файлы не будут удалены. База данных библиотеки будет удалена безвозвратно.",
+      "ok": "Удалить"
+    },
+    "rename_file": {
+      "title": "Переименовать файл",
+      "placeholder": "Введите новое имя файла",
+      "ok": "Переименовать",
+      "error": "Не удалось переименовать файл."
+    },
+    "reset": "Сброс",
+    "reset_faces": {
+      "title": "Сброс индекса",
+      "content": "Удалить все данные о лицах? Это действие необратимо.",
+      "ok": "Сброс"
+    },
+    "save": "Сохранить",
+    "select_folder": {
+      "error": "Ошибка выбора папки."
+    },
+    "trash_failed": {
+      "title": "Не удалось переместить в Корзину",
+      "file_content": "Файл '{file}' не удалось переместить в Корзину.\n\nУдалить его безвозвратно?",
+      "files_content": "Выбранные элементы ({count} шт.) не удалось переместить в Корзину.\n\nУдалить их безвозвратно?",
+      "folder_partial_warning": "При предыдущей попытке часть содержимого могла быть перемещена в корзину.",
+      "ok": "Удалить безвозвратно"
+    },
+    "unsaved_changes": {
+      "title": "Несохранённые изменения",
+      "message": "Есть несохранённые изменения. Сохранить их?"
     }
   },
-  "image_viewer": {
-    "sharpness_grid": "Сетка резкости в навигаторе",
-    "sharpness_grid_hint": "Выделяет резкие области в навигаторе",
-    "live": "LIVE",
-    "motion": "ДВИЖЕНИЕ",
-    "title": "Просмотр изображений",
-    "loading": "Загрузка...",
-    "loading_original": "Загрузка исходной фотографии...",
-    "failed": "Не удалось загрузить фото. Файл отсутствует или повреждён.",
-    "raw_render_unavailable": "Не удалось отрендерить этот RAW; показан встроенный предпросмотр.",
-    "toolbar": {
-      "prev": "Пред.",
-      "next": "След.",
-      "slide_show": "Слайд-шоу",
-      "pause": "Пауза",
-      "zoom_in": "Увеличить",
-      "zoom_out": "Уменьшить",
-      "zoom_fit": "По размеру окна",
-      "zoom_actual": "1:1",
-      "fullscreen": "Полный экран",
-      "exit_fullscreen": "Обычный режим",
-      "pin": "Закрепить",
-      "unpin": "Открепить",
-      "close": "Закрыть",
-      "sync_viewport_on": "Связать масштабирование и перемещение",
-      "sync_viewport_off": "Отвязать масштабирование и перемещение"
-    }
+  "offline": {
+    "badge": "Не в сети",
+    "download_to_open": "Перед открытием скачайте эту фотографию в приложении облачного хранилища.",
+    "cloud_only": "Доступен только в сети",
+    "cloud_only_pending": "Доступен только в сети — сведения о файле неполные",
+    "original_unavailable": "Исходный файл недоступен",
+    "requires_original": "Требуется исходный файл. Подключите устройство хранения заново."
   },
-  "video": {
-    "loading": "Загрузка видео...",
-    "loading_compatible": "Подготовка совместимого воспроизведения...",
-    "failed": "Ошибка воспроизведения",
-    "errors": {
-      "aborted": "Загрузка видео была отменена",
-      "network": "Сетевая ошибка при загрузке видео",
-      "decode": "Ошибка декодирования видео",
-      "format": "Неподдерживаемый формат видео, либо файл повреждён.",
-      "external_player_recommended": "Для воспроизведения этого видео требуется перекодирование. Длинные видео рекомендуется воспроизводить во внешнем плеере, чтобы не ждать завершения фоновой обработки.",
-      "unsafe_webview": "Воспроизведение видео в этом формате не поддерживается.",
-      "open_in_external_app": "Открыть во внешнем плеере",
-      "open_in_external_app_named": "Открыть видео в {app}...",
-      "use_external": "Для открытия неподдерживаемых форматов укажите внешний плеер в настройках.",
-      "use_external_generic": "Попробуйте открыть во внешнем плеере.",
-      "use_external_with_app": "Попробуйте открыть в {app}.",
-      "unknown": "Неизвестная ошибка"
+  "rating": {
+    "mixed": "Разные значения",
+    "title": "Оценки",
+    "unrated": "Без оценки",
+    "rated": "С оценкой",
+    "clear_rating": "Сбросить оценку",
+    "five_stars": "5 звёзд",
+    "four_stars": "4 звезды",
+    "three_stars": "3 звезды",
+    "two_stars": "2 звезды",
+    "one_star": "1 звезда"
+  },
+  "search": {
+    "in_scope": "Искать в «{scope}»",
+    "title": "Поиск",
+    "similar_images": "Связанные фотографии",
+    "image_search_placeholder": "Введите поисковый запрос…",
+    "matches": "Совпадения",
+    "unknown_location": "Неизвестное место",
+    "unknown_camera": "Неизвестная камера",
+    "unknown_lens": "Неизвестный объектив",
+    "semantic_matches": "Визуальные совпадения",
+    "text_matches": "Текстовые совпадения",
+    "index": {
+      "wait_index": "В очереди на сканирование",
+      "indexing": "Сканирование... {count}/{total}",
+      "discovering": "Сканирование альбома... {count}/{total}",
+      "preparing_previews": "Подготовка предпросмотра... {count}/{total}",
+      "preparing_search": "Подготовка поиска... {count}/{total}",
+      "complete": "Сканирование завершено",
+      "complete_with_issues": "Сканирование завершено, ошибок: {count}",
+      "paused": "Сканирование приостановлено",
+      "cancel": "Отменить сканирование",
+      "recovery": {
+        "title": "Предыдущее сканирование неожиданно завершилось",
+        "continue": "Сканировать",
+        "skip": "Пропустить",
+        "skip_once": "Пропустить этот файл",
+        "file_label": "Последний просканированный файл",
+        "message": "Lap неожиданно закрылся во время сканирования этого альбома."
+      }
     }
   },
   "settings": {
+    "about": {
+      "title": "О программе",
+      "package": {
+        "app_description": "Фотоменеджер для больших локальных библиотек, ориентированный на автономную работу",
+        "version": "Версия",
+        "build_time": "Время сборки",
+        "license": "Лицензия",
+        "link": "Ссылки",
+        "website": "Сайт",
+        "github": "GitHub",
+        "feedback": "Обратная связь",
+        "sponsor": "Поддержка",
+        "sponsor_action": "Помогите Lap становиться лучше",
+        "privacy": "Конфиденциальность"
+      },
+      "section_updates": "Обновления",
+      "auto_update": {
+        "update": "Обновить",
+        "check": "Проверить обновления",
+        "checking": "Проверка...",
+        "install": "Установить и перезапустить",
+        "installing": "Установка...",
+        "new_version_available": "Доступна новая версия: {version}",
+        "latest_version": "У вас новейшая версия.",
+        "downloading_update": "Загрузка обновления...",
+        "downloading_started": "Загрузка началась...",
+        "downloading": "Загрузка... {percent}%",
+        "download_finished": "Загрузка завершена. Установка...",
+        "update_installed": "Обновление установлено. Перезапуск...",
+        "update_installed_waiting_restart": "Обновление установлено. Перезапустите программу.",
+        "release_note": "Примечания к выпуску",
+        "restart": "Перезапустить",
+        "platform_unavailable": "Обновление для вашей платформы пока недоступно. Попробуйте позже.",
+        "failed_check": "Не удалось проверить обновления",
+        "failed_install": "Не удалось установить обновление"
+      }
+    },
+    "advanced": {
+      "file_delete_section": "Удаление файлов",
+      "file_delete_behavior": "При удалении файлов",
+      "file_delete_trash_hint": "Один файл перемещается в корзину без подтверждения",
+      "file_delete_permanent_hint": "Безвозвратное удаление всегда требует подтверждения",
+      "title": "Дополнительно",
+      "external_app": {
+        "manage_external_apps": "Управление внешними приложениями",
+        "external_image_editor": "Открыть изображение с помощью",
+        "external_video_app": "Открыть видео с помощью",
+        "no_apps_added": "Приложения ещё не добавлены",
+        "add_app": "Добавить приложение",
+        "remove_app": "Удалить",
+        "default_app": "По умолчанию",
+        "set_default": "Установить по умолчанию"
+      },
+      "section_diagnostics": "Диагностика",
+      "debug_mode": "Режим отладки",
+      "map": {
+        "section_map": "Карта",
+        "map_provider": "Поставщик карт",
+        "map_provider_hint": "Выберите картографический сервис для просмотра карты",
+        "map_provider_options": [
+          "Глобальный (по умолчанию)",
+          "Китай (Tianditu)"
+        ],
+        "tianditu_token": "Токен API Tianditu",
+        "tianditu_token_hint": "Требуется для тайлов Tianditu",
+        "tianditu_token_placeholder": "Вставьте токен",
+        "tianditu_token_status_saved": "Сохранено",
+        "tianditu_token_status_empty": "Не настроено"
+      },
+      "thumbnail_cache": {
+        "cleanup": {
+          "title": "Очистить неиспользуемый кэш",
+          "hint": "Удалить неиспользуемые миниатюры из перечисленных библиотек",
+          "button": "Очистить",
+          "progress": "Обработка {current} / {total} · {name}",
+          "freed": "Освобождено {size}.",
+          "empty": "Нет неиспользуемого кэша миниатюр для очистки.",
+          "failed": "Не удалось очистить эти библиотеки:",
+          "list_error": "Не удалось загрузить список библиотек."
+        },
+        "rolling_back": "Откат изменений…",
+        "cancelled": "Отменено. Исходный кэш сохранён.",
+        "new_location": "Новое расположение: {path}",
+        "migrating": "Перенос миниатюр…",
+        "migration_hint": "Миниатюры всех библиотек будут перемещены. Новое расположение вступит в силу только после успешного завершения миграции. При отмене сохранится текущее расположение кэша.",
+        "migration_progress": "Ход миграции",
+        "ready": "Готово к миграции",
+        "start": "Начать",
+        "cancelling": "Отмена…",
+        "rebuild_message": "Прежняя папка кэша недоступна. Продолжить без переноса файлов? Миниатюры будут создаваться заново в новой папке по мере необходимости. Данные библиотек, исходные фотографии и файлы на прежнем диске не изменятся.",
+        "rebuild_confirm": "Продолжить и создать заново",
+        "section_thumbnail_cache": "Кэш миниатюр",
+        "thumbnail_quality": "Изменить разрешение миниатюр",
+        "thumbnail_quality_hint": "При более высоком разрешении миниатюры чётче, но создаются дольше и занимают больше места на диске",
+        "thumbnail_quality_options": [
+          "Низкое (256 пкс)",
+          "Стандартное (512 пкс)",
+          "Высокое (1024 пкс)"
+        ],
+        "unavailable": "Папка кэша недоступна. Подключите диск перед использованием или переносом кэша.",
+        "current_location": "Изменить расположение кэша",
+        "counting": "Подсчёт файлов кэша…",
+        "finishing": "Завершение переноса кэша…",
+        "success": "Расположение кэша миниатюр изменено",
+        "cleanup_warning": "Кэш перемещён, но некоторые старые файлы не удалось удалить:",
+        "busy": "Дождитесь завершения переноса кэша миниатюр."
+      }
+    },
+    "browse": {
+      "show_subfolder_files": "Показывать подпапки",
+      "group_raw_jpeg_pairs": "Группировать RAW-пары",
+      "group_raw_jpeg_pairs_hint": "Показывать одноимённые файлы RAW и JPEG/HEIC как один элемент",
+      "folder_sort": "Сортировать подпапки",
+      "folder_sort_options": [
+        "Имя (A-Z)",
+        "Имя (Z-A)",
+        "Дата (сначала старые)",
+        "Дата (сначала новые)"
+      ],
+      "calendar_sort_options": [
+        "Дата съёмки",
+        "Дата создания",
+        "Дата изменения"
+      ],
+      "category_sort_options": [
+        "Имя",
+        "Количество"
+      ],
+      "section_album": "Папка альбома",
+      "show_subfolder_files_hint": "При просмотре папок отображаются файлы из вложенных папок",
+      "folder_sort_hint": "Сортировка папок, отображаемых внутри альбомов"
+    },
+    "database": {
+      "section_storage": "Обслуживание данных библиотеки",
+      "current_location": "Изменить расположение данных",
+      "system_default": "Системное по умолчанию",
+      "change_location": "Изменить",
+      "change_location_confirm": "Выбрать папку",
+      "prechange_title": "Изменить расположение данных",
+      "prechange_message": "В библиотеке содержатся метаданные, избранное, оценки, теги и другие данные. Рекомендуется использовать стандартное системное расположение. Если вы его меняете, для лучшей производительности указывайте локальную папку.",
+      "restore_default_location": "Сбросить в стандартное",
+      "restore_default_confirm_title": "Сброс в расположение по умолчанию",
+      "restore_default_confirm_message": "Все библиотечные файлы данных будут перемещены в расположение по умолчанию.",
+      "restore_default_confirm_ok": "Сброс",
+      "busy_library_indexing": "Во время индексации библиотеки изменить расположение данных нельзя.",
+      "busy_face_indexing": "Во время индексации лиц изменить расположение данных нельзя.",
+      "cleanup_warning": "Данные библиотеки перемещены, но некоторые старые файлы не удалось удалить:",
+      "change_success": "Библиотечные данные успешно перемещены",
+      "restore_default_success": "Библиотечные данные возвращены в стандартное расположение",
+      "backup": "Резервное копирование",
+      "backup_title": "Резервное копирование библиотек",
+      "backup_hint": "Сохранить выбранные базы данных библиотек в ZIP-файл",
+      "backup_dialog_title": "Резервное копирование библиотек",
+      "backup_select_hint": "Выберите библиотеки для включения в резервную копию:",
+      "backup_estimated_size": "Примерный размер: {size}",
+      "backup_select_all": "Выбрать все",
+      "backup_creating": "Создание резервной копии...",
+      "backup_success": "Резервная копия сохранена: {path} ({size})",
+      "restore": "Восстановить",
+      "restore_title": "Восстановить из резервной копии",
+      "restore_hint": "Восстановить библиотеки из ZIP-файла резервной копии",
+      "restore_dialog_title": "Восстановить из резервной копии",
+      "restore_select_file": "Выбрать файл резервной копии",
+      "restore_file_info": "Резервная копия: {path}",
+      "restore_libraries": "Библиотек: {count} ({size})",
+      "restore_new_library": "Новая библиотека",
+      "restore_conflict": "Уже существует → будет переименована",
+      "restore_restoring": "Восстановление...",
+      "restore_success": "Восстановление завершено. Восстановлено библиотек: {count} ({names})",
+      "restore_note": "Библиотеки с конфликтующими именами будут переименованы, существующие данные не будут перезаписаны.",
+      "restore_created_at": "Создан: {date}"
+    },
+    "face_recognition": {
+      "title": "Поиск людей",
+      "enable": "Включить распознавание лиц",
+      "beta_hint": "Бета: пока в разработке",
+      "similarity": "Сходство лиц",
+      "cluster_threshold": "Порог кластеризации",
+      "cluster_threshold_hint": "Выше = строже, больше людей. Ниже = мягче, может объединять разных людей",
+      "cluster_threshold_options": [
+        "Очень высокое",
+        "Высокое",
+        "Среднее",
+        "Низкое"
+      ]
+    },
     "general": {
       "title": "Общее",
       "section_language": "Язык и регион",
@@ -1305,48 +1263,10 @@
       "appearance": "Цветовой режим",
       "appearance_options": [
         "Светлый",
-        "Тёмный"
+        "Тёмный",
+        "Как в системе"
       ],
       "theme": "Тема",
-      "theme_options_light": [
-        "По умолчанию",
-        "Серо-циановая",
-        "Серо-жёлтая",
-        "Серо-зелёная",
-        "Серо-синяя",
-        "Жёлто-коричневая",
-        "Ярко-жёлтая",
-        "Розовая",
-        "Серо-малиновая",
-        "Серо-чёрная",
-        "Серо-сиреневая",
-        "Серо-фиолетовая",
-        "Серая",
-        "Серо-голубая",
-        "Серо-пурпурная",
-        "Фуксия",
-        "Оливковая",
-        "Зимняя",
-        "Индиго",
-        "Оранжево-чёрная",
-        "Бежевая"
-      ],
-      "theme_options_dark": [
-        "По умолчанию",
-        "Сине-розовая",
-        "Чёрно-рыжая",
-        "Чёрно-зелёная",
-        "Сине-голубая",
-        "Чёрная",
-        "Серо-золотая",
-        "Серо-розовая",
-        "Серо-синяя",
-        "Тёмно-синяя",
-        "Кофейная",
-        "Серо-салатовая",
-        "Сине-оранжевая",
-        "Сине-зелёная"
-      ],
       "select_language": "Язык",
       "date_time_format": "Формат даты и времени",
       "date_time_format_options": [
@@ -1363,58 +1283,48 @@
       ],
       "show_tool_tip": "Подсказки кнопок",
       "show_status_bar": "Строка состояния",
-      "auto_check_updates": "Автоматически проверять обновления"
-    },
-    "raw": {
-      "title": "RAW",
-      "section_pairs": "Парные файлы",
-      "pair_source": "Отображение пар по умолчанию",
-      "pair_source_hint": "Используется для парных миниатюр и предпросмотров",
-      "pair_jpeg": "JPEG / HEIC",
-      "rawPreviewSource": "Источник предпросмотра по умолчанию",
-      "preview_source_hint": "Если выбранный источник недоступен, используется другой",
-      "rawRenderBrightness": "Яркость рендеринга",
-      "option_embedded": "Сначала встроенный предпросмотр",
-      "option_rendered": "Сначала рендерить RAW",
-      "option_original": "Исходная экспозиция",
-      "option_brightened": "Осветлённая",
-      "brightness_hint": "Применяется только при рендеринге RAW",
-      "switch_to": "Переключить на {source}",
-      "show_pair": "Показать парный {format}",
-      "source_embedded": "Встроенный",
-      "source_rendered": "Рендеринг",
-      "source_brightened": "Осветлённая",
-      "preview_mode": "Режим предпросмотра RAW"
-    },
-    "metadata": {
-      "title": "Метаданные",
-      "section_import": "Импорт метаданных",
-      "import": "Из EXIF, IPTC и XMP",
-      "import_hint": "Импортировать избранное, оценки, отметки отбора, теги и описания при сканировании и обновлении, сохраняя локальные изменения."
-    },
-    "browse": {
-      "section_album": "Папка альбома",
-      "show_subfolder_files": "Показывать файлы из подпапок",
-      "show_subfolder_files_hint": "При просмотре папок отображаются файлы из вложенных папок",
-      "group_raw_jpeg_pairs": "Группировать RAW-пары",
-      "group_raw_jpeg_pairs_hint": "Показывать одноимённые файлы RAW и JPEG/HEIC как один элемент",
-      "folder_sort": "Сортировка папок",
-      "folder_sort_hint": "Сортировка папок, отображаемых внутри альбомов",
-      "folder_sort_options": [
-        "Имя (A-Z)",
-        "Имя (Z-A)",
-        "Дата (сначала старые)",
-        "Дата (сначала новые)"
-      ],
-      "calendar_sort_options": [
-        "Дата съёмки",
-        "Дата создания",
-        "Дата изменения"
-      ],
-      "category_sort_options": [
-        "Имя",
-        "Количество"
-      ]
+      "auto_check_updates": "Автоматически проверять обновления",
+      "theme_names": {
+        "light": "По умолчанию",
+        "cupcake": "Серо-циановая",
+        "bumblebee": "Серо-жёлтая",
+        "emerald": "Серо-зелёная",
+        "corporate": "Серо-синяя",
+        "retro": "Жёлто-коричневая",
+        "cyberpunk": "Ярко-жёлтая",
+        "valentine": "Розовая",
+        "garden": "Серо-малиновая",
+        "lofi": "Серо-чёрная",
+        "pastel": "Серо-сиреневая",
+        "fantasy": "Серо-фиолетовая",
+        "wireframe": "Серая",
+        "cmyk": "Серо-голубая",
+        "autumn": "Серо-пурпурная",
+        "acid": "Фуксия",
+        "lemonade": "Оливковая",
+        "winter": "Зимняя",
+        "nord": "Индиго",
+        "caramellatte": "Оранжево-чёрная",
+        "silk": "Бежевая",
+        "dark": "По умолчанию",
+        "synthwave": "Сине-розовая",
+        "halloween": "Чёрно-рыжая",
+        "forest": "Чёрно-зелёная",
+        "aqua": "Сине-голубая",
+        "black": "Чёрная",
+        "luxury": "Серо-золотая",
+        "dracula": "Серо-розовая",
+        "business": "Серо-синяя",
+        "night": "Тёмно-синяя",
+        "coffee": "Кофейная",
+        "dim": "Серо-салатовая",
+        "sunset": "Сине-оранжевая",
+        "abyss": "Сине-зелёная"
+      },
+      "theme_builtin": "Встроенные",
+      "theme_custom": "Пользовательские",
+      "theme_new": "Новая тема…",
+      "theme_edit": "Изменить тему…"
     },
     "grid": {
       "title": "Компоновка",
@@ -1433,7 +1343,14 @@
         "Обрезка",
         "Растягивание"
       ],
+      "spacing": "Интервал миниатюр",
+      "spacing_options": [
+        "Компактный",
+        "Комфортный",
+        "Просторный"
+      ],
       "thumbnail_corners": "Углы миниатюр",
+      "hover_info_tooltip": "Информационная подсказка при наведении",
       "thumbnail_corner_options": [
         "Следовать теме",
         "Прямые"
@@ -1480,6 +1397,30 @@
         "Очень большой"
       ]
     },
+    "image_search": {
+      "title": "Поиск",
+      "search_image": "Поиск изображений",
+      "search_model": "Выберите модель",
+      "default_model_hint": "Модель по умолчанию поддерживает поиск фотографий только на английском языке",
+      "multilingual_model_hint": "Поиск на более чем 50 языках",
+      "search_model_options": [
+        "По умолчанию (английский)",
+        "Многоязычная"
+      ],
+      "multilingual_model_download_title": "Скачать многоязычную модель поиска?",
+      "multilingual_model_download_message": "Многоязычная модель поиска фотографий не установлена. Скачайте её, чтобы включить поиск на более чем 50 языках.",
+      "download": "Скачать",
+      "downloading_multilingual_model": "Загрузка многоязычной модели",
+      "multilingual_model_download_failed": "Не удалось скачать многоязычную модель поиска",
+      "similarity": "Поиск сходства",
+      "similarity_hint": "Визуальные совпадения при поиске по ключевым словам",
+      "similarity_options": [
+        "Строгий",
+        "Точный",
+        "Стандартный",
+        "Широкий"
+      ]
+    },
     "image_view": {
       "title": "Просмотрщик",
       "section_navigation": "Навигация",
@@ -1512,7 +1453,6 @@
         "Светло-серый",
         "Белый"
       ],
-      "section_slideshow": "Слайд-шоу",
       "slide_show_interval": "Интервал: {second} сек",
       "slide_show_transition": "Смена слайдов",
       "slide_show_transition_options": [
@@ -1524,41 +1464,49 @@
       "auto_play_video": "Автовоспроизведение видео",
       "loop_video": "Зациклить видео"
     },
-    "image_search": {
-      "title": "Поиск",
-      "search_image": "Поиск фотографий",
-      "search_model": "Выберите модель",
-      "default_model_hint": "Модель по умолчанию поддерживает поиск фотографий только на английском языке",
-      "multilingual_model_hint": "Поиск на более чем 50 языках",
-      "search_model_options": [
-        "По умолчанию (английский)",
-        "Многоязычная"
-      ],
-      "multilingual_model_download_title": "Скачать многоязычную модель поиска?",
-      "multilingual_model_download_message": "Многоязычная модель поиска фотографий не установлена. Скачайте её, чтобы включить поиск на более чем 50 языках.",
-      "download": "Скачать",
-      "downloading_multilingual_model": "Загрузка многоязычной модели",
-      "multilingual_model_download_success": "Многоязычная модель поиска готова. Чтобы её использовать, перезапустите программу.",
-      "multilingual_model_download_failed": "Не удалось скачать многоязычную модель поиска",
-      "similarity": "Поиск сходства",
-      "similarity_hint": "Визуальные совпадения при поиске по ключевым словам",
-      "similarity_options": [
-        "Строгий",
-        "Точный",
-        "Стандартный",
-        "Широкий"
-      ]
+    "metadata": {
+      "title": "Метаданные",
+      "section_import": "Импорт метаданных",
+      "import": "Из EXIF, IPTC и XMP",
+      "import_hint": "Импортировать избранное, оценки, отметки отбора, теги и описания при сканировании и обновлении, сохраняя локальные изменения."
     },
-    "similar_photos": {
-      "title": "Похожие фото",
-      "grouping_strictness": "Строгость группировки",
-      "grouping_strictness_hint": "Насколько похожими должны быть фото, чтобы попасть в одну группу",
-      "grouping_strictness_options": [
-        "Очень строго",
-        "Строго",
-        "Умеренно",
-        "Свободно"
-      ]
+    "network": {
+      "title": "Network",
+      "proxy_title": "Network proxy",
+      "proxy_hint": "Use this proxy for app network requests, including downloads and online features. Supported URL schemes: http, https, socks5.",
+      "proxy_enabled": "Enable proxy",
+      "save_proxy": "Apply",
+      "proxy_saved": "Proxy settings saved.",
+      "resources_title": "Optional downloads",
+      "resources_hint": "Missing models or FFmpeg components can be downloaded here. They are stored in the app data folder, not in the install package.",
+      "ai_models": "AI and face recognition models",
+      "ffmpeg": "FFmpeg and FFprobe",
+      "ready": "Installed",
+      "missing": "Not installed",
+      "downloading": "Downloading",
+      "download_models": "Download models",
+      "download_ffmpeg": "Download FFmpeg",
+      "download_complete": "Download completed.",
+      "test_proxy": "Test proxy",
+      "testing_proxy": "Testing proxy…",
+      "proxy_test_success": "Google is reachable through the proxy."
+    },
+    "raw": {
+      "title": "RAW",
+      "section_pairs": "Парные файлы",
+      "pair_source": "Отображение пар по умолчанию",
+      "pair_source_hint": "Используется для парных миниатюр и предпросмотров",
+      "pair_jpeg": "JPEG / HEIC",
+      "rawPreviewSource": "Источник предпросмотра по умолчанию",
+      "preview_source_hint": "Если выбранный источник недоступен, используется другой",
+      "option_embedded": "Встроенный предпросмотр",
+      "option_rendered": "Обработать RAW",
+      "option_brightened": "Автоматическое осветление",
+      "show_pair": "Показать парный {format}",
+      "source_embedded": "Встроенный предпросмотр",
+      "source_rendered": "Обработать RAW",
+      "source_brightened": "Автоматическое осветление",
+      "preview_mode": "Режим предпросмотра RAW"
     },
     "shortcuts": {
       "title": "Горячие клавиши",
@@ -1583,17 +1531,21 @@
         "last_image": "Последнее",
         "page_up": "На страницу вверх",
         "page_down": "На страницу вниз",
-        "quick_preview": "Открыть / закрыть быстрый просмотр",
+        "quick_preview": "Открыть быстрый просмотр / закрыть просмотр изображения",
+        "toggle_playback": "Приостановить / продолжить видео",
         "close_viewer": "Закрыть просмотрщик",
         "search_similar": "Найти связанные фото",
         "show_info": "Показать информацию",
         "zoom_in": "Увеличить",
         "zoom_out": "Уменьшить",
         "zoom_fit": "Реальный размер / по размеру окна",
+        "cycle_raw_preview": "Переключить режим предпросмотра RAW",
+        "toggle_af_areas": "Показать/скрыть области автофокуса",
         "cycle_background": "Переключить фон",
         "open_new_window": "Показать в новом окне",
         "open_external_app": "Открыть во внешнем приложении",
         "edit_image": "Редактировать",
+        "copy_file_path": "Копировать путь к файлу",
         "copy_file": "Скопировать в буфер обмена",
         "paste_file": "Вставить",
         "reveal_in_finder": "Показать в Finder",
@@ -1634,176 +1586,255 @@
         "thumbnail_decrease": "Уменьшить миниатюры"
       }
     },
-    "advanced": {
-      "title": "Дополнительно",
-      "external_app": {
-        "section_external_apps": "Внешние приложения",
-        "manage_external_apps": "Управление внешними приложениями",
-        "external_image_editor": "Открыть фото с помощью",
-        "external_video_app": "Открыть видео с помощью",
-        "external_app_not_selected": "Не выбрано приложение",
-        "choose_app": "Выбрать",
-        "clear_app": "Очистить",
-        "default_app": "По умолчанию",
-        "set_default_app": "Сделать стандартным"
-      },
-      "section_diagnostics": "Диагностика",
-      "debug_mode": "Режим отладки",
-      "map": {
-        "section_map": "Карта",
-        "map_provider": "Поставщик карт",
-        "map_provider_hint": "Выберите картографический сервис для просмотра карты",
-        "map_provider_options": [
-          "Глобальный (по умолчанию)",
-          "Китай (Tianditu)"
-        ],
-        "tianditu_token": "Токен API Tianditu",
-        "tianditu_token_hint": "Требуется для тайлов Tianditu",
-        "tianditu_token_placeholder": "Вставьте токен",
-        "tianditu_token_status_saved": "Сохранено",
-        "tianditu_token_status_empty": "Не настроено"
-      },
-      "thumbnail_cache": {
-        "rolling_back": "Откат изменений…",
-        "cancelled": "Отменено. Исходный кэш сохранён.",
-        "new_location": "Новое расположение: {path}",
-        "migrating": "Перенос миниатюр…",
-        "migration_hint": "Миниатюры всех библиотек будут перемещены. Новое расположение вступит в силу только после успешного завершения миграции. При отмене сохранится текущее расположение кэша.",
-        "migration_progress": "Ход миграции",
-        "ready": "Готово к миграции",
-        "start": "Начать",
-        "cancelling": "Отмена…",
-        "rebuild_message": "Прежняя папка кэша недоступна. Продолжить без переноса файлов? Миниатюры будут создаваться заново в новой папке по мере необходимости. Данные библиотек, исходные фотографии и файлы на прежнем диске не изменятся.",
-        "rebuild_confirm": "Продолжить и создать заново",
-        "section_thumbnail_cache": "Кэш миниатюр",
-        "thumbnail_quality": "Изменить разрешение миниатюр",
-        "thumbnail_quality_hint": "При более высоком разрешении миниатюры чётче, но создаются дольше и занимают больше места на диске",
-        "thumbnail_quality_options": [
-          "Низкое (256 пкс)",
-          "Стандартное (512 пкс)",
-          "Высокое (1024 пкс)"
-        ],
-        "unavailable": "Папка кэша недоступна. Подключите диск перед использованием или переносом кэша.",
-        "current_location": "Изменить расположение кэша",
-        "counting": "Подсчёт файлов кэша…",
-        "finishing": "Завершение переноса кэша…",
-        "success": "Расположение кэша миниатюр изменено",
-        "cleanup_warning": "Кэш перемещён, но некоторые старые файлы не удалось удалить:",
-        "busy": "Дождитесь завершения переноса кэша миниатюр."
-      }
-    },
-    "database": {
-      "title": "Хранилище",
-      "section_storage": "Обслуживание данных библиотеки",
-      "current_location": "Изменить расположение данных",
-      "system_default": "Системное по умолчанию",
-      "change_location": "Изменить",
-      "change_location_confirm": "Выбрать папку",
-      "prechange_title": "Изменить расположение данных",
-      "prechange_message": "В библиотеке содержатся метаданные, избранное, оценки, теги и другие данные. Рекомендуется использовать стандартное системное расположение. Если вы его меняете, для лучшей производительности указывайте локальную папку.",
-      "restore_default_location": "Сбросить в стандартное",
-      "restore_default_confirm_title": "Сброс в расположение по умолчанию",
-      "restore_default_confirm_message": "Все библиотечные файлы данных будут перемещены в расположение по умолчанию.",
-      "restore_default_confirm_ok": "Сброс",
-      "busy_library_indexing": "Во время индексации библиотеки изменить расположение данных нельзя.",
-      "busy_face_indexing": "Во время индексации лиц изменить расположение данных нельзя.",
-      "cleanup_warning": "Данные библиотеки перемещены, но некоторые старые файлы не удалось удалить:",
-      "change_success": "Библиотечные данные успешно перемещены",
-      "restore_default_success": "Библиотечные данные возвращены в стандартное расположение",
-      "backup": "Резервное копирование",
-      "backup_title": "Резервное копирование библиотек",
-      "backup_hint": "Сохранить выбранные базы данных библиотек в ZIP-файл",
-      "backup_dialog_title": "Резервное копирование библиотек",
-      "backup_select_hint": "Выберите библиотеки для включения в резервную копию:",
-      "backup_estimated_size": "Примерный размер: {size}",
-      "backup_select_all": "Выбрать все",
-      "backup_creating": "Создание резервной копии...",
-      "backup_success": "Резервная копия сохранена: {path} ({size})",
-      "restore": "Восстановить",
-      "restore_title": "Восстановить из резервной копии",
-      "restore_hint": "Восстановить библиотеки из ZIP-файла резервной копии",
-      "restore_dialog_title": "Восстановить из резервной копии",
-      "restore_select_file": "Выбрать файл резервной копии",
-      "restore_file_info": "Резервная копия: {path}",
-      "restore_created_at": "Создан: {date}",
-      "restore_libraries": "Библиотек: {count} ({size})",
-      "restore_new_library": "Новая библиотека",
-      "restore_conflict": "Уже существует → будет переименована",
-      "restore_restoring": "Восстановление...",
-      "restore_success": "Восстановление завершено. Восстановлено библиотек: {count} ({names})",
-      "restore_note": "Библиотеки с конфликтующими именами будут переименованы, существующие данные не будут перезаписаны."
-    },
-    "face_recognition": {
-      "title": "Поиск людей",
-      "enable": "Включить распознавание лиц",
-      "beta_hint": "Бета: пока в разработке",
-      "similarity": "Сходство лиц",
-      "cluster_threshold": "Порог кластеризации",
-      "cluster_threshold_hint": "Выше = строже, больше людей. Ниже = мягче, может объединять разных людей",
-      "cluster_threshold_options": [
-        "Очень высокое",
-        "Высокое",
-        "Среднее",
-        "Низкое"
+    "similar_photos": {
+      "title": "Похожие изображения",
+      "grouping_strictness": "Строгость группировки",
+      "grouping_strictness_hint": "Насколько похожими должны быть изображения, чтобы попасть в одну группу",
+      "grouping_strictness_options": [
+        "Очень строго",
+        "Строго",
+        "Умеренно",
+        "Свободно"
       ]
-    },
-    "about": {
-      "title": "О программе",
-      "package": {
-        "name": "Имя пакета",
-        "description": "Описание",
-        "app_description": "Фотоменеджер для больших локальных библиотек, ориентированный на автономную работу",
-        "version": "Версия",
-        "build_time": "Время сборки",
-        "author": "Автор",
-        "license": "Лицензия",
-        "link": "Ссылки",
-        "website": "Сайт",
-        "github": "Поставить звезду на GitHub",
-        "feedback": "Обратная связь",
-        "privacy": "Конфиденциальность"
-      },
-      "section_updates": "Обновления",
-      "auto_update": {
-        "update": "Обновить",
-        "check": "Проверить обновления",
-        "checking": "Проверка...",
-        "install": "Установить и перезапустить",
-        "installing": "Установка...",
-        "new_version_available": "Доступна новая версия: {version}",
-        "latest_version": "У вас новейшая версия.",
-        "downloading_update": "Загрузка обновления...",
-        "downloading_started": "Загрузка началась...",
-        "downloading": "Загрузка... {percent}%",
-        "download_finished": "Загрузка завершена. Установка...",
-        "update_installed": "Обновление установлено. Перезапуск...",
-        "update_installed_waiting_restart": "Обновление установлено. Перезапустите программу.",
-        "release_note": "Примечания к выпуску",
-        "restart": "Перезапустить",
-        "failed_check": "Не удалось проверить обновления",
-        "failed_install": "Не удалось установить обновление"
-      }
-    },
-    "network": {
-      "title": "Network",
-      "proxy_title": "Network proxy",
-      "proxy_hint": "Use this proxy for app network requests, including downloads and online features. Supported URL schemes: http, https, socks5.",
-      "proxy_enabled": "Enable proxy",
-      "save_proxy": "Apply",
-      "proxy_saved": "Proxy settings saved.",
-      "resources_title": "Optional downloads",
-      "resources_hint": "Missing models or FFmpeg components can be downloaded here. They are stored in the app data folder, not in the install package.",
-      "ai_models": "AI and face recognition models",
-      "ffmpeg": "FFmpeg and FFprobe",
-      "ready": "Installed",
-      "missing": "Not installed",
-      "downloading": "Downloading",
-      "download_models": "Download models",
-      "download_ffmpeg": "Download FFmpeg",
-      "download_complete": "Download completed.",
-      "test_proxy": "Test proxy",
-      "testing_proxy": "Testing proxy…",
-      "proxy_test_success": "Google is reachable through the proxy."
     }
+  },
+  "sidebar": {
+    "library": "Библиотека",
+    "album": "Альбомы",
+    "tag": "Теги",
+    "calendar": "Календарь",
+    "location": "Места",
+    "people": "Люди",
+    "camera": "Камеры",
+    "map": "Карта",
+    "settings": "Настройки"
+  },
+  "statusbar": {
+    "name_and_size": "Имя файла (размер)",
+    "color_info": "Сведения о цвете",
+    "customize": "Настроить строку состояния…",
+    "customize_title": "Настроить строку состояния",
+    "restore_defaults": "Восстановить настройки по умолчанию",
+    "selection_summary": "Выбрано: {count} ({size})",
+    "files_summary": "Файлов: {count} ({size})",
+    "items_summary": "Элементов: {count} ({size})"
+  },
+  "subject": {
+    "title": "Сюжеты",
+    "items": {
+      "family": "Семья",
+      "portraits": "Портреты",
+      "kids": "Дети",
+      "pets": "Питомцы",
+      "food": "Еда",
+      "sports": "Спорт",
+      "landscape": "Пейзаж",
+      "night": "Ночь"
+    }
+  },
+  "tag": {
+    "multi_filter": "Фильтр по нескольким тегам",
+    "exit_multi_filter": "Выйти из фильтра по нескольким тегам",
+    "selected_files": "Выбрано файлов: {count}",
+    "no_selected_tags": "Нет выбранных тегов",
+    "show_selected_only": "Показать только выбранные теги",
+    "title": "Теги",
+    "delete_tag": "Удалить тег",
+    "edit_tag": "Изменить теги",
+    "not_found": "Теги не найдены",
+    "name_exists": "Тег с таким именем уже существует",
+    "name_save_failed": "Не удалось сохранить имя тега",
+    "move_failed": "Не удалось переместить тег",
+    "delete_failed": "Не удалось удалить тег",
+    "load_failed": "Не удалось загрузить состояние тегов. Попробуйте ещё раз.",
+    "root": "Корневой уровень",
+    "add_child": "Создать вложенный тег",
+    "invalid_name": "Названия тегов не могут содержать , ; или {'|'}.",
+    "invalid_move": "Нельзя переместить тег в его собственное поддерево.",
+    "delete_tree": "Этот тег и его дочерние теги будут удалены. Изображения сохранятся."
+  },
+  "toolbar": {
+    "browser_filters": {
+      "title": "Фильтры",
+      "file_type": "Тип файла",
+      "favorite": "Избранное",
+      "rating": "Рейтинг",
+      "culling": "Отбор",
+      "tags": "Теги",
+      "all": "Все",
+      "favorited": "В избранном",
+      "not_favorited": "Не в избранном",
+      "unrated": "Без рейтинга",
+      "pick": "Выбранные",
+      "reject": "Отклонённые",
+      "unreviewed": "Непросмотренные",
+      "tagged": "С тегами",
+      "untagged": "Без тегов",
+      "reset": "Сбросить фильтры",
+      "rated": "С рейтингом",
+      "remove": "Убрать фильтр",
+      "clear_all": "Очистить всё",
+      "counting": "Подсчёт…",
+      "results": "{count} из {total} элементов",
+      "total_items": "{total} элементов",
+      "tooltip": "Фильтр",
+      "disabled": "Фильтр отключён"
+    },
+    "search": {
+      "title": "Поиск",
+      "placeholder": "Имя файла"
+    },
+    "filter": {
+      "show_selection_panel": "Открыть панель выбора",
+      "exit_selection_mode": "Выйти из режима выбора",
+      "select_count": "Выбрано: {count}",
+      "group_type_options": [
+        "Нет",
+        "Папка",
+        "День",
+        "Месяц",
+        "Оценка",
+        "Место",
+        "Камера",
+        "Объектив",
+        "Год",
+        "Тип файла",
+        "Отбор"
+      ],
+      "sort_type_options": [
+        "Дата съёмки",
+        "Дата создания",
+        "Дата изменения",
+        "Имя",
+        "Размер",
+        "Измерение",
+        "Длительность",
+        "Случайно",
+        "Добавление"
+      ],
+      "similarity": "Сходство",
+      "sort_order_options": [
+        "По возрастанию",
+        "По убыванию"
+      ],
+      "file_type_options": [
+        "Все",
+        "Изображения",
+        "Только RAW",
+        "Видео"
+      ],
+      "file_type_other": "Другое"
+    },
+    "tooltip": {
+      "refresh": "Обновить",
+      "show_info": "Показать информацию",
+      "hide_info": "Скрыть информацию",
+      "info": "Информация",
+      "sort": "Сортировка",
+      "back": "Назад",
+      "scanning": "Сканирование…",
+      "scan_paused": "Сканирование на паузе",
+      "scan_queued": "В очереди на сканирование"
+    }
+  },
+  "tooltip": {
+    "loading": "Загрузка...",
+    "beta": {
+      "person": "Распознавание лиц в стадии бета-тестирования и может работать неточно."
+    },
+    "not_found": {
+      "albums": "Альбомы не найдены",
+      "files": "Элементы не найдены",
+      "image_search_failed": "Поиск изображений недоступен",
+      "image_search_failed_hint": "Проверьте доступность модели поиска изображений и повторите попытку.",
+      "image_search_language_unsupported": "Стандартная модель поиска поддерживает только английский язык",
+      "image_search_language_unsupported_hint": "Для поиска на этом языке выберите в настройках многоязычную модель.",
+      "folder_files": "В этой папке нет файлов",
+      "folders": "Папки не найдены",
+      "favorite_folders": "Избранные папки не найдены",
+      "favorite_folders_hint": "Добавьте папку в избранное в Альбомах, чтобы видеть здесь её файлы и подпапки",
+      "folder_excluded": "Эта папка исключена из поиска",
+      "folder_excluded_hint": "Включите эту папку в поиск через контекстное меню, чтобы видеть здесь её файлы.",
+      "tag": "Теги не найдены",
+      "tag_hint": "Добавьте теги к файлам, чтобы они появились здесь",
+      "calendar": "Нет элементов календаря",
+      "calendar_hint": "Добавьте фотографии с датой съёмки, чтобы они появились здесь",
+      "location": "Места не найдены",
+      "location_hint": "Добавьте фотографии с данными о местоположении, чтобы они появились здесь",
+      "person": "Люди не найдены",
+      "recognized_person": "Распознанных людей не найдено",
+      "person_hint": "Проиндексируйте лица в Альбомах, чтобы они появились здесь",
+      "camera": "Камеры не найдены",
+      "camera_hint": "Добавьте фотографии с метаданными камеры, чтобы они появились здесь",
+      "lens": "Объективы не найдены"
+    },
+    "set_album_cover": {
+      "success": "Обложка установлена",
+      "failed": "Ошибка установки обложки"
+    },
+    "set_desktop_wallpaper": {
+      "success": "Обои рабочего стола обновлены",
+      "failed": "Не удалось установить обои рабочего стола"
+    },
+    "refresh_folders": {
+      "success": "Папки обновлены",
+      "failed": "Не удалось обновить папки"
+    },
+    "copy_image": {
+      "success": "Скопировано файлов в буфер обмена: {count}",
+      "limit": "Максимум файлов, копируемых за раз: {count}.",
+      "failed": "Не удалось скопировать фото. Неподдерживаемый формат или повреждённый файл."
+    },
+    "drag_out": {
+      "too_many": "За один раз можно перетащить не более {count} файлов. Уменьшите выделение.",
+      "failed": "Не удалось начать перетаскивание. Проверьте доступность исходных файлов."
+    },
+    "open_external": {
+      "mixed_selection": "Выберите только фотографии или только видео, чтобы открыть их во внешнем редакторе.",
+      "no_app": "Не задан внешний редактор. Выберите его в настройках.",
+      "failed": "Не удалось открыть внешний редактор."
+    },
+    "save_image": {
+      "success": "Фото сохранено",
+      "save_as_success": "Фото сохранено как новый файл",
+      "failed": "Не удалось сохранить фото. Неподдерживаемый формат или повреждённый файл."
+    },
+    "update_image": {
+      "success": "Фотография обновлена из файла",
+      "failed": "Не удалось обновить фото из файла."
+    },
+    "image_viewer": {
+      "first_image": "Первое фото",
+      "last_image": "Последнее фото"
+    },
+    "album_exists": "Альбом уже существует",
+    "album_nested": "Эта папка пересекается с другим альбомом"
+  },
+  "video": {
+    "loading": "Загрузка видео...",
+    "loading_compatible": "Подготовка совместимого воспроизведения...",
+    "errors": {
+      "playback_failed": "Не удалось воспроизвести",
+      "aborted": "Загрузка видео была отменена",
+      "network": "Сетевая ошибка при загрузке видео",
+      "decode": "Ошибка декодирования видео",
+      "format": "Неподдерживаемый формат видео, либо файл повреждён.",
+      "external_player_recommended": "Для воспроизведения этого видео требуется перекодирование. Длинные видео рекомендуется воспроизводить во внешнем плеере, чтобы не ждать завершения фоновой обработки.",
+      "unsafe_webview": "Воспроизведение видео в этом формате не поддерживается.",
+      "open_in_external_app": "Открыть во внешнем плеере",
+      "open_in_external_app_named": "Открыть видео в {app}...",
+      "use_external": "Для открытия неподдерживаемых форматов укажите внешний плеер в настройках.",
+      "use_external_generic": "Попробуйте открыть во внешнем плеере.",
+      "use_external_with_app": "Попробуйте открыть в {app}.",
+      "unknown": "Неизвестная ошибка"
+    }
+  },
+  "welcome": {
+    "add_album_title": "Начните с нового альбома",
+    "add_album_description": "Выберите папку и позвольте Lap упорядочить ваши фото и видео.",
+    "smart_album_title": "Упорядочивайте объекты с помощью смарт-альбомов",
+    "smart_album_description": "Для автоматической группировки подходящих фото используйте правила.",
+    "text_search_title": "Поиск фото по описанию",
+    "text_search_description": "Опишите сцену, объект или момент. Локальный ИИ Lap найдёт визуально похожие фотографии."
   }
 }

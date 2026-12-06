@@ -1,9 +1,9 @@
 <template>
   <div class="w-full h-full rounded-box bg-base-200 flex flex-col overflow-hidden">
     <!-- Header & Close -->
-    <div class="my-2 px-2 flex items-center w-full shrink-0">
-      <div class="flex-1 pl-1">
-        <span class="text-sm font-semibold text-primary/70">
+    <div class="my-2 px-3 flex h-8 items-center w-full shrink-0">
+      <div class="flex-1 p-1">
+        <span class="text-sm">
           {{ $t('file_info.title') }}
         </span>
       </div>
@@ -16,6 +16,12 @@
           @click.stop="refreshInfo"
         />
         <TButton
+          :icon="IconAdjustments"
+          :tooltip="$t('file_info.customize_fields')"
+          :buttonSize="'small'"
+          @click.stop="showFieldSettings = true"
+        />
+        <TButton
           :icon="IconClose"
           :tooltip="$t('msgbox.close')"
           :buttonSize="'small'"
@@ -24,475 +30,757 @@
       </div>
     </div>
 
+    <FileInfoFieldsDialog v-if="showFieldSettings" @cancel="showFieldSettings = false" />
+
     <!-- Info Content -->
-    <div v-if="fileInfo" class="mb-2 px-2 flex-1 overflow-y-auto overflow-x-hidden flex flex-col [overflow-anchor:none]">
-
-      <!-- Preview Section -->
-      <div class="group/thumbnail shrink-0 border-t border-base-content/5 px-1 py-3">
-        <div
-          class="flex items-center gap-1 cursor-pointer text-base-content/70 hover:text-base-content transition-all duration-200 ease-in-out"
-          @click.stop="togglePreview"
-        >
-          <IconRight
-            class="w-3 h-3 transition-transform duration-200"
-            :class="{ 'rotate-90': showPreviewPanel }"
-            @click.stop="togglePreview"
-          />
-          <span class="py-1 font-bold mr-auto uppercase text-xs tracking-wide text-base-content/30">{{ $t('file_info.preview') }}</span>
-          <div v-if="showPreviewPanel" role="tablist" class="tabs tabs-xs shrink-0">
-            <button
-              role="tab"
-              :class="['tab', !isHistogramPreview ? 'tab-active text-primary' : '']"
-              @click.stop="setPreviewMode('thumbnail')"
-            >{{ $t('file_info.thumbnail') }}</button>
-            <button
-              v-if="canShowHistogram"
-              role="tab"
-              :class="['tab', isHistogramPreview ? 'tab-active text-primary' : '']"
-              @click.stop="setPreviewMode('histogram')"
-            >{{ $t('file_info.histogram') }}</button>
+    <div
+      v-if="fileInfo"
+      :class="{ invisible: !infoReady && (!hasDisplayedInfo || showDelayedLoading) }"
+      :inert="!infoReady || undefined"
+      :aria-hidden="!infoReady || undefined"
+      class="mb-2 px-2 flex-1 overflow-y-auto overflow-x-hidden flex flex-col gap-2 [overflow-anchor:none]"
+    >
+      <div
+        v-memo="[
+          renderInfoRevision(),
+          tagsExpanded,
+          focusTagId,
+          metadataEdit,
+          metadataDraft,
+          savingMetadata,
+        ]"
+        class="contents"
+      >
+        <!-- Preview Section -->
+        <div class="group/thumbnail shrink-0">
+          <div class="ui-section-titlebar" @click.stop="togglePreview">
+            <IconRight
+              class="w-3 h-3 transition-transform duration-200"
+              :class="{ 'rotate-90': showPreviewPanel }"
+              @click.stop="togglePreview"
+            />
+            <span class="mr-auto">
+              {{ $t('file_info.preview') }}
+            </span>
+            <TButton
+              v-if="showPreviewPanel && isVideoFile && canChangeThumbnail"
+              :icon="changingThumbnail ? LoadingIcon : IconLeftRight"
+              button-size="small"
+              :tooltip="$t('file_info.change_thumbnail')"
+              :disabled="
+                !canChangeThumbnail ||
+                changingThumbnail ||
+                fileInfoBusy ||
+                !changeThumbnail ||
+                isOriginalUnavailable(fileInfo)
+              "
+              :aria-busy="changingThumbnail"
+              :aria-label="$t('file_info.change_thumbnail')"
+              @click.stop="changePreviewThumbnail"
+            />
+            <TButton
+              v-if="showPreviewPanel && canShowHistogram"
+              :icon="IconChartHistogram"
+              :selected="showHistogramPanel"
+              :tooltip="$t('file_info.histogram')"
+              button-size="small"
+              @click.stop="toggleHistogram"
+            />
           </div>
-          <!-- <span
-            v-if="showPreviewPanel && previewTagLabel"
-            class="badge badge-xs flex items-center gap-0.5 bg-base-100/30 text-base-content/70"
-          >
-            <IconLivePhoto v-if="isLivePhoto && !isHistogramPreview" class="h-3 w-3 shrink-0" />
-            {{ previewTagLabel }}
-          </span> -->
-        </div>
 
-        <SmoothHeight>
-          <div v-if="showPreviewPanel" class="pt-3 overflow-hidden">
-            <div
-              v-if="!isHistogramPreview"
-              class="relative w-full overflow-hidden rounded-box border border-base-content/5 shadow-sm transition-[padding-top] duration-200 ease-out"
-              :style="{ paddingTop: `${75 * previewScale}%` }"
-              @pointerenter="playVideoPreviewOnHover"
-              @pointerleave="stopPreviewVideo"
-            >
+          <div class="shrink-0">
+            <div v-if="showPreviewPanel" class="p-2 overflow-hidden">
               <div
-                class="absolute top-2 left-2 flex bg-base-100/30 hover:bg-base-100/70 rounded-box z-20 cursor-pointer opacity-0 pointer-events-none transition-opacity duration-150 group-hover/thumbnail:opacity-100 group-hover/thumbnail:pointer-events-auto"
+                class="relative w-full overflow-hidden rounded-box border border-base-content/5 transition-[padding-top] duration-200 ease-out"
+                :style="{ paddingTop: `${75 * previewScale}%` }"
+                @pointerenter="playVideoPreviewOnHover"
+                @pointerleave="stopPreviewVideo"
               >
-                <TButton
-                  :icon="IconZoomOut"
-                  :tooltip="$t('map.zoom_out')"
-                  :disabled="previewScale <= previewScaleOptions[previewScaleOptions.length - 1]"
-                  @click.stop="decreasePreviewScale"
-                />
-                <TButton
-                  :icon="IconZoomIn"
-                  :tooltip="$t('map.zoom_in')"
-                  :disabled="previewScale >= previewScaleOptions[0]"
-                  @click.stop="increasePreviewScale"
-                />
-              </div>
-              <div class="absolute" :style="previewContentStyle">
-                <ImageNavigator
-                  v-if="hasPreviewNavigator"
-                  class="h-full w-full"
-                  :source="fileInfo.thumbnail"
-                  :viewport="navigatorViewport"
-                  :sharpness="config.settings.navigatorSharpnessGrid"
-                  @navigate="emit('navigator-navigate', $event)"
-                  @zoom="emit('navigator-zoom', $event)"
-                  @toggle-fit="emit('navigator-toggle-fit')"
-                />
-                <img
-                  v-else-if="fileInfo?.thumbnail"
-                  :src="fileInfo.thumbnail"
-                  @load="onPreviewImageLoad"
-                  class="h-full w-full object-contain"
-                  :style="previewImageStyle"
-                  draggable="false"
-                />
-                <video
-                  v-if="showVideoPreview"
-                  ref="previewVideoRef"
-                  class="pointer-events-none absolute inset-0 h-full w-full object-contain"
-                  :class="isVideoPreviewReady ? 'opacity-100' : 'opacity-0'"
-                  :style="previewImageStyle"
-                  :poster="fileInfo?.thumbnail"
-                  muted
-                  autoplay
-                  loop
-                  playsinline
-                  preload="metadata"
-                  @canplay="isVideoPreviewReady = true"
-                  @playing="isVideoPreviewReady = true"
-                  @error="stopPreviewVideo"
-                ></video> 
-                <div v-if="!fileInfo?.thumbnail && !showVideoPreview" class="flex h-full w-full items-center justify-center bg-base-content/5">
-                  <component
-                    :is="fileInfo?.file_type === 2 ? IconVideo : IconPhoto"
-                    class="w-10 h-10 text-base-content/30"
+                <span
+                  v-if="previewFormatLabel"
+                  class="thumb-badge pointer-events-none absolute right-1.5 top-1.5 z-20"
+                >
+                  <IconLivePhoto v-if="isLivePhoto || isMotionPhoto" class="h-3.5 w-3.5 shrink-0" />
+                  <IconVideo v-else-if="isVideoFile" class="h-3.5 w-3.5 shrink-0" />
+                  {{ previewFormatLabel }}
+                </span>
+                <div
+                  class="absolute top-2 left-2 flex bg-base-100/30 hover:bg-base-100/70 rounded-box z-20 cursor-pointer opacity-0 pointer-events-none transition-opacity duration-150 group-hover/thumbnail:opacity-100 group-hover/thumbnail:pointer-events-auto"
+                >
+                  <TButton
+                    :icon="IconZoomOut"
+                    :tooltip="$t('map.zoom_out')"
+                    :disabled="previewScale <= previewScaleOptions[previewScaleOptions.length - 1]"
+                    @click.stop="decreasePreviewScale"
+                  />
+                  <TButton
+                    :icon="IconZoomIn"
+                    :tooltip="$t('map.zoom_in')"
+                    :disabled="previewScale >= previewScaleOptions[0]"
+                    @click.stop="increasePreviewScale"
                   />
                 </div>
-              </div>
-            </div>
-            <div v-else class="rounded-box border border-base-content/5 bg-base-300/30 p-3 shadow-sm">
-              <ImageHistogram :source="fileInfo?.thumbnail || ''" />
-            </div>
-          </div>
-        </SmoothHeight>
-      </div>
-
-      <div class="shrink-0 border-t border-base-content/5 px-1 py-3">
-        <button type="button" class="flex w-full items-center gap-1 text-base-content/70 hover:text-base-content" :aria-expanded="showOrganizationPanel" @click="toggleOrganization">
-          <IconRight class="w-3 h-3 transition-transform duration-200" :class="{ 'rotate-90': showOrganizationPanel }" />
-          <span class="font-bold uppercase text-xs tracking-wide text-base-content/30">{{ $t('file_info.organization') }}</span>
-        </button>
-        <SmoothHeight>
-          <div v-if="showOrganizationPanel" class="pt-3 space-y-1.5">
-            <FavoriteRatingControl class="pl-4"
-              :favorite="Boolean(fileInfo?.is_favorite)"
-              :rating="Number(fileInfo?.rating || 0)"
-              :culling="Number(fileInfo?.culling_flag ?? fileInfo?.cullingFlag ?? 0)"
-              label-class="text-base-content/30"
-              inactive-rating-class="text-base-content/70"
-              @favorite="emit('toggleFavorite')"
-              @rating="(rating) => emit('setRating', rating)"
-              @culling="(cullingFlag) => emit('setCulling', cullingFlag)"
-            />
-
-            <!-- Tags -->
-            <template v-if="displayTags.length">
-              <div class="pl-4 flex items-center min-h-8 gap-1">
-                <div class="text-[12px] text-base-content/70 flex flex-wrap gap-1 flex-1 min-w-0 cursor-pointer" @click.stop="emit('quickEditTag')">
-                  <span
-                    v-for="tag in displayTags"
-                    :key="tag.id"
-                    :title="tag.group_name"
-                    class="badge badge-sm badge-outline border-base-content/5 bg-base-content/5 font-medium text-base-content/70 hover:text-base-content"
-                  >{{ tag.name }}</span>
+                <div class="absolute" :style="previewContentStyle">
+                  <ImageNavigator
+                    v-if="hasPreviewNavigator"
+                    class="h-full w-full"
+                    :source="fileInfo.thumbnail"
+                    :viewport="navigatorViewport"
+                    :sharpness="config.settings.navigatorSharpnessGrid"
+                    @navigate="emit('navigator-navigate', $event)"
+                    @zoom="emit('navigator-zoom', $event)"
+                    @toggle-fit="emit('navigator-toggle-fit')"
+                  />
+                  <img
+                    v-else-if="fileInfo?.thumbnail"
+                    :src="fileInfo.thumbnail"
+                    @load="onPreviewImageLoad"
+                    class="h-full w-full object-contain"
+                    :style="previewImageStyle"
+                    draggable="false"
+                  />
+                  <video
+                    v-if="showVideoPreview"
+                    ref="previewVideoRef"
+                    class="pointer-events-none absolute inset-0 h-full w-full object-contain"
+                    :class="isVideoPreviewReady ? 'opacity-100' : 'opacity-0'"
+                    :style="previewImageStyle"
+                    :poster="fileInfo?.thumbnail"
+                    muted
+                    autoplay
+                    loop
+                    playsinline
+                    preload="metadata"
+                    @canplay="isVideoPreviewReady = true"
+                    @playing="isVideoPreviewReady = true"
+                    @error="stopPreviewVideo"
+                  ></video>
+                  <div
+                    v-if="!fileInfo?.thumbnail && !showVideoPreview"
+                    class="flex h-full w-full items-center justify-center bg-base-content/5"
+                  >
+                    <component
+                      :is="fileInfo?.file_type === 2 ? IconVideo : IconPhoto"
+                      class="w-10 h-10 text-base-content/30"
+                    />
+                  </div>
                 </div>
               </div>
-            </template>
+              <div
+                v-if="showHistogramPanel"
+                class="mt-3 rounded-box border border-base-content/5 p-3"
+              >
+                <ImageHistogram :source="fileInfo?.thumbnail || ''" />
+              </div>
+            </div>
+          </div>
+        </div>
 
-          <div class="pl-4 grid grid-cols-[84px_minmax(0,1fr)] gap-y-1.5 gap-x-4 text-xs">
-            <!-- Collections -->
-            <template v-if="fileCollections.length">
-              <div class="flex items-center text-[11px] text-base-content/30 min-h-6 py-1.5">{{ $t('collection.title') }}</div>
-              <div class="group/field flex items-center min-h-6 gap-1">
-                <div class="flex items-center min-h-6 gap-x-3 gap-y-1 flex-wrap flex-1 min-w-0">
+        <!-- Organization -->
+        <div class="shrink-0">
+          <div class="ui-section-titlebar">
+            <button
+              type="button"
+              class="flex w-full items-center gap-1 cursor-pointer text-base-content/70 hover:text-base-content"
+              :aria-expanded="showOrganizationPanel"
+              @click="toggleOrganization"
+            >
+              <IconRight
+                class="w-3 h-3 transition-transform duration-200"
+                :class="{ 'rotate-90': showOrganizationPanel }"
+              />
+              <span>{{ $t('file_info.organization') }}</span>
+            </button>
+            <TButton v-if="showOrganizationPanel"
+              :icon="IconEdit"
+              :disabled="
+                !editableMetadataFields.some((field) => fieldVisible(`organization.${field.key}`))
+              "
+              :tooltip="$t('file_info.edit_metadata')"
+              :shortcut="getShortcutLabel('meta.edit')"
+              button-size="small"
+              @click.stop="emit('editMetadata', 'e_title')"
+            />
+          </div>
+          <div class="shrink-0">
+            <div v-if="showOrganizationPanel" class="p-2 space-y-2">
+              <FavoriteRatingControl
+                :favorite="Boolean(fileInfo?.is_favorite)"
+                :rating="Number(fileInfo?.rating || 0)"
+                :culling="Number(fileInfo?.culling_flag ?? fileInfo?.cullingFlag ?? 0)"
+                label-class="text-base-content/30"
+                inactive-rating-class="text-base-content/70"
+                @favorite="emit('toggleFavorite')"
+                @rating="(rating) => emit('setRating', rating)"
+                @culling="(cullingFlag) => emit('setCulling', cullingFlag)"
+              />
+
+              <!-- Tags -->
+              <div class="flex items-center min-h-8 gap-1">
+                <div class="text-xs text-base-content/70 flex flex-wrap gap-1 flex-1 min-w-0">
                   <button
-                    v-for="collection in fileCollections"
-                    :key="collection.id"
+                    v-for="tag in displayTags"
+                    :key="tag.id"
                     type="button"
-                    class="inline-flex items-center gap-1 text-[12px] font-medium text-base-content/70 transition-colors hover:text-base-content cursor-pointer"
-                    @click.stop="emit('quickEditCollection')"
+                    class="badge badge-sm badge-outline max-w-full min-w-0 border-base-content/5 bg-base-content/5 font-medium text-base-content/70 hover:text-base-content cursor-pointer"
+                    :title="tag.path || tag.name"
+                    @click.stop="
+                      emit('navigateMetadata', {
+                        type: 'tag',
+                        tagId: tag.id,
+                        name: tag.path || tag.name,
+                      })
+                    "
                   >
-                    <IconStack class="h-4 w-4 shrink-0" />
-                    {{ collection.name }}
+                    <span class="min-w-0 truncate">{{ tag.name }}</span>
+                  </button>
+                  <button
+                    type="button"
+                    class="badge badge-sm badge-outline max-w-full min-w-0 border-base-content/5 bg-base-content/5 font-medium text-base-content/70 hover:text-base-content cursor-pointer gap-1"
+                    @click.stop="openTags()"
+                  >
+                    <IconAdd class="size-3 shrink-0" /><span class="min-w-0 truncate">{{
+                      $t('assign_tags.title')
+                    }}</span>
                   </button>
                 </div>
               </div>
-            </template>
+              <AssignTagsPanel
+                v-if="tagsExpanded"
+                :file-ids="fileInfo?.id ? [Number(fileInfo.id)] : []"
+                :focus-tag-id="focusTagId"
+                @close="tagsExpanded = false"
+                @changed="(states, context) => emit('tagStatesChanged', states, context)"
+              />
 
-            <!-- Editable description -->
-            <template v-if="fileInfo?.comments?.trim()">
-              <div class="flex items-center text-[11px] text-base-content/30 py-1.5">{{ $t('file_info.comment') }}</div>
-              <div class="group/field flex items-center gap-1">
-                <button type="button" class="text-left text-[12px] leading-5 text-base-content/70 wrap-break-word whitespace-pre-wrap flex-1 min-w-0 cursor-pointer hover:text-base-content" @click.stop="emit('quickEditComment')">{{ fileInfo?.comments ?? '' }}</button>
-              </div>
-            </template>
-
-            <!-- Rotate Display -->
-            <template v-if="fileInfo?.rotate && fileInfo?.rotate !== 0">
-              <div class="flex items-center text-[11px] text-base-content/30 h-6">{{ $t('menu.meta.rotate') }}</div>
-              <div class="flex items-center gap-2 min-h-6">
-                <span class="text-[12px] text-base-content/70">{{ normalizedRotate }}°</span>
-                <TButton
-                  :icon="IconRotate"
-                  :tooltip="$t('menu.meta.rotate')"
-                  :buttonSize="'small'"
-                  @click.stop="emit('rotate')"
-                />
-              </div>
-            </template>
-
-            <!-- People -->
-            <template v-if="config.settings.face.enabled && filePersons.length">
-              <div class="flex items-center text-[11px] text-base-content/30 min-h-6 py-1.5">{{ $t('sidebar.people') }}</div>
-              <div class="flex items-center min-h-6 gap-x-3 gap-y-1 flex-wrap">
-                <button
-                  v-for="person in filePersons"
-                  :key="person.id"
-                  type="button"
-                  class="inline-flex items-center gap-1.5 text-[12px] font-medium text-base-content/70 transition-colors hover:text-base-content cursor-pointer"
-                  @click.stop="navigatePerson(person)"
-                >
-                  <span class="w-5 h-5 rounded-full overflow-hidden bg-base-300/70 ring-1 ring-base-content/5 shrink-0 flex items-center justify-center">
-                    <img
-                      v-if="person.thumbnail"
-                      :src="'data:image/jpeg;base64,' + person.thumbnail"
-                      class="w-full h-full object-cover"
-                      draggable="false"
-                    />
-                    <IconPerson v-else class="w-3.5 h-3.5 text-base-content/30" />
-                  </span>
-                  {{ person.name || person.id }}
-                </button>
-              </div>
-            </template>
-
-          </div>
-          </div>
-        </SmoothHeight>
-      </div>
-
-      <!-- File Info Section -->
-      <div class="group/general shrink-0 border-t border-base-content/5 px-1 py-3">
-
-        <div class="flex items-center gap-1 cursor-pointer text-base-content/70 hover:text-base-content transition-all duration-200 ease-in-out" 
-          @click.stop="toggleBasicInfo"
-        >
-          <IconRight
-            class="w-3 h-3 transition-transform duration-200"
-            :class="{ 'rotate-90': showBasicInfoPanel }"
-            @click.stop="toggleBasicInfo"
-          />
-          <span class="py-1 font-bold mr-auto uppercase text-xs tracking-wide text-base-content/30">{{ $t('file_info.file') }}</span>
-          <div v-if="showBasicInfoPanel && isRawJpegPair" role="tablist" class="tabs tabs-xs shrink-0">
-            <button
-              role="tab"
-              :class="['tab', generalInfoTab === 'raw' ? 'tab-active text-primary' : '']"
-              @click.stop="generalInfoTab = 'raw'"
-            >RAW</button>
-            <button
-              role="tab"
-              :class="['tab', generalInfoTab === 'companion' ? 'tab-active text-primary' : '']"
-              :disabled="!rawJpegCompanion"
-              @click.stop="generalInfoTab = 'companion'"
-            >{{ rawJpegCompanionLabel }}</button>
-          </div>
-        </div>
-
-        <SmoothHeight>
-          <div v-if="showBasicInfoPanel" class="pt-3 overflow-hidden">
-            <div class="pl-4 grid grid-cols-[84px_minmax(0,1fr)] gap-y-1.5 gap-x-4 text-xs">
-            <template v-if="fileInfo">
-              <div class="flex items-start text-[11px] text-base-content/45 h-6">{{ $t('media_title.label') }}</div>
-              <FileTitleEditor :key="`${libConfig._libraryId}:${fileInfo.id}`" :file="fileInfo" :active="editorActive" />
-            </template>
-            <!-- Name -->
-            <div class="flex items-center text-[11px] text-base-content/30 h-6">{{ $t('media_title.filename') }}</div>
-            <div class="group/field flex items-center gap-1">
-              <div
-                v-if="isPrimaryGeneralInfo && isRenaming"
-                class="flex items-center w-full min-w-0"
-              >
-                <input
-                  ref="renameInputRef"
-                  v-model="renamingName"
-                  class="text-[12px] text-base-content input input-xs input-bordered p-1 h-6 leading-6 w-full min-w-0"
-                  @blur="finishRename"
-                  @keydown.enter.stop="finishRename"
-                  @keydown.esc.stop="cancelRename"
-                  @click.stop
-                />
-                <span
-                  v-if="renamingExt"
-                  class="ml-1 text-[12px] text-base-content/70 whitespace-nowrap"
-                >.{{ renamingExt }}</span>
-              </div>
-              <span v-else
-                class="flex items-center gap-1 text-[12px] font-medium text-base-content/70 hover:text-base-content flex-1 min-w-0"
-                :class="{ 'cursor-text': isPrimaryGeneralInfo }"
-                @dblclick.stop="isPrimaryGeneralInfo && startRename()"
-              >
-                <span class="min-w-0 break-all">{{ generalFileInfo?.name }}</span>
-                <IconExclamation v-if="isOriginalUnavailable(generalFileInfo)" class="h-3.5 w-3.5 shrink-0 text-warning/70" :aria-label="t('offline.original_unavailable')" />
-              </span>
-            </div>
-
-            <!-- Path -->
-            <div class="flex items-center text-[11px] text-base-content/30 h-6">{{ $t('file_info.folder') }}</div>
-            <Breadcrumb
-              :icon="IconFolder"
-              :items="generalFolderBreadcrumbs"
-              @navigate="(path: string) => emit('navigateFolder', path)"
-            />
-
-            <template v-if="generalFileInfo?.album_name?.trim()">
-            <!-- Album -->
-            <div class="flex items-center text-[11px] text-base-content/30 h-6">{{ $t('file_info.album_name') }}</div>
-            <div class="flex items-center min-w-0 text-[12px] text-base-content/70 break-all">{{ generalFileInfo?.album_name }}</div>
-            </template>
-
-            <template v-if="generalFileInfo?.size != null">
-            <!-- Size -->
-            <div class="flex items-center text-[11px] text-base-content/30 h-6">{{ $t('file_info.size') }}</div>
-            <div class="flex items-center text-[12px] text-base-content/70">{{ formatFileSize(generalFileInfo?.size) }}</div>
-            </template>
-
-            <template v-if="generalFileInfo?.width && generalFileInfo?.height">
-            <!-- Dimension -->
-            <div class="flex items-center text-[11px] text-base-content/30 h-6">{{ $t('file_info.dimension') }}</div>
-            <div class="flex items-center text-[12px] text-base-content/70">{{ formatDimensionText(generalFileInfo?.width, generalFileInfo?.height, true) }}</div>
-            </template>
-
-            <template v-for="row in imageDetailRows" :key="row.key">
-              <div class="text-[11px] text-base-content/30 min-h-6 py-1">{{ row.label }}</div>
-              <div class="min-h-6 text-[12px] text-base-content/70 wrap-break-word py-1">{{ row.value }}</div>
-            </template>
-            <!-- Duration -->
-            <template v-if="generalFileInfo?.file_type === 2 && generalFileInfo?.duration != null">
-              <div class="flex items-center text-[11px] text-base-content/30 h-6">{{ $t('file_info.duration') }}</div>
-              <div class="flex items-center text-[12px] text-base-content/70">{{ formatDuration(generalFileInfo?.duration) }}</div>
-            </template>
-
-            <div class="col-span-2">
-              <div class="grid grid-cols-[84px_1fr] gap-y-1.5 gap-x-4">
-                <template v-if="generalFileInfo?.created_at != null">
-                <!-- Created At -->
-                <div class="flex items-center text-[11px] text-base-content/30 h-6">{{ $t('file_info.created_at') }}</div>
-                <div class="flex items-center text-[12px] text-base-content/70">{{ formatTimestamp(generalFileInfo?.created_at, 'date_time') }}</div>
-                </template>
-
-                <template v-if="generalFileInfo?.modified_at != null">
-                <!-- Modified At -->
-                <div class="flex items-center text-[11px] text-base-content/30 h-6">{{ $t('file_info.modified_at') }}</div>
-                <div class="flex items-center text-[12px] text-base-content/70">{{ formatTimestamp(generalFileInfo?.modified_at, 'date_time') }}</div>
-                </template>
-
-                <div class="flex items-center text-[11px] text-base-content/45 h-6">{{ $t('media_views.count') }}</div>
-                <div class="flex items-center text-[12px] text-base-content/75">{{ Number(fileInfo?.view_count || 0).toLocaleString() }}</div>
-                <div class="flex items-center text-[11px] text-base-content/45 h-6">{{ $t('media_views.last_viewed') }}</div>
-                <div class="flex items-center text-[12px] text-base-content/75">{{ fileInfo?.last_viewed_at ? formatTimestamp(fileInfo.last_viewed_at, 'date_time') : $t('media_views.never') }}</div>
-
-                <!-- Last Scan -->
-                <template v-if="generalFileInfo?.last_scan_time && generalFileInfo.last_scan_time > 0">
-                  <div class="flex items-center text-[11px] text-base-content/30 h-6">{{ $t('file_info.last_scan_time') }}</div>
-                  <div class="flex min-h-6 items-center gap-2">
-                    <!-- <span class="text-[12px] text-base-content/70">{{ formatTimestamp(fileInfo.last_scan_time / 1000, 'date_time') }}</span> -->
-                    <span class="text-[11px] text-base-content/30">{{ formatRelativeTime(generalFileInfo.last_scan_time / 1000, $t) }}</span>
+              <div class="file-info-grid">
+                <!-- Collections -->
+                <template v-if="fileCollections.length">
+                  <div class="flex items-center text-xs text-base-content/30 min-h-6 py-1.5">
+                    {{ $t('collection.title') }}
+                  </div>
+                  <div class="group/field flex items-center min-h-6 gap-1">
+                    <div class="flex items-center min-h-6 gap-x-3 gap-y-1 flex-wrap flex-1 min-w-0">
+                      <button
+                        v-for="collection in fileCollections"
+                        :key="collection.id"
+                        type="button"
+                        class="inline-flex items-center gap-1 text-xs text-base-content/70 transition-colors hover:text-base-content cursor-pointer"
+                        @click.stop="emit('quickEditCollection')"
+                      >
+                        <IconCollection class="h-4 w-4 shrink-0" />
+                        {{ collection.name }}
+                      </button>
+                    </div>
                   </div>
                 </template>
+
+                <!-- People -->
+                <template v-if="config.settings.face.enabled && filePersons.length">
+                  <div class="flex items-center text-xs text-base-content/30 min-h-6 py-1.5">
+                    {{ $t('sidebar.people') }}
+                  </div>
+                  <div class="flex items-center min-h-6 gap-x-3 gap-y-1 flex-wrap">
+                    <button
+                      v-for="person in filePersons"
+                      :key="person.id"
+                      type="button"
+                      class="inline-flex items-center gap-1.5 text-xs text-base-content/70 transition-colors hover:text-base-content cursor-pointer"
+                      @click.stop="navigatePerson(person)"
+                    >
+                      <span
+                        class="w-5 h-5 rounded-full overflow-hidden bg-base-300/70 ring-1 ring-base-content/5 shrink-0 flex items-center justify-center"
+                      >
+                        <img
+                          v-if="person.thumbnail"
+                          :src="'data:image/jpeg;base64,' + person.thumbnail"
+                          class="w-full h-full object-cover"
+                          draggable="false"
+                        />
+                        <IconPerson v-else class="w-3.5 h-3.5 text-base-content/30" />
+                      </span>
+                      {{ person.name || person.id }}
+                    </button>
+                  </div>
+                </template>
+
+                <!-- Metadata -->
+                <template v-for="field in organizationMetadata" :key="field.key">
+                  <div class="file-info-detail-label">{{ $t(field.label) }}</div>
+                  <component
+                    v-if="metadataEdit?.key === field.key"
+                    :is="['comments', 'e_artist'].includes(field.key) ? 'textarea' : 'input'"
+                    :ref="setMetadataInput"
+                    :value="metadataDraft"
+                    :placeholder="$t('file_info.add_metadata', { field: $t(field.label) })"
+                    @input="metadataDraft = $event.target.value"
+                    class="text-xs text-base-content input input-xs input-bordered p-1 leading-6 w-full min-w-0 resize-none"
+                    :class="['comments', 'e_artist'].includes(field.key) ? 'h-12' : 'h-6'"
+                    @blur="saveInlineMetadata"
+                    @keydown.stop="handleInlineMetadataKeydown"
+                    @click.stop
+                  />
+                  <button
+                    v-else
+                    type="button"
+                    class="min-h-6 py-1 text-left text-xs text-base-content/70 whitespace-pre-wrap wrap-break-word cursor-pointer hover:text-base-content"
+                    :disabled="savingMetadata || fileInfoBusy"
+                    @click.stop="startInlineMetadata(field.key)"
+                  >
+                    <span :class="{ 'text-base-content/30': !field.value }">{{
+                      field.value || $t('file_info.add_metadata', { field: $t(field.label) })
+                    }}</span>
+                  </button>
+                </template>
               </div>
             </div>
+          </div>
+        </div>
 
-            
+        <!-- File Info Section -->
+        <div v-if="hasFileInfo" class="group/general shrink-0">
+          <div class="ui-section-titlebar" @click.stop="toggleBasicInfo">
+            <IconRight
+              class="w-3 h-3 transition-transform duration-200"
+              :class="{ 'rotate-90': showBasicInfoPanel }"
+              @click.stop="toggleBasicInfo"
+            />
+            <span class="mr-auto">{{ $t('file_info.file') }}</span>
+            <div
+              v-if="showBasicInfoPanel && hasFileCompanion"
+              role="tablist"
+              class="tabs tabs-xs shrink-0"
+            >
+              <button
+                role="tab"
+                :class="['tab', generalInfoTab === 'primary' ? 'tab-active text-primary' : '']"
+                @click.stop="generalInfoTab = 'primary'"
+              >
+                {{ primaryFileLabel }}
+              </button>
+              <button
+                role="tab"
+                :class="['tab', generalInfoTab === 'companion' ? 'tab-active text-primary' : '']"
+                :disabled="!hasFileCompanion"
+                @click.stop="selectFileCompanionTab"
+              >
+                {{ isLivePhoto ? 'MOV' : rawJpegCompanionLabel }}
+              </button>
             </div>
           </div>
-        </SmoothHeight>
-      </div>
 
-      <!-- Capture information -->
-      <SmoothHeight>
-      <div v-if="hasCaptureInfo" class="border-t border-base-content/5 px-1 py-4">
+          <div class="shrink-0">
+            <div v-if="showBasicInfoPanel" class="p-2 overflow-hidden">
+              <div class="file-info-grid">
+                <template v-if="fileInfo">
+                  <!-- Media Title -->
+                  <div class="flex items-start text-xs text-base-content/45 h-6">
+                    {{ $t('media_title.label') }}
+                  </div>
+                  <FileTitleEditor
+                    :key="`${libConfig._libraryId}:${fileInfo.id}`"
+                    :file="fileInfo"
+                    :active="editorActive"
+                  />
+                </template>
 
-        <div class="flex items-center gap-1 cursor-pointer text-base-content/70 hover:text-base-content" @click.stop="toggleMetadata">
-          <IconRight
-            class="w-3 h-3 transition-transform duration-200"
-            :class="{ 'rotate-90': showMetadataPanel }"
-            @click.stop="toggleMetadata"
-          />
-          <span class="font-bold mr-auto uppercase text-xs tracking-wide text-base-content/30">{{ $t('file_info.capture') }}</span>
+                <template v-if="displayField('file.name', generalFileInfo?.name)">
+                  <!-- Name -->
+                  <div class="file-info-label">{{ $t('file_info.name') }}</div>
+                  <div class="group/field flex items-center gap-1">
+                    <div
+                      v-if="canRenameGeneralFile && isRenaming"
+                      class="flex items-center w-full min-w-0"
+                    >
+                      <input
+                        ref="renameInputRef"
+                        v-model="renamingName"
+                        class="text-xs text-base-content input input-xs input-bordered p-1 h-6 leading-6 w-full min-w-0"
+                        @blur="finishRename"
+                        @keydown.enter.stop.prevent="finishRename"
+                        @keydown.esc.stop.prevent="cancelRename"
+                        @click.stop
+                      />
+                      <span
+                        v-if="renamingExt"
+                        class="ml-1 text-xs text-base-content/70 whitespace-nowrap"
+                        >.{{ renamingExt }}</span
+                      >
+                    </div>
+                    <template v-else>
+                      <span
+                        class="flex flex-1 min-w-0 items-center gap-1 text-xs text-base-content/70"
+                        :class="{ 'cursor-text hover:text-base-content': canRenameGeneralFile }"
+                        @click.stop="startRename"
+                      >
+                        <span class="min-w-0 break-all">{{ generalFileInfo?.name }}</span>
+                        <span
+                          v-if="generalFileInfo?.cloud_only"
+                          class="shrink-0 text-base-content/50"
+                          :title="t('offline.cloud_only')"
+                          :aria-label="t('offline.cloud_only')"
+                          role="img"
+                        >
+                          <IconCloud class="size-3.5" aria-hidden="true" />
+                        </span>
+                        <span
+                          v-else-if="generalFileUnavailable"
+                          class="shrink-0 text-warning/70"
+                          :title="t('offline.original_unavailable')"
+                          :aria-label="t('offline.original_unavailable')"
+                          role="img"
+                        >
+                          <IconExclamation class="size-3.5" aria-hidden="true" />
+                        </span>
+                        <span
+                          v-if="videoDurationBadge"
+                          class="shrink-0 whitespace-nowrap rounded bg-base-content/10 px-1 text-xs font-medium"
+                        >
+                          {{ videoDurationBadge }}
+                        </span>
+                      </span>
+                      <button
+                        type="button"
+                        class="shrink-0 p-1 cursor-pointer hover:text-primary"
+                        :title="`${t('file_info.copy_path')} (${getShortcutLabel('file.copyPath')})`"
+                        :aria-label="t('file_info.copy_path')"
+                        @click.stop="copyInfoFilePath"
+                      >
+                        <IconCopy class="size-3.5" />
+                      </button>
+                    </template>
+                  </div>
+                </template>
+
+                <template
+                  v-if="
+                    displayField('file.folder', generalFolderBreadcrumbs.length ? 'folder' : '')
+                  "
+                >
+                  <!-- Path -->
+                  <div class="file-info-label">{{ $t('file_info.folder') }}</div>
+                  <Breadcrumb
+                    :icon="IconFolder"
+                    :items="generalFolderBreadcrumbs"
+                    size="small"
+                    @navigate="(path: string) => emit('navigateFolder', path)"
+                  />
+                </template>
+
+                <template v-if="displayField('file.album_name', generalFileInfo?.album_name)">
+                  <!-- Album -->
+                  <div class="file-info-label">{{ $t('file_info.album_name') }}</div>
+                  <div class="flex items-center min-w-0 text-xs text-base-content/70 break-all">
+                    {{ generalFileInfo?.album_name }}
+                  </div>
+                </template>
+
+                <template v-if="displayField('file.size', generalFileInfo?.size)">
+                  <!-- Size -->
+                  <div class="file-info-label">{{ $t('file_info.size') }}</div>
+                  <div class="file-info-value">
+                    {{ generalFileInfo?.size != null ? formatFileSize(generalFileInfo.size) : '' }}
+                  </div>
+                </template>
+
+                <template
+                  v-if="
+                    displayField(
+                      'file.dimension',
+                      generalFileInfo?.width && generalFileInfo?.height ? 'dimension' : '',
+                    )
+                  "
+                >
+                  <!-- Dimension -->
+                  <div class="file-info-label">{{ $t('file_info.dimension') }}</div>
+                  <div class="file-info-value">
+                    {{
+                      generalFileInfo?.width && generalFileInfo?.height
+                        ? formatDimensionText(generalFileInfo.width, generalFileInfo.height, true)
+                        : ''
+                    }}<span
+                      v-if="generalFileInfo?.width && generalFileInfo?.height && normalizedRotate"
+                      class="ml-1"
+                      >· {{ normalizedRotate }}°</span
+                    >
+                  </div>
+                </template>
+
+                <template v-for="row in imageDetailRows" :key="row.key">
+                  <div class="file-info-detail-label">{{ row.label }}</div>
+                  <div class="min-h-6 text-xs text-base-content/70 wrap-break-word py-1">
+                    {{ row.value }}
+                  </div>
+                </template>
+
+                <div class="col-span-2">
+                  <div class="grid grid-cols-[84px_1fr] gap-y-1.5 gap-x-4">
+                    <template v-if="displayField('file.created_at', generalFileInfo?.created_at)">
+                      <!-- Created At -->
+                      <div class="file-info-label">{{ $t('file_info.created_at') }}</div>
+                      <div class="file-info-value">
+                        {{
+                          generalFileInfo?.created_at != null
+                            ? formatTimestamp(generalFileInfo.created_at, 'date_time')
+                            : ''
+                        }}
+                      </div>
+                    </template>
+
+                    <template v-if="displayField('file.modified_at', generalFileInfo?.modified_at)">
+                      <!-- Modified At -->
+                      <div class="file-info-label">{{ $t('file_info.modified_at') }}</div>
+                      <div class="file-info-value">
+                        {{
+                          generalFileInfo?.modified_at != null
+                            ? formatTimestamp(generalFileInfo.modified_at, 'date_time')
+                            : ''
+                        }}
+                      </div>
+                    </template>
+
+                    <!-- View Count -->
+                    <div class="flex items-center text-xs text-base-content/45 h-6">
+                      {{ $t('media_views.count') }}
+                    </div>
+                    <div class="flex items-center text-xs text-base-content/75">
+                      {{ Number(fileInfo?.view_count || 0).toLocaleString() }}
+                    </div>
+
+                    <!-- Last Viewed -->
+                    <div class="flex items-center text-xs text-base-content/45 h-6">
+                      {{ $t('media_views.last_viewed') }}
+                    </div>
+                    <div class="flex items-center text-xs text-base-content/75">
+                      {{
+                        fileInfo?.last_viewed_at
+                          ? formatTimestamp(fileInfo.last_viewed_at, 'date_time')
+                          : $t('media_views.never')
+                      }}
+                    </div>
+
+                    <!-- Last Scan -->
+                    <template
+                      v-if="
+                        displayField(
+                          'file.last_scan_time',
+                          generalFileInfo?.last_scan_time > 0 ? generalFileInfo.last_scan_time : '',
+                        )
+                      "
+                    >
+                      <div class="file-info-label">{{ $t('file_info.last_scan_time') }}</div>
+                      <div class="flex min-h-6 items-center gap-2">
+                        <!-- <span class="text-xs text-base-content/70">{{ formatTimestamp(fileInfo.last_scan_time / 1000, 'date_time') }}</span> -->
+                        <span class="text-xs text-base-content/30">{{
+                          generalFileInfo?.last_scan_time > 0
+                            ? formatRelativeTime(generalFileInfo.last_scan_time / 1000, $t)
+                            : ''
+                        }}</span>
+                      </div>
+                    </template>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
 
-          <div v-if="showMetadataPanel" class="pt-3 pl-4 grid grid-cols-[84px_1fr] gap-y-1.5 gap-x-4 text-xs overflow-hidden">
-            <template v-if="captureTimeText">
+        <!-- Capture information -->
+        <div v-if="hasCaptureInfo" class="shrink-0">
+          <div class="ui-section-titlebar" @click.stop="toggleMetadata">
+            <IconRight
+              class="w-3 h-3 transition-transform duration-200"
+              :class="{ 'rotate-90': showMetadataPanel }"
+              @click.stop="toggleMetadata"
+            />
+            <span class="mr-auto">{{ $t('file_info.capture') }}</span>
+          </div>
+
+          <div v-if="showMetadataPanel" class="file-info-grid p-2 overflow-hidden">
+            <template v-if="displayField('capture.taken_at', captureTimeText)">
               <!-- Taken At -->
-            <div class="flex items-center text-[11px] text-base-content/30 h-6">{{ $t('file_info.taken_at') }}</div>
-            <div class="flex items-center text-[12px] text-base-content/70">{{ captureTimeText }}</div>
+              <div class="file-info-label">{{ $t('file_info.taken_at') }}</div>
+              <div class="file-info-value">{{ captureTimeText }}</div>
             </template>
 
-            <template v-if="cameraText.trim()">
-            <!-- Camera -->
-            <div class="flex items-center text-[11px] text-base-content/30 h-6">{{ $t('file_info.camera') }}</div>
-            <div
-              :class="['flex items-center text-[12px] text-base-content/70', hasCamera ? 'cursor-pointer hover:text-base-content' : '']"
-              @click.stop="navigateCamera"
-            >{{ cameraText }}</div>
+            <template v-if="displayField('capture.camera', cameraText)">
+              <!-- Camera -->
+              <div class="file-info-label">{{ $t('file_info.camera') }}</div>
+              <div
+                :class="[
+                  'flex items-center text-xs text-base-content/70',
+                  hasCamera ? 'cursor-pointer hover:text-base-content' : '',
+                ]"
+                @click.stop="navigateCamera"
+              >
+                {{ cameraText }}
+              </div>
             </template>
 
-            <template v-if="fileInfo?.e_lens_model?.trim()">
-            <!-- Lens -->
-            <div class="flex items-center text-[11px] text-base-content/30 h-6">{{ $t('file_info.lens') }}</div>
-            <div
-              :class="['flex items-center text-[12px] text-base-content/70', hasLens ? 'cursor-pointer hover:text-base-content' : '']"
-              @click.stop="navigateLens"
-            >{{ fileInfo?.e_lens_model }}</div>
+            <template v-if="displayField('capture.lens', fileInfo?.e_lens_model)">
+              <!-- Lens -->
+              <div class="file-info-label">{{ $t('file_info.lens') }}</div>
+              <div
+                :class="[
+                  'flex items-center text-xs text-base-content/70',
+                  hasLens ? 'cursor-pointer hover:text-base-content' : '',
+                ]"
+                @click.stop="navigateLens"
+              >
+                {{ fileInfo?.e_lens_model }}
+              </div>
             </template>
 
-            <template v-if="exposureText.trim()">
-            <!-- Capture Settings -->
-            <div class="flex items-center text-[11px] text-base-content/30 h-6">{{ $t('file_info.capture_settings') }}</div>
-            <div class="flex items-center text-[12px] text-base-content/70">{{ exposureText }}</div>
+            <template v-if="displayField('capture.capture_settings', exposureText)">
+              <!-- Capture Settings -->
+              <div class="file-info-label">{{ $t('file_info.capture_settings') }}</div>
+              <div class="file-info-value">{{ exposureText }}</div>
             </template>
-
-
 
             <template v-for="row in captureDetailRows" :key="row.key">
-              <div class="text-[11px] text-base-content/30 min-h-6 py-1">{{ row.label }}</div>
-              <div class="text-[12px] text-base-content/70 wrap-break-word py-1">{{ row.value }}</div>
+              <div class="file-info-detail-label">{{ row.label }}</div>
+              <div class="file-info-detail-value">{{ row.value }}</div>
             </template>
-
+          </div>
         </div>
-      </div>
-      </SmoothHeight>
 
-      <SmoothHeight>
-      <div v-if="hasLocationInfo" class="border-t border-base-content/5 px-1 py-3">
-        <button type="button" class="flex w-full items-center gap-1 text-base-content/70 hover:text-base-content" :aria-expanded="showMapPanel" @click="toggleMapPanel">
-          <IconRight class="w-3 h-3 transition-transform duration-200" :class="{ 'rotate-90': showMapPanel }" />
-          <span class="font-bold uppercase text-xs tracking-wide text-base-content/30">{{ $t('file_info.geo_location') }}</span>
-        </button>
-        <div v-if="showMapPanel" class="pt-3 pl-4 grid grid-cols-[84px_minmax(0,1fr)] gap-y-1.5 gap-x-4 text-xs">
-            <template v-if="formatGeoLocation().trim()">
-            <!-- Geo Location -->
-            <div class="flex items-center text-[11px] text-base-content/30 h-6">{{ $t('file_info.geo_location') }}</div>
-            <div
-              :class="['flex items-center text-[12px] text-base-content/70', hasLocation ? 'cursor-pointer hover:text-base-content' : '']"
-              @click.stop="navigateLocation"
-            >{{ formatGeoLocation() }}</div>
+        <!-- Camera Settings (MakerNotes) -->
+        <div v-if="hasCameraSettings" class="shrink-0">
+          <button
+            type="button"
+            class="ui-section-titlebar"
+            :aria-expanded="showCameraSettingsPanel"
+            @click="toggleCameraSettings"
+          >
+            <IconRight
+              class="w-3 h-3 transition-transform duration-200"
+              :class="{ 'rotate-90': showCameraSettingsPanel }"
+            />
+            <span>{{ $t('file_info.camera_settings') }}</span>
+          </button>
+          <div v-if="showCameraSettingsPanel" class="file-info-grid p-2">
+            <template v-for="row in cameraSettingsDetailRows" :key="row.key">
+              <div class="file-info-detail-label">{{ row.label }}</div>
+              <div class="file-info-detail-value">{{ row.value }}</div>
+            </template>
+          </div>
+        </div>
+
+        <!-- Location Info -->
+        <div v-if="hasLocationInfo" class="shrink-0">
+          <button
+            type="button"
+            class="ui-section-titlebar"
+            :aria-expanded="showMapPanel"
+            @click="toggleMapPanel"
+          >
+            <IconRight
+              class="w-3 h-3 transition-transform duration-200"
+              :class="{ 'rotate-90': showMapPanel }"
+            />
+            <span>{{ $t('file_info.geo_location') }}</span>
+          </button>
+          <div v-if="showMapPanel" class="file-info-grid p-2">
+            <template
+              v-if="displayField('location.geo_location', formatGeoLocation())"
+            >
+              <!-- Geo Location -->
+              <div class="file-info-label">{{ $t('file_info.geo_location') }}</div>
+              <div
+                :class="[
+                  'flex items-center text-xs text-base-content/70',
+                  hasLocation ? 'cursor-pointer hover:text-base-content' : '',
+                ]"
+                @click.stop="navigateLocation"
+              >
+                {{ formatGeoLocation() }}
+              </div>
             </template>
 
-            <template v-if="hasCoordinates || hasAltitude">
-              <div class="flex items-center text-[11px] text-base-content/30 h-6">GPS</div>
-              <div class="text-[12px] text-base-content/70 wrap-break-word">
-                <span v-if="hasCoordinates">{{ formatGpsCoordinates(fileInfo.gps_latitude, fileInfo.gps_longitude) }}</span>
+            <template
+              v-if="displayField('location.gps', hasCoordinates || hasAltitude ? 'gps' : '')"
+            >
+              <div class="file-info-label">GPS</div>
+              <div class="text-xs text-base-content/70 wrap-break-word">
+                <span v-if="hasCoordinates">{{
+                  formatGpsCoordinates(fileInfo.gps_latitude, fileInfo.gps_longitude)
+                }}</span>
                 <span v-if="hasCoordinates && hasAltitude"> · </span>
-                <span v-if="hasAltitude">{{ Number(Number(fileInfo.gps_altitude).toFixed(2)) }} m</span>
+                <span v-if="hasAltitude"
+                  >{{ Number(Number(fileInfo.gps_altitude).toFixed(2)) }} m</span
+                >
               </div>
             </template>
             <template v-for="row in locationDetailRows" :key="row.key">
-              <div class="text-[11px] text-base-content/30 min-h-6 py-1">{{ row.label }}</div>
-              <div class="text-[12px] text-base-content/70 wrap-break-word py-1">{{ row.value }}</div>
+              <div class="file-info-detail-label">{{ row.label }}</div>
+              <div class="file-info-detail-value">{{ row.value }}</div>
             </template>
             <PhotoLocationResolver v-if="fileInfo" :file="fileInfo" class="col-span-2" />
-            <template v-if="hasCoordinates && hasResolvableGps(fileInfo.gps_latitude, fileInfo.gps_longitude)">
-              <div class="col-span-2 h-75 rounded-box overflow-hidden relative z-0 border border-base-content/5">
-                <MapView :lat="Number(fileInfo.gps_latitude)" :lon="Number(fileInfo.gps_longitude)" :label="addressLabel(addressForFile(fileInfo)) || mediaDisplayName(fileInfo) || 'Lap'" />
+            <template
+              v-if="
+                fieldVisible('location.map') &&
+                hasCoordinates &&
+                hasResolvableGps(fileInfo.gps_latitude, fileInfo.gps_longitude)
+              "
+            >
+              <div
+                class="col-span-2 h-75 rounded-box overflow-hidden relative z-0 border border-base-content/5"
+              >
+                <MapView
+                  :lat="Number(fileInfo.gps_latitude)"
+                  :lon="Number(fileInfo.gps_longitude)"
+                  :label="
+                    addressLabel(addressForFile(fileInfo)) || mediaDisplayName(fileInfo) || 'Lap'
+                  "
+                />
               </div>
             </template>
-        </div>
-      </div>
-      </SmoothHeight>
-
-      <PhotoOcrInfo :file="fileInfo" @focus-line="emit('ocr-focus', $event)" />
-      <PhotoObjectInfo :file="fileInfo" @focus-object="emit('object-focus', $event)" />
-
-      <SmoothHeight>
-      <div v-if="hasSourceMetadata" class="border-t border-base-content/5 px-1 py-3">
-        <button type="button" class="flex w-full items-center gap-1 text-base-content/70 hover:text-base-content" :aria-expanded="showSourceMetadataPanel" @click="toggleSourceMetadata">
-          <IconRight class="w-3 h-3 transition-transform duration-200" :class="{ 'rotate-90': showSourceMetadataPanel }" />
-          <span class="font-bold uppercase text-xs tracking-wide text-base-content/30">{{ $t('file_info.source_metadata') }}</span>
-        </button>
-        <div v-if="showSourceMetadataPanel" class="pt-3 pl-4 grid grid-cols-[84px_minmax(0,1fr)] gap-y-1.5 gap-x-4 text-xs">
-            <template v-for="row in sourceDetailRows" :key="row.key">
-              <div class="text-[11px] text-base-content/30 min-h-6 py-1">{{ row.label }}</div>
-              <div class="text-[12px] text-base-content/70 whitespace-pre-wrap wrap-break-word py-1">{{ row.value }}</div>
+            <template v-else-if="displayField('location.map', '')">
+              <div class="file-info-label">{{ $t('file_info.map') }}</div>
+              <div></div>
             </template>
-
+          </div>
         </div>
-      </div>
-      </SmoothHeight>
 
-      <button v-if="detailsError" type="button" class="px-1 text-left text-xs text-warning" @click="loadMetadataDetails(true)">{{ $t('file_info.metadata_details_retry') }}</button>
+        <PhotoOcrInfo :file="fileInfo" @focus-line="emit('ocr-focus', $event)" />
+        <PhotoObjectInfo :file="fileInfo" @focus-object="emit('object-focus', $event)" />
+
+        <!-- Source Metadata -->
+        <div v-if="hasSourceMetadata" class="shrink-0">
+          <button
+            type="button"
+            class="ui-section-titlebar"
+            :aria-expanded="showSourceMetadataPanel"
+            @click="toggleSourceMetadata"
+          >
+            <IconRight
+              class="w-3 h-3 transition-transform duration-200"
+              :class="{ 'rotate-90': showSourceMetadataPanel }"
+            />
+            <span>{{ $t('file_info.source_metadata') }}</span>
+          </button>
+          <div v-if="showSourceMetadataPanel" class="file-info-grid p-2">
+            <template v-for="row in sourceDetailRows" :key="row.key">
+              <div class="file-info-detail-label">{{ row.label }}</div>
+              <div class="text-xs text-base-content/70 whitespace-pre-wrap wrap-break-word py-1">
+                {{ row.value }}
+              </div>
+            </template>
+          </div>
+        </div>
+
+        <button
+          v-if="detailsError"
+          type="button"
+          class="px-1 text-left text-xs text-warning cursor-pointer"
+          @click="loadMetadataDetails(true)"
+        >
+          {{ $t('file_info.metadata_details_retry') }}
+        </button>
+      </div>
     </div>
 
-    <div v-else class="mb-2 px-2 flex-1 overflow-y-auto overflow-x-hidden flex flex-col">
+    <div v-else-if="empty" class="mb-2 px-2 flex-1 overflow-y-auto overflow-x-hidden flex flex-col">
       <div class="p-4 flex-1 flex items-center justify-center">
         <div class="text-center text-base-content/30 space-y-3 max-w-65">
           <IconFile class="w-8 h-8 mx-auto text-base-content/30" />
@@ -511,8 +799,11 @@ import { pendingChanges } from '@/common/pendingChanges';
 import PhotoOcrInfo from './PhotoOcrInfo.vue';
 import PhotoObjectInfo from './PhotoObjectInfo.vue';
 import { applyPersonRename } from '@/common/faceUpdates';
+import AssignTagsPanel from './AssignTagsPanel.vue';
+import FileInfoFieldsDialog from '@/components/FileInfoFieldsDialog.vue';
+import { getShortcutLabel } from '@/common/shortcuts';
+import { editableMetadataFields, normalizeFileInfoFields, cameraSettingsSelectionKey, cameraSettingsFieldApplies } from '@/common/fileInfoFields';
 import ImageNavigator from '@/components/ImageNavigator.vue';
-import SmoothHeight from '@/components/SmoothHeight.vue';
 import { invoke } from '@tauri-apps/api/core';
 import { navigatorLayout } from '@/common/imageNavigator';
 import { h, ref, nextTick, computed, watch, onBeforeUnmount, onMounted } from 'vue';
@@ -522,10 +813,12 @@ import { addressForFile, addressPath, addressLabel, addressSelection } from '@/c
 import { useToast } from '@/common/toast';
 import { useUIStore } from '@/stores/uiStore';
 import { config, libConfig } from '@/common/config';
+import { useAlbumRootPath } from '@/composables/useAlbumRootPath';
 import { isWebViewVideoPlaybackDisabled, getGStreamerAvailability } from '@/common/video';
 import { isOriginalUnavailable } from '@/common/availability';
-import { getTagsForFile, renameFile, editImage, getAlbum, getFileCollections, getFileInfo, getMotionPhotoVideoPath, revealPath, getFacesForFile, getPersonThumbnail, isCloudOnlyFile } from '@/common/api';
+import { getTagsForFile, editFileMetadata, renameFile, editImage, getFileCollections, getFileInfo, getMotionPhotoVideoPath, revealPath, getFacesForFile, getPersonThumbnail, isCloudOnlyFile } from '@/common/api';
 import { 
+  copyFilePaths,
   extractFileName, 
   getFileExtension,
   getFolderPath,
@@ -534,8 +827,9 @@ import {
   formatFileSize, 
   formatTimestamp,
   formatRelativeTime,
-  formatDuration,
+  formatVideoDurationBadge,
   formatCaptureSettings,
+  formatTakenDate,
   formatCameraInfo,
   formatGpsCoordinates,
   combineFileName,
@@ -543,19 +837,25 @@ import {
   getAssetSrc,
 } from '@/common/utils';
 import {
+  IconCopy,
   IconClose,
+  IconCloud,
   IconRefresh,
+  IconEdit,
+  IconAdd,
+  IconAdjustments,
   IconRight,
   IconFile,
   IconExclamation,
   IconFolder,
   IconPhoto,
-  IconRotate,
   IconVideo,
+  IconLeftRight,
+  IconChartHistogram,
   IconZoomIn,
   IconZoomOut,
   IconLivePhoto,
-  IconStack,
+  IconCollection,
   IconPerson,
 } from '@/common/icons';
 import Breadcrumb from '@/components/Breadcrumb.vue';
@@ -568,8 +868,10 @@ import { hasResolvableGps } from '@/common/mapServices';
 
 const props = defineProps({
   editorActive: { type: Boolean, default: true },
+  empty: { type: Boolean, default: false },
   navigatorViewport: { type: Object, default: null },
   refreshFile: { type: Function, default: null },
+  changeThumbnail: { type: Function, default: null },
   fileInfo: {
     type: Object,
     required: false
@@ -592,9 +894,10 @@ const emit = defineEmits([
   'setRating',
   'setCulling',
   'rotate',
-  'quickEditTag',
+  'tagStatesChanged',
   'quickEditCollection',
-  'quickEditComment',
+  'editMetadata',
+  'metadataSaved',
   'navigateFolder',
   'navigateMetadata',
   'navigatePerson',
@@ -602,6 +905,20 @@ const emit = defineEmits([
   'object-focus',
 ]);
 
+const showFieldSettings = ref(false);
+const visibleFields = computed(() => new Set(normalizeFileInfoFields(config.infoPanel.fields)));
+const fieldVisible = (key: string) => visibleFields.value.has(key.startsWith('cameraSettings.') ? cameraSettingsSelectionKey(key) : key);
+const hideEmptyFields = computed(() => config.infoPanel.hideEmptyFields === true);
+const displayField = (key: string, value: unknown) => fieldVisible(key)
+  && (!hideEmptyFields.value || (value != null && String(value).trim() !== ''));
+const hasVisibleFields = (section: string) => [...visibleFields.value].some(key => key.startsWith(`${section}.`));
+const tagsExpanded = ref(false);
+const focusTagId = ref(0);
+function openTags(id = 0) {
+  if (tagsExpanded.value && focusTagId.value === id) { tagsExpanded.value = false; return; }
+  focusTagId.value = id;
+  tagsExpanded.value = true;
+}
 const displayTags = ref<any[]>([]);
 let tagsRequest = 0;
 let tagsDisposed = false;
@@ -612,13 +929,21 @@ async function refreshTags() {
   const tags = await getTagsForFile(id);
   if (!tagsDisposed && request === tagsRequest && props.fileInfo?.id === id && libConfig._libraryId === library && tags) displayTags.value = tags;
 }
-watch(() => [props.fileInfo?.id, props.fileInfo?.tags, libConfig._libraryId], () => {
-  displayTags.value = props.fileInfo?.tags || []; void refreshTags();
+watch(() => [props.fileInfo?.id, props.fileInfo?.tags, libConfig._libraryId], (current, previous) => {
+  // Membership refreshes temporarily invalidate tags; keep the same file's badges
+  // until replacement data arrives so the editor below them does not jump.
+  if (!previous || current[0] !== previous[0] || current[2] !== previous[2]) {
+    displayTags.value = props.fileInfo?.tags || [];
+  } else if (Array.isArray(props.fileInfo?.tags)) {
+    displayTags.value = props.fileInfo.tags;
+  }
+  void refreshTags();
 }, { immediate: true });
 onMounted(async () => { const stop = await listen('tags-changed', refreshTags); if (tagsDisposed) stop(); else stopTags = stop; });
 onBeforeUnmount(() => { tagsDisposed = true; tagsRequest++; stopTags?.(); });
 
 const toast = useToast();
+
 const showPreviewPanel = computed(() => config.infoPanel.showPreview);
 const previewScaleOptions = [1, 0.75, 0.5, 0.25];
 const previewScale = computed({
@@ -630,8 +955,19 @@ const previewScale = computed({
 });
 type MetadataDetail = { values: string[]; source: string };
 const metadataDetails = ref<Record<string, MetadataDetail>>({});
-type DetailSection = 'source' | 'capture' | 'location';
-const sectionNames: DetailSection[] = ['source', 'capture', 'location'];
+const detailData = ref<Record<string, MetadataDetail>>({});
+const infoReady = ref(false);
+const hasDisplayedInfo = ref(false);
+let displayedRevision = 0;
+// Keep the last rendered panel intact until the next file is ready. The outer
+// container disables interaction and hides it only after the loading delay.
+function renderInfoRevision() {
+  if (infoReady.value) displayedRevision++;
+  return displayedRevision;
+}
+const skipDetailReads = computed(() => isOriginalUnavailable(props.fileInfo) || !!props.fileInfo?.cloud_only);
+type DetailSection = 'source' | 'capture' | 'location' | 'cameraSettings';
+const sectionNames: DetailSection[] = ['source', 'capture', 'location', 'cameraSettings'];
 function emptyDetailSections() {
   return Object.fromEntries(sectionNames.map(key => [key, { loaded: false, loading: false, error: false, stale: false, revalidate: false, token: null as string | null, request: 0 }])) as Record<DetailSection, { loaded: boolean; loading: boolean; error: boolean; stale: boolean; revalidate: boolean; token: string | null; request: number }>;
 }
@@ -644,7 +980,7 @@ function detailSnapshotKey() {
 function rememberDetailSnapshot() {
   const key = detailSnapshotKey();
   detailSnapshots.delete(key);
-  detailSnapshots.set(key, { data: metadataDetails.value, bytes: JSON.stringify(metadataDetails.value).length * 2,
+  detailSnapshots.set(key, { data: detailData.value, bytes: JSON.stringify(detailData.value).length * 2,
     loaded: sectionNames.filter(section => detailSections.value[section].loaded && !detailSections.value[section].error) });
   while (detailSnapshots.size > 16 || [...detailSnapshots.values()].reduce((bytes, snapshot) => bytes + snapshot.bytes, 0) > 4 * 1024 * 1024) {
     detailSnapshots.delete(detailSnapshots.keys().next().value!);
@@ -663,49 +999,71 @@ function cancelPendingDetails(sections = sectionNames) {
   });
   if (requestIds.length) void invoke('cancel_file_metadata_requests', { requestIds }).catch(() => {});
 }
-const sourceKeys = ['title', 'creator', 'copyright', 'description', 'credit', 'source', 'usageTerms', 'rightsUrl', 'software'];
+const sourceKeys = ['software', 'credit', 'source', 'usageTerms', 'rightsUrl'];
 const detailKeys: Record<DetailSection, string[]> = {
   source: sourceKeys,
   capture: ['flash', 'whiteBalance', 'exposureMode', 'exposureProgram', 'meteringMode', 'focalLength35mm', 'timeZone'],
   location: ['direction', 'directionRef'],
+  cameraSettings: [
+    'filmSimulation', 'pictureStyle', 'pictureControl', 'creativeStyle', 'pictureProfile', 'pictureEffect', 'photoStyle',
+    'pictureMode', 'artFilter', 'imageTone',
+    'dynamicRange', 'autoLightingOptimizer', 'highlightTonePriority', 'activeDLighting', 'dynamicRangeOptimizer', 'intelligentDRange',
+    'gradation', 'dynamicRangeExpansion', 'shadowCorrection',
+    'highlightTone', 'highlightCorrection', 'shadowTone', 'contrast', 'saturation', 'sharpness', 'noiseReduction', 'clarity',
+    'whiteBalanceShift', 'grainEffect', 'colorChromeEffect', 'colorChromeFxBlue',
+    'focusMode', 'driveMode', 'imageStabilization', 'shutterCount',
+  ],
 };
-const sourceFallbacks: Record<string, string> = { creator: 'e_artist', copyright: 'e_copyright', description: 'e_description', software: 'e_software' };
-function detailRows(keys: string[]) {
-  return keys.flatMap(key => {
+const sourceFallbacks: Record<string, string> = { title: 'e_title', headline: 'e_headline', creator: 'e_artist', copyright: 'e_copyright', software: 'e_software' };
+function detailRows(section: DetailSection, keys = detailKeys[section]) {
+  return keys.filter(key => fieldVisible(`${section}.${key}`)).map(key => {
     const detail = metadataDetails.value[key];
     const fallback = sourceFallbacks[key] ? props.fileInfo?.[sourceFallbacks[key]] : key === 'flash' ? props.fileInfo?.e_flash : null;
-    let value = detail ? detail.values.filter(v => v.trim()).join('\n') : fallback;
+    let value = sourceFallbacks[key] ? fallback : detail ? detail.values.filter(v => v.trim()).join('\n') : fallback;
     if (key === 'direction' && value && Number.isFinite(Number(value))) {
       const degrees = Number(value);
-      if (degrees < 0 || degrees > 360) return [];
-      const compass = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][Math.round(degrees / 45) % 8];
-      value = `${compass} ${Number(degrees.toFixed(2))}°`;
+      if (degrees < 0 || degrees > 360) value = '';
+      else {
+        const compass = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][Math.round(degrees / 45) % 8];
+        value = `${compass} ${Number(degrees.toFixed(2))}°`;
+      }
     }
     if (key === 'directionRef' && value) {
       const reference = String(value).trim().toUpperCase();
       if (reference === 'T' || reference === 'TRUE NORTH') value = t('file_info.true_north');
       if (reference === 'M' || reference === 'MAGNETIC NORTH') value = t('file_info.magnetic_north');
     }
-    return value && String(value).trim() ? [{ key, value, label: t(`file_info.detail_fields.${key}`) }] : [];
-  });
+    return { key, value: value == null ? '' : String(value), label: t(`file_info.detail_fields.${key}`) };
+  }).filter(row => displayField(`${section}.${row.key}`, row.value));
 }
-const sourceDetailRows = computed(() => detailRows(sourceKeys));
-const captureDetailRows = computed(() => detailRows(detailKeys.capture));
+const organizationMetadata = computed(() => editableMetadataFields
+  .map(field => ({ ...field, value: props.fileInfo?.[field.key] ?? '' }))
+  .filter(field => displayField(`organization.${field.key}`, field.value)));
+const sourceDetailRows = computed(() => detailRows('source'));
+const captureDetailRows = computed(() => detailRows('capture'));
 const imageDetailRows = computed(() => [
   { key: 'iccProfile', value: generalFileInfo.value?.icc_profile },
   { key: 'colorSpace', value: generalFileInfo.value?.color_space },
   { key: 'bitDepth', value: generalFileInfo.value?.bit_depth > 0 ? `${generalFileInfo.value.bit_depth} bit` : '' },
-].filter(row => row.value != null && String(row.value).trim() !== '')
+].filter(row => displayField(`file.${row.key}`, row.value))
   .map(row => ({ ...row, label: t(`file_info.detail_fields.${row.key}`) })));
-const locationDetailRows = computed(() => detailRows(detailKeys.location));
+const locationDetailRows = computed(() => detailRows('location'));
+const cameraSettingsDetailRows = computed(() => detailRows('cameraSettings').filter(row =>
+  cameraSettingsFieldApplies(row.key, props.fileInfo?.e_make, row.value)));
 function sectionOpen(section: DetailSection) {
-  return section === 'source' ? showSourceMetadataPanel.value : section === 'capture' ? showMetadataPanel.value
-    : showMapPanel.value;
+  const expanded = section === 'source'
+    ? showSourceMetadataPanel.value
+    : section === 'capture'
+      ? showMetadataPanel.value
+      : section === 'cameraSettings'
+        ? true // Read selected settings even while collapsed to determine section visibility.
+        : showMapPanel.value;
+  return expanded && detailKeys[section].some(key => !sourceFallbacks[key] && fieldVisible(`${section}.${key}`));
 }
 async function loadDetailSection(section: DetailSection, force = false) {
   const fileId = Number(props.fileInfo?.id);
   const state = detailSections.value[section];
-  if (!fileId || !sectionOpen(section) || state.loading || (state.loaded && !state.stale && !state.revalidate && !force)) return;
+  if (skipDetailReads.value || !fileId || !sectionOpen(section) || state.loading || (state.loaded && !state.stale && !state.revalidate && !force)) return;
   force ||= state.stale;
   const generation = detailsRequest;
   const request = ++state.request;
@@ -715,23 +1073,41 @@ async function loadDetailSection(section: DetailSection, force = false) {
   state.loading = true;
   state.error = false;
   const current = () => generation === detailsRequest && request === state.request
-    && libraryId === libConfig._libraryId && sectionOpen(section);
+    && fileId === Number(props.fileInfo?.id) && libraryId === libConfig._libraryId && sectionOpen(section);
+  let timeout: ReturnType<typeof setTimeout> | undefined;
   try {
-    const result = await invoke<Record<string, MetadataDetail>>('get_file_metadata_details', { fileId, section, requestId, force, refreshKey: force ? `${detailClientId}:${generation}` : null });
+    const result = await Promise.race([
+      invoke<Record<string, MetadataDetail>>('get_file_metadata_details', { fileId, section, requestId, force, refreshKey: force ? `${detailClientId}:${generation}` : null }),
+      new Promise<never>((_, reject) => {
+        timeout = setTimeout(() => {
+          void invoke('cancel_file_metadata_requests', { requestIds: [requestId] }).catch(() => {});
+          reject(new Error('Metadata read timed out'));
+        }, 10000);
+      }),
+    ]);
     if (!current()) return;
     // Replace one complete section in a single assignment, including removed fields.
-    const next = { ...metadataDetails.value };
+    const next = { ...detailData.value };
     for (const key of detailKeys[section]) delete next[key];
     for (const key of detailKeys[section]) if (result[key]) next[key] = result[key];
-    metadataDetails.value = next;
+    detailData.value = next;
     state.loaded = true;
     state.stale = false;
     state.revalidate = false;
-    rememberDetailSnapshot();
   } catch {
-    if (current()) state.error = true;
+    if (current()) {
+      state.error = true;
+      const next = { ...detailData.value };
+      for (const key of detailKeys[section]) delete next[key];
+      detailData.value = next;
+    }
   } finally {
-    if (generation === detailsRequest && request === state.request) { state.loading = false; state.token = null; }
+    clearTimeout(timeout);
+    if (generation === detailsRequest && request === state.request) {
+      state.loading = false;
+      state.token = null;
+      publishFileInfo();
+    }
   }
 }
 function invalidateDetailSections() {
@@ -746,13 +1122,30 @@ function invalidateDetailSections() {
     state.stale = true;
   }
 }
+function publishFileInfo() {
+  if (sectionNames.some(section => sectionOpen(section) && (detailSections.value[section].loading
+    || (!detailSections.value[section].loaded && !detailSections.value[section].error)))) return;
+  metadataDetails.value = { ...detailData.value };
+  hasDisplayedInfo.value = true;
+  infoReady.value = true;
+  if (!skipDetailReads.value) rememberDetailSnapshot();
+}
+function useDbFieldsOnly() {
+  detailData.value = {};
+  metadataDetails.value = {};
+  for (const section of sectionNames) Object.assign(detailSections.value[section], { loaded: true, loading: false, error: false });
+  hasDisplayedInfo.value = true;
+  infoReady.value = true;
+}
 function loadMetadataDetails(force = false) {
+  if (skipDetailReads.value) { useDbFieldsOnly(); return; }
   for (const section of sectionNames) if (sectionOpen(section)) void loadDetailSection(section, force);
+  publishFileInfo();
 }
 const LoadingIcon = { render: () => h('span', { class: 'loading loading-spinner' }) };
 const refreshingFile = ref<string | null>(null);
 const activeInfoKey = computed(() => `${libConfig._libraryId}:${props.fileInfo?.id ?? ''}`);
-const fileInfoBusy = computed(() => refreshingFile.value === activeInfoKey.value
+const fileInfoBusy = computed(() => (!!props.fileInfo && !infoReady.value) || refreshingFile.value === activeInfoKey.value
   || sectionNames.some(section => detailSections.value[section].loading));
 const showDelayedLoading = ref(false);
 let loadingTimer: ReturnType<typeof setTimeout> | undefined;
@@ -771,16 +1164,36 @@ async function refreshInfo() {
     if (props.refreshFile) await props.refreshFile(file);
     if (activeInfoKey.value !== key) return;
     await nextTick();
-    await Promise.all(sectionNames.filter(sectionOpen).map(section => loadDetailSection(section, true)));
+    if (skipDetailReads.value) useDbFieldsOnly();
+    else await Promise.all(sectionNames.filter(sectionOpen).map(section => loadDetailSection(section, true)));
   } catch {
     if (activeInfoKey.value === key) toast.error(t('tooltip.update_image.failed'));
   } finally {
-    if (refreshingFile.value === key) refreshingFile.value = null;
+    if (refreshingFile.value === key) {
+      refreshingFile.value = null;
+      publishFileInfo();
+    }
+  }
+}
+const changingThumbnail = ref(false);
+const canChangeThumbnail = computed(() => Number(props.fileInfo?.duration || 0) > 10);
+async function changePreviewThumbnail() {
+  if (!canChangeThumbnail.value || changingThumbnail.value || !props.changeThumbnail || !props.fileInfo) return;
+  changingThumbnail.value = true;
+  try {
+    await props.changeThumbnail(props.fileInfo);
+  } catch (error) {
+    console.error('Failed to change video thumbnail:', error);
+    toast.error(t('tooltip.update_image.failed'));
+  } finally {
+    changingThumbnail.value = false;
   }
 }
 onBeforeUnmount(() => clearTimeout(loadingTimer));
 const showOrganizationPanel = computed(() => config.infoPanel.showOrganization ?? true);
 const showSourceMetadataPanel = computed(() => config.infoPanel.showSourceMetadata ?? false);
+const showCameraSettingsPanel = computed(() => config.infoPanel.showCameraSettings ?? false);
+const hasCameraSettings = computed(() => cameraSettingsDetailRows.value.some(row => row.value.trim() !== ''));
 const hasCoordinates = computed(() => {
   const lat = props.fileInfo?.gps_latitude;
   const lon = props.fileInfo?.gps_longitude;
@@ -795,45 +1208,64 @@ const hasAltitude = computed(() => {
 const cameraText = computed(() => formatCameraInfo(props.fileInfo?.e_make, props.fileInfo?.e_model) || '');
 const exposureText = computed(() => formatCaptureSettings(props.fileInfo?.e_focal_length, props.fileInfo?.e_exposure_time,
   props.fileInfo?.e_f_number, props.fileInfo?.e_iso_speed, props.fileInfo?.e_exposure_bias) || '');
-const captureTimeText = computed(() => props.fileInfo?.e_date_time?.trim() && props.fileInfo?.taken_date != null
-  ? formatTimestamp(props.fileInfo.taken_date, 'date_time') : '');
-const hasCaptureInfo = computed(() => (!detailSections.value.capture.loaded || detailSections.value.capture.loading || detailSections.value.capture.error) || !!(cameraText.value.trim() || props.fileInfo?.e_lens_model?.trim()
-  || exposureText.value.trim() || captureTimeText.value || captureDetailRows.value.length));
-const hasLocationInfo = computed(() => (!detailSections.value.location.loaded || detailSections.value.location.loading || detailSections.value.location.error) || !!(locationDetailRows.value.length || hasCoordinates.value || hasAltitude.value || formatGeoLocation().trim()));
-const hasSourceMetadata = computed(() => (!detailSections.value.source.loaded || detailSections.value.source.loading || detailSections.value.source.error) || sourceDetailRows.value.length > 0);
+const captureTimeText = computed(() => formatTakenDate(props.fileInfo));
+const hasFileInfo = computed(() => {
+  const file = generalFileInfo.value;
+  return ['name', 'album_name', 'size', 'created_at', 'modified_at'].some(key => displayField(`file.${key}`, file?.[key]))
+    || displayField('file.folder', generalFolderBreadcrumbs.value.length ? 'folder' : '')
+    || displayField('file.dimension', file?.width && file?.height ? 'dimension' : '')
+    || displayField('file.last_scan_time', file?.last_scan_time > 0 ? file.last_scan_time : '')
+    || imageDetailRows.value.length > 0;
+});
+const hasCaptureInfo = computed(() => hideEmptyFields.value
+  ? displayField('capture.taken_at', captureTimeText.value) || displayField('capture.camera', cameraText.value)
+    || displayField('capture.lens', props.fileInfo?.e_lens_model) || displayField('capture.capture_settings', exposureText.value)
+    || captureDetailRows.value.length > 0
+  : hasVisibleFields('capture'));
+const hasLocationInfo = computed(() => hideEmptyFields.value
+  ? displayField('location.geo_location', formatGeoLocation()) || displayField('location.gps', hasCoordinates.value || hasAltitude.value ? 'gps' : '')
+    || (fieldVisible('location.map') && hasCoordinates.value) || locationDetailRows.value.length > 0
+  : hasVisibleFields('location'));
+const hasSourceMetadata = computed(() => sourceDetailRows.value.length > 0 || (!hideEmptyFields.value && hasVisibleFields('source')));
 const showBasicInfoPanel = computed(() => config.infoPanel.showBasicInfo);
 const showMetadataPanel = computed(() => config.infoPanel.showMetadata);
 const showMapPanel = computed(() => config.infoPanel.showMap);
-watch(() => [libConfig._libraryId, props.fileInfo?.id, props.fileInfo?.file_path, props.fileInfo?.last_scan_time, props.fileInfo?.modified_at], (values, previous) => {
+watch(() => [libConfig._libraryId, props.fileInfo?.id, props.fileInfo?.file_path, props.fileInfo?.last_scan_time, props.fileInfo?.modified_at, skipDetailReads.value], (values, previous) => {
   const sameFile = previous && values[0] === previous[0] && values[1] === previous[1];
   if (sameFile) {
     invalidateDetailSections();
   } else {
+    infoReady.value = false;
     cancelPendingDetails();
     detailsRequest++;
     const snapshot = detailSnapshots.get(detailSnapshotKey());
-    metadataDetails.value = snapshot ? { ...snapshot.data } : {};
+    detailData.value = snapshot ? { ...snapshot.data } : {};
     detailSections.value = emptyDetailSections();
     for (const section of snapshot?.loaded || []) {
       detailSections.value[section].loaded = true;
       detailSections.value[section].revalidate = true;
     }
   }
+  if (skipDetailReads.value) { useDbFieldsOnly(); return; }
+  publishFileInfo();
   // The explicit refresh waits for catalog updates before fetching open sections.
   if (refreshingFile.value !== activeInfoKey.value) loadMetadataDetails();
 }, { immediate: true });
 for (const section of sectionNames) {
   watch(() => sectionOpen(section), open => {
     const state = detailSections.value[section];
-    if (open) void loadDetailSection(section);
+    if (open) loadMetadataDetails();
     else {
       cancelPendingDetails([section]);
       if (state.loading) state.stale = true;
       state.request++;
       state.loading = false;
+      publishFileInfo();
     }
   });
 }
+watch(visibleFields, () => loadMetadataDetails());
+watch(hideEmptyFields, () => publishFileInfo());
 onBeforeUnmount(() => { cancelPendingDetails(); detailsRequest++; });
 const isVideoFile = computed(() => Number(props.fileInfo?.file_type || 0) === 2);
 const isLivePhoto = computed(() => (
@@ -843,21 +1275,44 @@ const isMotionPhoto = computed(() => props.fileInfo?.media_subtype === 'motion_p
 const isRawJpegPair = computed(() => (
   props.fileInfo?.media_subtype === 'raw_jpeg_pair' && !!props.fileInfo?.live_photo_video_id
 ));
-const rawJpegCompanion = ref<any>(null);
-const generalInfoTab = ref<'raw' | 'companion'>('raw');
-let rawJpegCompanionRequestSeq = 0;
+const hasFileCompanion = computed(() => (
+  (isLivePhoto.value || isRawJpegPair.value) && !!props.fileInfo?.live_photo_video_id
+));
+const primaryFileLabel = computed(() => {
+  if (isRawJpegPair.value) return 'RAW';
+  const extension = getFileExtension(props.fileInfo?.name || '').toUpperCase();
+  return extension === 'JPG' ? 'JPEG' : extension || 'HEIC';
+});
+const fileCompanion = ref<any>(null);
+const generalInfoTab = ref<'primary' | 'companion'>('primary');
+let fileCompanionRequestSeq = 0;
+async function selectFileCompanionTab() {
+  if (!hasFileCompanion.value) return;
+  generalInfoTab.value = 'companion';
+  if (fileCompanion.value) return;
+  const requestSeq = ++fileCompanionRequestSeq;
+  const fileId = props.fileInfo?.id;
+  const companionId = props.fileInfo?.live_photo_video_id;
+  if (!fileId || !companionId) return;
+  const companion = await getFileInfo(Number(companionId));
+  if (requestSeq !== fileCompanionRequestSeq || Number(props.fileInfo?.id) !== Number(fileId)) return;
+  fileCompanion.value = companion || null;
+  if (!companion) generalInfoTab.value = 'primary';
+}
 const rawJpegCompanionLabel = computed(() => {
   const extension = getFileExtension(
-    rawJpegCompanion.value?.name || props.fileInfo?.live_photo_video_path || '',
+    fileCompanion.value?.name || props.fileInfo?.live_photo_video_path || '',
   ).toLowerCase();
   return ['heic', 'heif', 'hif'].includes(extension) ? 'HEIC' : 'JPEG';
 });
 const generalFileInfo = computed(() => (
-  generalInfoTab.value === 'companion' && rawJpegCompanion.value
-    ? rawJpegCompanion.value
+  generalInfoTab.value === 'companion' && fileCompanion.value
+    ? fileCompanion.value
     : props.fileInfo
 ));
-const isPrimaryGeneralInfo = computed(() => generalInfoTab.value === 'raw');
+const videoDurationBadge = computed(() => formatVideoDurationBadge(generalFileInfo.value));
+const generalFileUnavailable = computed(() => isOriginalUnavailable(generalFileInfo.value));
+const canRenameGeneralFile = computed(() => generalInfoTab.value === 'primary' && !generalFileUnavailable.value);
 const motionPhotoVideoPath = ref<string | null>(null);
 let motionPhotoVideoRequestSeq = 0;
 const previewVideoPath = computed(() => {
@@ -871,31 +1326,14 @@ const canPreviewVideo = computed(() => (
   && !isWebViewVideoPlaybackDisabled(previewVideoPath.value)
 ));
 const canShowHistogram = computed(() => !isVideoFile.value);
-const activePreviewMode = computed(() => canShowHistogram.value ? config.infoPanel.previewMode : 'thumbnail');
-const isHistogramPreview = computed(() => activePreviewMode.value === 'histogram');
+const showHistogramPanel = computed(() => canShowHistogram.value && !!config.infoPanel.showHistogram);
 const hasPreviewNavigator = computed(() => !!props.fileInfo?.thumbnail
   && !isVideoFile.value && !!props.navigatorViewport
   && props.navigatorViewport.fileId === props.fileInfo?.id);
-const histogramChannelLabel = computed(() => {
-  const storedMask = Number(config.infoPanel.histogramChannels);
-  const mask = storedMask === 16 || !Number.isInteger(storedMask) || storedMask < 0 || storedMask > 15
-    ? 15
-    : storedMask;
-  const labels = [
-    { bit: 1, label: 'L' },
-    { bit: 2, label: 'R' },
-    { bit: 4, label: 'G' },
-    { bit: 8, label: 'B' },
-  ];
-  return labels
-    .filter((item) => Boolean(mask & item.bit))
-    .map((item) => item.label)
-    .join('');
-});
 const previewVideoRef = ref<HTMLVideoElement | null>(null);
 const showVideoPreview = ref(false);
 const isVideoPreviewReady = ref(false);
-watch(() => showPreviewPanel.value && !isHistogramPreview.value && hasPreviewNavigator.value && !showVideoPreview.value,
+watch(() => showPreviewPanel.value && hasPreviewNavigator.value && !showVideoPreview.value,
   visible => emit('navigator-visible', visible), { immediate: true, flush: 'post' });
 onBeforeUnmount(() => emit('navigator-visible', false));
 
@@ -947,9 +1385,11 @@ const previewFormatLabel = computed(() => {
     return t('image_viewer.motion');
   }
 
-  const formatLabel = (props.fileInfo?.format_label || '').trim();
+  if (isRawJpegPair.value) return `RAW+${rawJpegCompanionLabel.value}`;
   const isRaw = Number(props.fileInfo?.file_type || 0) === 3;
-  if (formatLabel && !(isRaw && formatLabel.toUpperCase() === 'RAW')) {
+  if (isRaw) return 'RAW';
+  const formatLabel = (props.fileInfo?.format_label || '').trim();
+  if (formatLabel) {
     return formatLabel.toUpperCase();
   }
 
@@ -959,16 +1399,13 @@ const previewFormatLabel = computed(() => {
   if (!extension) return '';
   return extension.toUpperCase();
 });
-const previewTagLabel = computed(() => (
-  isHistogramPreview.value ? histogramChannelLabel.value : previewFormatLabel.value
-));
 function togglePreview() {
   config.infoPanel.showPreview = !config.infoPanel.showPreview;
 }
 
-function setPreviewMode(mode: 'thumbnail' | 'histogram') {
-  if (mode === 'histogram' && !canShowHistogram.value) return;
-  config.infoPanel.previewMode = mode;
+function toggleHistogram() {
+  if (!canShowHistogram.value) return;
+  config.infoPanel.showHistogram = !config.infoPanel.showHistogram;
 }
 
 let videoPreviewRequest = 0;
@@ -1044,7 +1481,6 @@ watch(
     props.fileInfo?.live_photo_video_path,
     props.fileInfo?.media_subtype,
     showPreviewPanel.value,
-    isHistogramPreview.value,
   ],
   stopPreviewVideo
 );
@@ -1084,6 +1520,10 @@ function toggleOrganization() {
 
 function toggleSourceMetadata() {
   config.infoPanel.showSourceMetadata = !showSourceMetadataPanel.value;
+}
+
+function toggleCameraSettings() {
+  config.infoPanel.showCameraSettings = !showCameraSettingsPanel.value;
 }
 
 function toggleBasicInfo() {
@@ -1151,13 +1591,81 @@ const quickSave = async (): Promise<boolean> => {
   }
 };
 
+// File path actions
+async function copyInfoFilePath() {
+  try {
+    if (await copyFilePaths([generalFileInfo.value])) {
+      toast.success(t('file_info.paths_copied', { count: 1 }));
+    }
+  } catch (error) {
+    console.error('Failed to copy file path:', error);
+    toast.error(t('file_info.copy_path_failed'));
+  }
+}
+
+const metadataEdit = ref<{ key: string; file: Record<string, any>; library: string } | null>(null);
+const metadataDraft = ref('');
+const savingMetadata = ref(false);
+let metadataInput: HTMLInputElement | HTMLTextAreaElement | null = null;
+function setMetadataInput(el: any) { metadataInput = el; }
+async function startInlineMetadata(key: string) {
+  if (!props.fileInfo || savingMetadata.value || fileInfoBusy.value) return;
+  metadataEdit.value = { key, file: props.fileInfo, library: libConfig._libraryId };
+  metadataDraft.value = props.fileInfo[key] ?? '';
+  uiStore.pushInputHandler('FileInfo-metadata');
+  await nextTick();
+  metadataInput?.focus();
+  metadataInput?.select();
+}
+function handleInlineMetadataKeydown(event: KeyboardEvent) {
+  if (event.isComposing || event.keyCode === 229) return;
+  if (event.key === 'Escape') {
+    event.preventDefault();
+    cancelInlineMetadata();
+  } else if (event.key === 'Enter' && !event.shiftKey && !event.ctrlKey && !event.altKey && !event.metaKey) {
+    event.preventDefault();
+    void saveInlineMetadata();
+  }
+}
+function cancelInlineMetadata() {
+  metadataEdit.value = null;
+  uiStore.removeInputHandler('FileInfo-metadata');
+}
+async function saveInlineMetadata() {
+  const edit = metadataEdit.value;
+  if (!edit || savingMetadata.value) return;
+  const draft = metadataDraft.value;
+  const value = draft.trim();
+  cancelInlineMetadata();
+  if (edit.library !== libConfig._libraryId || value === (edit.file[edit.key] ?? '')) return;
+  savingMetadata.value = true;
+  try {
+    await editFileMetadata(edit.library, [Number(edit.file.id)], { [edit.key]: value });
+  } catch (error) {
+    console.error('Inline metadata save failed', { libraryId: edit.library, fileId: edit.file.id, field: edit.key, error });
+    const reason = error instanceof Error ? error.message : String(error);
+    toast.error(`${t('file_info.metadata_save_failed')}: ${reason}`);
+    if (!metadataDisposed && edit.library === libConfig._libraryId && props.fileInfo?.id === edit.file.id) {
+      metadataEdit.value = edit;
+      metadataDraft.value = draft;
+      uiStore.pushInputHandler('FileInfo-metadata');
+      await nextTick();
+      metadataInput?.focus();
+    }
+    return;
+  } finally { savingMetadata.value = false; }
+  if (edit.library === libConfig._libraryId) emit('metadataSaved', [edit.file], { [edit.key]: value });
+}
+watch(() => [props.fileInfo?.id, libConfig._libraryId], cancelInlineMetadata);
+let metadataDisposed = false;
+onBeforeUnmount(() => { metadataDisposed = true; cancelInlineMetadata(); });
+
 // Rename logic
 const isRenaming = ref(false);
 const renamingName = ref('');
 const renamingExt = ref('');
 const renameInputRef = ref<HTMLInputElement | null>(null);
-const albumRootPath = ref('');
-let albumRootRequestSeq = 0;
+const { albumRootPath } = useAlbumRootPath(computed(() => props.fileInfo?.album_id));
 
 const generalFolderBreadcrumbs = computed(() => {
   const folderPath = getFolderPath(generalFileInfo.value?.file_path);
@@ -1171,36 +1679,17 @@ function revealFileInFolder() {
 }
 
 watch(
-  () => props.fileInfo?.album_id,
-  async (albumId) => {
-    const requestSeq = ++albumRootRequestSeq;
-    albumRootPath.value = '';
-    if (!albumId) return;
-    const album = await getAlbum(albumId);
-    if (requestSeq !== albumRootRequestSeq) return;
-    if (props.fileInfo?.album_id !== albumId) return;
-    albumRootPath.value = album?.path || '';
-  },
-  { immediate: true }
-);
-
-watch(
-  () => [props.fileInfo?.id, props.fileInfo?.media_subtype, props.fileInfo?.live_photo_video_id] as const,
-  async ([fileId, mediaSubtype, companionId]) => {
-    const requestSeq = ++rawJpegCompanionRequestSeq;
-    generalInfoTab.value = 'raw';
-    rawJpegCompanion.value = null;
-    if (!fileId || mediaSubtype !== 'raw_jpeg_pair' || !companionId) return;
-    const companion = await getFileInfo(Number(companionId));
-    if (requestSeq !== rawJpegCompanionRequestSeq || Number(props.fileInfo?.id) !== Number(fileId)) return;
-    rawJpegCompanion.value = companion || null;
+  () => [props.fileInfo?.id, hasFileCompanion.value, props.fileInfo?.live_photo_video_id] as const,
+  () => {
+    fileCompanionRequestSeq++;
+    generalInfoTab.value = 'primary';
+    fileCompanion.value = null;
   },
   { immediate: true },
 );
 
 const startRename = () => {
-  if (isOriginalUnavailable(props.fileInfo)) return;
-  if (!props.fileInfo) return;
+  if (!canRenameGeneralFile.value || !props.fileInfo) return;
   
   const { name, ext } = extractFileName(props.fileInfo.name);
   renamingName.value = name;
@@ -1222,8 +1711,16 @@ const cancelRename = () => {
   uiStore.removeInputHandler('FileInfo-rename');
 };
 
+watch(canRenameGeneralFile, (canRename) => {
+  if (!canRename && isRenaming.value) cancelRename();
+});
+
 const finishRename = async () => {
   if (!isRenaming.value || !props.fileInfo) return;
+  if (!canRenameGeneralFile.value) {
+    cancelRename();
+    return;
+  }
 
   const newName = renamingName.value.trim();
   const { ext } = extractFileName(props.fileInfo.name);

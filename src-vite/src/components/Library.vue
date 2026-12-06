@@ -3,6 +3,11 @@
   <div class="sidebar-panel">
     <div class="sidebar-panel-header">
       <span class="sidebar-panel-header-title flex-1">{{ titlebar }}</span>
+      <ContextMenu
+        :iconMenu="IconMore"
+        :smallIcon="true"
+        :menuItems="visibilityMenuItems"
+      />
     </div>
 
     <div class="min-h-0 flex-1 overflow-x-hidden overflow-y-auto">
@@ -31,7 +36,7 @@
       <div v-if="mediaExpanded"><div v-for="type in MEDIA_TYPES" :key="type" :title="['animated','screenshot','burst','panorama'].includes(type) ? $t('media_lifecycle.classification_hint') : undefined" class="sidebar-item pl-8" :class="activeLibraryItem===LIB_ITEM.MEDIA && libConfig.library.smartId===type?'sidebar-item-selected':'sidebar-item-hover'" @click="selectMedia(type)"><span class="sidebar-item-label">{{ $t('media_lifecycle.types.'+type) }}</span><span class="sidebar-item-count">{{ mediaCounts.media[type] ?? '—' }}</span></div></div>
       <div class="sidebar-item text-xs text-base-content/40">{{ $t('media_lifecycle.utilities') }}</div>
       <div v-for="item in [{id:LIB_ITEM.HIDDEN,label:'hidden',count:mediaCounts.hidden},{id:LIB_ITEM.DELETED,label:'deleted',count:mediaCounts.deleted}]" :key="item.id" class="sidebar-item" :class="activeLibraryItem===item.id?'sidebar-item-selected':'sidebar-item-hover'" @click="selectItem(item.id)"><span class="sidebar-item-label">{{ $t('media_lifecycle.'+item.label) }}</span><span class="sidebar-item-count">{{ item.count }}</span></div>
-      <div class="sidebar-item sidebar-item-hover" @click="toggleRatings">
+      <div v-if="isSectionVisible('ratings')" class="sidebar-item sidebar-item-hover" @click="toggleRatings">
         <IconRight
           :class="[
             'p-1 w-6 h-6 shrink-0 transition-transform',
@@ -50,7 +55,7 @@
         @after-enter="onAfterEnter"
         @leave="onLeave"
       >
-        <div v-if="libConfig.library.ratingsExpanded" class="overflow-hidden">
+        <div v-if="isSectionVisible('ratings') && libConfig.library.ratingsExpanded" class="overflow-hidden">
           <ul class="mb-2">
             <li class="pl-4">
               <div
@@ -62,7 +67,7 @@
               >
                 <IconStarFilled class="mx-1 w-4 h-4 shrink-0" />
                 <span class="sidebar-item-label">{{ localeMsg.rating.rated }}</span>
-                <span v-if="ratedCount" class="text-[10px] tabular-nums text-base-content/30 mr-2">{{ ratedCount.toLocaleString() }}</span>
+                <span v-if="ratedCount" class="text-xs tabular-nums text-base-content/30 mr-2">{{ ratedCount.toLocaleString() }}</span>
               </div>
             </li>
             <li v-for="rating in [5, 4, 3, 2, 1]" :key="rating" class="pl-4">
@@ -80,7 +85,7 @@
                     class="w-4 h-4 shrink-0"
                   />
                 </div>
-                <span v-if="ratingCounts[rating]" class="ml-auto text-[10px] tabular-nums text-base-content/30 mr-2">{{ ratingCounts[rating].toLocaleString() }}</span>
+                <span v-if="ratingCounts[rating]" class="ml-auto text-xs tabular-nums text-base-content/30 mr-2">{{ ratingCounts[rating].toLocaleString() }}</span>
               </div>
             </li>
             <li class="pl-4">
@@ -93,14 +98,14 @@
               >
                 <IconStar class="mx-1 w-4 h-4 shrink-0" />
                 <span class="sidebar-item-label">{{ localeMsg.rating.unrated }}</span>
-                <span v-if="unratedCount" class="text-[10px] tabular-nums text-base-content/30 mr-2">{{ unratedCount.toLocaleString() }}</span>
+                <span v-if="unratedCount" class="text-xs tabular-nums text-base-content/30 mr-2">{{ unratedCount.toLocaleString() }}</span>
               </div>
             </li>
           </ul>
         </div>
       </Transition>
 
-      <div class="sidebar-item sidebar-item-hover" @click="toggleCulling">
+      <div v-if="isSectionVisible('culling')" class="sidebar-item sidebar-item-hover" @click="toggleCulling">
         <IconRight
           :class="[
             'p-1 w-6 h-6 shrink-0 transition-transform',
@@ -117,7 +122,7 @@
         @after-enter="onAfterEnter"
         @leave="onLeave"
       >
-        <div v-if="libConfig.library.cullingExpanded" class="overflow-hidden">
+        <div v-if="isSectionVisible('culling') && libConfig.library.cullingExpanded" class="overflow-hidden">
           <ul class="mb-2">
             <li v-for="item in cullingItems" :key="item.id" class="pl-4">
               <div
@@ -129,14 +134,14 @@
               >
                 <component :is="item.icon" class="mx-1 w-4 h-4 shrink-0" />
                 <span class="sidebar-item-label">{{ item.label }}</span>
-                <span v-if="item.count" class="ml-auto text-[10px] tabular-nums text-base-content/30 mr-2">{{ item.count.toLocaleString() }}</span>
+                <span v-if="item.count" class="ml-auto text-xs tabular-nums text-base-content/30 mr-2">{{ item.count.toLocaleString() }}</span>
               </div>
             </li>
           </ul>
         </div>
       </Transition>
 
-      <div class="sidebar-item gap-1">
+      <div v-if="isSectionVisible('subjects')" class="sidebar-item gap-1">
         <button type="button" class="flex min-w-0 flex-1 items-center text-left rounded-box hover:bg-base-content/5 focus-visible:outline-2 focus-visible:outline-primary" :aria-expanded="libConfig.library.subjectsExpanded" @click="toggleSubjects">
         <IconRight
           :class="[
@@ -158,7 +163,7 @@
         @after-enter="onAfterEnter"
         @leave="onLeave"
       >
-        <div v-if="libConfig.library.subjectsExpanded" class="overflow-hidden">
+        <div v-if="isSectionVisible('subjects') && libConfig.library.subjectsExpanded" class="overflow-hidden">
           <ul class="mb-2">
             <li v-for="item in smartTagItems" :key="item.id" class="pl-4 flex items-center gap-1" @contextmenu.prevent="openThemeMenu($event, item.id)">
               <button type="button"
@@ -170,7 +175,7 @@
               >
                 <IconBolt class="mx-1 w-4 h-4 shrink-0" />
                 <span class="sidebar-item-label">{{ item.label }}</span>
-                <span v-if="item.count != null" class="text-[10px] tabular-nums text-base-content/50 mr-2">{{ formatSearchResultCount(item.count) }}</span>
+                <span v-if="item.count" class="text-xs tabular-nums text-base-content/30 mr-2">{{ formatSearchResultCount(item.count) }}</span>
               </button>
               <TButton :icon="IconMore" buttonSize="small" :tooltip="$t('themes.menu', { name: item.label })" @click="openThemeMenu($event, item.id)" />
             </li>
@@ -191,14 +196,32 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, nextTick, onMounted, onBeforeUnmount, watch } from 'vue';
+import { computed, markRaw, ref, nextTick, onMounted, onBeforeUnmount, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { config, libConfig } from '@/common/config';
 import { useUIStore } from '@/stores/uiStore';
 import { createEmptyLibraryCounts } from '@/stores/libraryStore';
 import { CULLING, LIB_ITEM, RATE, SIDEBAR, type LibItem } from '@/common/constants';
 
-import { IconHome, IconFiles, IconHeartFilled, IconRight, IconBolt, IconFlag, IconFlagFilled, IconFlagOff, IconStar, IconStarFilled, IconHistory, IconAdd, IconMore, IconEdit, IconOrder } from '@/common/icons';
+import {
+  IconHome,
+  IconFiles,
+  IconHeartFilled,
+  IconRight,
+  IconBolt,
+  IconFlag,
+  IconFlagFilled,
+  IconFlagOff,
+  IconStar,
+  IconStarFilled,
+  IconHistory,
+  IconAdd,
+  IconCalendarDay,
+  IconMore,
+  IconEdit,
+  IconOrder,
+  IconOk,
+} from '@/common/icons';
 import { SMART_TAG_CATEGORIES } from '@/common/smartTags';
 import { createThemeFromTemplate, getPinnedThemes, themeDisplayName } from '@/common/smartThemes';
 import SmartAlbumEdit from './SmartAlbumEdit.vue';
@@ -208,6 +231,7 @@ import TButton from './TButton.vue';
 import { MEDIA_TYPES } from '@/common/mediaLifecycle';
 import { listen } from '@tauri-apps/api/event';
 import { getMediaOverview, getLibraryVisibleCounts } from '@/common/api';
+import { useLibraryChangeRefresh } from '@/composables/useLibraryChangeRefresh';
 
 const mediaCounts=ref<any>({media:{},hidden:0,deleted:0});const mediaExpanded=ref(true);let mediaRequest=0;let mediaDisposed=false;const mediaStops:(()=>void)[]=[];
 async function refreshMedia(){const token=++mediaRequest;const library=libConfig._libraryId;try{const next=await getMediaOverview(library);if(!mediaDisposed&&token===mediaRequest&&library===libConfig._libraryId)mediaCounts.value=next;}catch(error){console.error('Media counts:',error);}}
@@ -226,6 +250,43 @@ const props = defineProps({
 const { locale, messages, t } = useI18n();
 const localeMsg = computed(() => messages.value[locale.value] as any);
 const uiStore = useUIStore();
+type SectionKey =
+  | 'recent'
+  | 'today'
+  | 'favorites'
+  | 'ratings'
+  | 'culling'
+  | 'subjects'
+  | 'collections';
+const isSectionVisible = (key: SectionKey) => config.libraryPanel[key] !== false;
+const visibilityMenuItems = computed(() =>
+  [
+    { key: 'today', label: localeMsg.value.library.on_this_day, item: LIB_ITEM.TODAY },
+    { key: 'recent', label: localeMsg.value.library.recently_added, item: LIB_ITEM.RECENT },
+    { key: 'favorites', label: localeMsg.value.favorite.files, item: LIB_ITEM.FAV },
+    { key: 'ratings', label: localeMsg.value.rating.title, item: LIB_ITEM.RATINGS },
+    { key: 'culling', label: localeMsg.value.culling.title, item: LIB_ITEM.CULLING },
+    { key: 'subjects', label: localeMsg.value.subject.title, item: LIB_ITEM.SUBJECTS },
+    { key: 'collections', label: localeMsg.value.collection.title, item: undefined },
+  ].map(({ key, label, item }) => ({
+    label,
+    icon: isSectionVisible(key as SectionKey) ? markRaw(IconOk) : undefined,
+    iconClass: 'w-4 h-4',
+    action: () => {
+      const visible = !isSectionVisible(key as SectionKey);
+      config.libraryPanel[key] = visible;
+      if (visible) return;
+      if (key === 'collections' && libConfig.activePane === 'collection') {
+        libConfig.activePane = 'main';
+        config.main.sidebarIndex = SIDEBAR.LIBRARY;
+        selectItem(LIB_ITEM.ALL);
+      } else if (item && libConfig.library.item === item) {
+        if (isActiveLibraryView()) selectItem(LIB_ITEM.ALL);
+        else libConfig.library.item = LIB_ITEM.ALL;
+      }
+    },
+  })),
+);
 const libraryCounts = computed(() => libConfig.library.counts || createEmptyLibraryCounts());
 const activeLibraryItem = computed(() => config.main.sidebarIndex === SIDEBAR.LIBRARY ? libConfig.library.item : null);
 const totalCount = computed(() => Number(libraryCounts.value.all || 0));
@@ -246,38 +307,52 @@ async function refreshLibraryCounts() {
     || libraryId !== libConfig._libraryId
   ) return;
   libConfig.library.counts = {
-    all: counts.all, favorite: counts.favorite, today: counts.today,
+    all: counts.all,
+    favorite: counts.favorite,
+    today: counts.today,
+    recentlyAdded: counts.recentlyAdded,
     rated: counts.rated, unrated: counts.unrated,
     ratings: { 1: counts.rating1, 2: counts.rating2, 3: counts.rating3, 4: counts.rating4, 5: counts.rating5 },
     culling: { [CULLING.PICK]: counts.pick, [CULLING.REJECT]: counts.reject, [CULLING.UNREVIEWED]: counts.unreviewed },
   };
 }
 onMounted(() => { void refreshLibraryCounts(); });
+useLibraryChangeRefresh(refreshLibraryCounts);
 const isActiveLibraryView = () => libConfig.activePane === 'main' && config.main.sidebarIndex === SIDEBAR.LIBRARY;
 watch(() => [config.main.sidebarIndex, libConfig.activePane], () => {
   if (isActiveLibraryView()) void refreshLibraryCounts();
 });
-const libraryItems = computed(() => [
-  {
-    id: LIB_ITEM.ALL,
-    label: localeMsg.value.library.all_files,
-    icon: IconFiles,
-    count: totalCount.value,
-  },
-  {
-    id: LIB_ITEM.TODAY,
-    label: localeMsg.value.library.on_this_day,
-    icon: IconHistory,
-    count: todayCount.value,
-  },
-  {
-    id: LIB_ITEM.FAV,
-    label: localeMsg.value.favorite.files,
-    icon: IconHeartFilled,
-    count: favoriteCount.value,
-  },
-]);
-
+const libraryItems = computed(() =>
+  [
+    {
+      id: LIB_ITEM.ALL,
+      label: localeMsg.value.library.all_files,
+      icon: IconFiles,
+      count: totalCount.value,
+    },
+    {
+      id: LIB_ITEM.TODAY,
+      section: 'today',
+      label: localeMsg.value.library.on_this_day,
+      icon: IconCalendarDay,
+      count: todayCount.value,
+    },
+    {
+      id: LIB_ITEM.RECENT,
+      section: 'recent',
+      label: localeMsg.value.library.recently_added,
+      icon: IconHistory,
+      count: Number(libraryCounts.value.recentlyAdded || 0),
+    },
+    {
+      id: LIB_ITEM.FAV,
+      section: 'favorites',
+      label: localeMsg.value.favorite.files,
+      icon: IconHeartFilled,
+      count: favoriteCount.value,
+    },
+  ].filter((item) => !item.section || isSectionVisible(item.section as SectionKey)),
+);
 const smartTagItems = computed(() =>
   getPinnedThemes(libConfig.smartAlbums).map(item => ({ ...item, label: themeDisplayName(item, t) }))
 );

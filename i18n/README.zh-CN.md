@@ -9,21 +9,28 @@
   </p>
 </div>
 
-[English](../README.md) | [Deutsch](README.de.md) | [Español](README.es.md) | [Français](README.fr.md) | [Italiano](README.it.md) | [Magyar](README.hu.md) | [Nederlands](README.nl.md) | [Polski](README.pl.md) | [Português](README.pt.md) | [Русский](README.ru.md) | [Українська](README.uk.md) | 中文简体 | [中文繁體](README.zh-TW.md) | [日本語](README.ja.md) | [한국어](README.ko.md)
+[English](../README.md) | [Česky](README.cs.md) | [Deutsch](README.de.md) | [Español](README.es.md) | [Français](README.fr.md) | [Italiano](README.it.md) | [Magyar](README.hu.md) | [Nederlands](README.nl.md) | [Polski](README.pl.md) | [Português](README.pt.md) | [Русский](README.ru.md) | [Українська](README.uk.md) | [Tiếng Việt](README.vi.md) | 中文简体 | [中文繁體](README.zh-TW.md) | [日本語](README.ja.md) | [한국어](README.ko.md)
 
-Lap 是一款开源、本地优先的照片管理工具，帮助您轻松浏览家庭相册、快速查找旧照片，并离线管理大型个人资料库。
-它是云端照片服务的隐私替代方案：无强制上传、内置本地 AI 搜索、以文件夹为中心的工作流，且完全免费使用。
+Lap 是一款免费、开源、本地优先的照片管理工具，支持 macOS、Windows 和 Linux。直接浏览和整理现有照片文件夹，使用本地 AI 搜索，无需云端账号或订阅即可管理大型媒体库。
+
+<div align="center">
+  <p><strong><a href="https://julyx10.github.io/lap/">官方网站</a> | <a href="https://julyx10.github.io/lap/demos/lap/index.html">演示</a></strong></p>
+</div>
 
 本 fork 基于 [julyx10/lap](https://github.com/julyx10/lap)，感谢原作者与贡献者，并在此基础上扩展了检索、媒体理解、模型管理和可恢复的媒体整理流程。
 
+> [!IMPORTANT]
+> Lap 目前唯一的官方网站是 [julyx10.github.io/lap](https://julyx10.github.io/lap/)。
+> `lapphotos.com` 并非官方网站，与 Lap 项目无关，也未获得本项目的授权或认可。
+
 ## 下载 Lap
 
-打开 [最新版本发布页面](https://github.com/pedoc/lap/releases/latest)，下载匹配您系统的文件：
+打开 [最新版本发布页面](https://github.com/pedoc/lap/releases/latest)，下载匹配您系统的文件。请尽可能直接从 GitHub Releases 下载，而非第三方网站。
 
 | 平台 | 安装包 | 备注 |
 | :-- | :-- | :-- |
 | **macOS (Apple Silicon / Intel)** | `_aarch64.dmg` / `_x64.dmg` | 签名与公证状态因版本而异 |
-| **Windows 10/11 (x64 / ARM64)** | `_x64_en-US.msi` / `_arm64_en-US.msi` | 未签名 — 如果 SmartScreen 阻止下载，请点击**仍要保留** |
+| **Windows 10/11 (x64 / ARM64)** | `_x64_en-US.msi` / `_arm64_en-US.msi` | 未签名。若浏览器拦截下载，请选择 **仍然保留**。若 SmartScreen 拦截安装程序，请选择 **更多信息** → **仍要运行**。 |
 | **Windows 免安装版（x64 / ARM64）** | `_x64_portable.zip` / `_arm64_portable.zip` | 完整解压后运行 `Lap.exe`；需要 WebView2 Runtime |
 | **Linux (x64 / ARM64)** | `_amd64.deb` / `_arm64.deb` | 适用于 Debian 系发行版（Ubuntu、Debian、Linux Mint 等） |
 | **Linux (x64 / ARM64)** | `_amd64.AppImage` / `_aarch64.AppImage` | 赋予文件执行权限后，双击运行 |
@@ -37,9 +44,10 @@ Windows 免安装 ZIP 包含原生 DLL、Visual C++ 运行库及配套资源。�
 此 tap 安装的是上游应用。需要本 fork 所述功能时，请使用上方发布页的安装包。
 
 ```bash
-brew tap julyx10/lap
 brew install --cask lap
 ```
+
+此前通过 `julyx10/lap` tap 安装？请参阅[迁移说明](https://github.com/julyx10/lap/discussions/567)。
 
 ## 屏幕截图
 
@@ -99,6 +107,7 @@ brew install --cask lap
 - **不锁定资料库**：直接使用现有文件夹，无需将所有内容导入封闭数据库。
 - **自主选择 AI**：语义检索、OCR、对象和人脸识别可在本机运行，也可自行配置在线服务扩展能力。
 - **为大型资料库优化**：分页浏览、照片分组及视窗优先的缩略图加载，将资源集中于正在查看的照片。
+- **跨应用使用元数据**：读取内嵌的 EXIF/IPTC/XMP 及现有附属文件，可将修改的元数据保存到 XMP 附属文件，原始文件保持不变。
 - **开源且免费**：无订阅、无强制生态绑定，代码可自行审查。
 
 ## 功能特性
@@ -109,11 +118,14 @@ brew install --cask lap
 - **灵活浏览资料库**：按日期、文件夹、地点、相机、镜头、标签、评分和人脸筛选，支持排序和搜索。
 - **以文件夹为中心的工作流**：支持多个资料库、拖放导入/导出、复制粘贴导入/导出、文件系统同步，以及安全的移动、复制和删除。
 - **智能相册**：嵌套条件、虚拟文件夹、自定义分组排序，以及人工包含／排除。
-- **标题、合集与标签**：整理照片而无需移动或复制原件；标题独立于文件名。
+- **标题、合集与标签**：整理照片而无需移动或复制原件；标题独立于文件名。标签支持拖拽排序的层级标签树和分支计数。
+- **元数据导入与 XMP 写回**：读取内嵌 EXIF/IPTC/XMP 及附属文件中的评分、标签、收藏、选片标记、GPS 和日期，可编辑文本字段并将整理信息写回 XMP 附属文件。
 - **按日期整理导入**：支持按日、月、年或单一文件夹导入，保留原文件名并跳过重复内容。
 - **可追踪扫描**：区分文件核对、预览和搜索准备阶段，查看目录报告及扫描历史，安全暂停后继续，并定向重试已记录的文件错误。
 - **日常操作体验**：工具栏按空间逐项展开、侧栏拖动排序、主窗口内设置、图库框选、快捷键和未保存编辑保护。
-- **离线相册与多种媒体**：离线磁盘仍可用缓存浏览；支持 60 多种照片／RAW／视频格式、实况／动态照片播放及 RAW + JPEG/HEIC 关联配对。RAW 预览可选内嵌图或本地渲染，并可调节亮度。
+- **离线相册与多种媒体**：离线磁盘仍可用缓存浏览；支持 60 多种照片／RAW／视频格式（含 Affinity 文档内嵌预览）、实况／动态照片播放及 RAW + JPEG/HEIC 关联配对。RAW 预览可选内嵌图或本地渲染，并可调节亮度。删除 RAW 配对时可只删其中一个文件或两者都删，共用 XMP 附属文件随保留的文件一同留下。
+- **仅云端文件**：OneDrive 按需文件和 macOS 未下载的云端占位文件可按需索引和显示，不会自动下载。
+- **浅色和深色主题**：可跟随系统外观，也可手动选择。
 
 ### 检索、识别与媒体聊天
 
@@ -154,50 +166,58 @@ brew install --cask lap
 
 各服务的参数和使用边界见[地图与地点服务](../docs/development/map-services.md)。
 
-## 元数据、合集与文件移动
+## 元数据与数据自主权
 
-Lap 以文件夹为中心，但 Lap 中显示的所有信息并非都嵌入在原始文件中。如果您也会在 Finder、资源管理器或其他照片应用中管理同一批文件夹，理解这一区别尤为重要。
+Lap 直接使用现有文件夹，显示的大多数信息都从文件中读取。你可以将整理信息写入标准 XMP 附属文件，供其他照片应用读取。
 
-### 会随文件保留的信息
+Lap 支持导入 Lightroom、digiKam、darktable 和 ACDSee 的兼容元数据。支持的字段因应用而异。
 
-- 您的原始照片和视频始终是现有文件夹中的普通文件。
-- EXIF 拍摄日期、相机、镜头、GPS 和方向等已嵌入文件的元数据，会在 Lap 索引时从文件中读取。
+### 读取现有元数据
+
+- 你的原始照片和视频始终是现有文件夹中的普通文件。
+- 建立索引时，Lap 读取内嵌的 EXIF、IPTC 和 XMP，包括拍摄日期、相机、镜头、GPS、方向、评分、收藏、关键词、选片标记、描述、标题、短标题、创作者和版权。在 **设置 → 元数据 → 导入元数据** 中开启导入后，整理信息会进入本地数据库，已有的本地编辑会保留。
+- 导入 XMP 附属文件时，受支持的字段优先使用附属文件中的值，包括 GPS 和拍摄日期。
+
+### 将支持的修改保存到 XMP
+
+- 标题、短标题、描述、创作者和版权可编辑，修改保存在本地数据库。
+- 执行「保存元数据到 XMP」可将这些字段以及标签（包括层级关键词）、评分、收藏和选片状态写入 XMP 附属文件。其他 XMP 属性和原始文件会保留。
+- 当你**在 Lap 中**重命名、移动、复制、删除或导入文件时，Lap 会同步更新本地资料库记录，并将 Apple 实况照片组件、XMP 和 AAE 附属文件和已启用的 RAW + JPEG/HEIC 配对等关联资源一并处理。删除 RAW 配对时可选择删除其中一个文件或同时删除两者。保留一个文件时，共用的 XMP 附属文件也会保留。
 - 保存内置图片编辑时，生成的图片会写入所选目标位置。
-- 当您**在 Lap 中**重命名、移动、复制或删除文件时，Lap 会同步更新本地资料库记录，并将 Apple 实况照片组件、AAE 附属文件和已启用的 RAW + JPEG/HEIC 配对等关联资源一并处理。
 
-### Lap 在本地存储的信息
+### 保留在 Lap 数据库中的信息
 
-以下是 Lap 的资料库数据，保存在 Lap 的本地数据库或资料库配置中，不会写入 EXIF、IPTC 或 XMP 附属文件：
+以下资料库数据保存在 Lap 的本地数据库或资料库配置中。
 
-- 标题、合集、标签、注释、收藏、评分和选片状态（包括已选与已排除）
-- 智能相册及其规则、分组、排序和顺序
+- 合集、智能相册及其规则、分组、排序和顺序保存在本地数据库或配置中。
+- 标题、注释、标签、评分、收藏、选片状态（包括已选与已排除）和可编辑文本字段保存在本地数据库，可按上述方式写入 XMP。
 - AI 搜索数据、人脸数据、缩略图以及其他索引或缓存数据
 
-当文件在 Lap 外被复制、导出或移动时，这些数据不会随文件一起传递，也不会自动提供给其他应用。
+在你选择将支持的字段保存到 XMP 之前，修改保留在 Lap 数据库中。合集、智能相册、AI 搜索数据和人脸数据仅保存在 Lap 中，不包含在 XMP 附属文件中。请备份数据库以保留这些整理成果；仅复制原始文件无法保留它们。
 
 ### 在 Lap 外管理文件
 
 Lap 可以重新扫描文件夹并发现许多文件系统变化。但在 Lap 外重命名、移动、替换或复制文件，可能影响仅保存在 Lap 中的整理信息。
 
-若您依赖标题、合集、标签、注释、收藏、评分或选片状态，建议在 Lap 中重命名和移动文件，以获得最可靠的结果。如果也在 Lap 外管理文件，请将 Lap 的数据库和配置与照片一同备份。您可以在 **设置 → 高级 → 资料库数据维护** 中管理数据库位置并创建备份。
+启用元数据导入后，Lap 也会检查 XMP 附属文件是否有变更。若您依赖标题、合集、标签、注释、收藏、评分或选片状态，建议在 Lap 中重命名和移动文件，以获得最可靠的结果；如需与其他应用共享支持的元数据，请使用「保存元数据到 XMP」并将附属文件与文件保存在一起。如果也在 Lap 外管理文件，请将 Lap 的数据库和配置与照片一同备份。您可以在 **设置 → 高级 → 资料库数据维护** 中管理数据库位置并创建备份。
 
-删除 Lap 的数据库或配置会移除这些本地整理和索引数据，但不会删除您的原始媒体文件。
+删除 Lap 的数据库或配置会移除这些本地整理和索引数据，但不会删除你的原始媒体文件。
 
 ## 卸载 Lap
 
-Lap 直接使用您现有的照片文件夹。卸载 Lap 或删除其数据库和缓存文件，**不会**删除您的原始照片。
+Lap 直接使用你现有的照片文件夹。卸载 Lap 或删除其数据库和缓存文件，**不会**删除你的原始照片。
 
 常规卸载只会移除应用程序。如需彻底删除 Lap，请先退出 Lap，卸载应用程序，然后按照对应平台的命令删除本地数据库、缩略图缓存和配置文件。
 
 ### macOS
 
-如果您通过 Homebrew 安装了 Lap：
+如果你通过 Homebrew 安装了 Lap：
 
 ```bash
 brew uninstall --cask lap
 ```
 
-如果您手动安装了 Lap，请退出 Lap，并将 `Applications` 文件夹中的 `Lap.app` 移到废纸篓。
+如果你手动安装了 Lap，请退出 Lap，并将 `Applications` 文件夹中的 `Lap.app` 移到废纸篓。
 
 删除所有 Lap 数据库、缓存和配置文件：
 
@@ -227,6 +247,8 @@ Remove-Item -Recurse -Force -ErrorAction SilentlyContinue "$env:APPDATA\com.july
 sudo apt remove lap
 ```
 
+卸载本地安装的 Arch 软件包请使用 `sudo pacman -R lap`。
+
 使用 AppImage 的用户，请退出 Lap 并删除下载的 `.AppImage` 文件。
 
 然后删除所有 Lap 数据库、缓存和配置文件：
@@ -237,11 +259,11 @@ rm -rf "$HOME/.local/share/com.julyx10.lap" \
        "$HOME/.config/com.julyx10.lap"
 ```
 
-如果您在 Lap 设置中选择了自定义数据库存储目录，请在确认其中仅包含 Lap 数据库文件后，单独删除该目录。
+如果你在 Lap 设置中选择了自定义数据库存储目录，请在确认其中仅包含 Lap 数据库文件后，单独删除该目录。
 
 ## 从源码构建
 
-编译要求: Node.js 20+, pnpm, Rust stable.
+编译要求：Node.js 20+、pnpm、Rust stable。
 
 ```bash
 # macOS 系统依赖
@@ -265,19 +287,32 @@ cargo tauri dev
 
 发行版软件包可以链接系统 libheif（1.17 或更新版本），而不使用内置的 libheif 和 libde265。构建时设置 `LAP_SYSTEM_LIBHEIF=1`。这样就无需 `third_party/libheif` 和 `third_party/libde265` 这两个子模块。HEVC 解码取决于系统 libheif 的编解码插件。
 
+### Arch Linux (x86_64)
+
+Arch 的实验性构建配方尚未发布到 AUR，因此暂不可通过 `yay -S lap` 安装。在 Arch Linux 上本地构建和安装：[`contrib/aur`](../contrib/aur/README.md)。
+
+```bash
+cd contrib/aur
+makepkg -s
+sudo pacman -U lap-<version>-x86_64.pkg.tar.zst
+```
+
+配方固定上游提交，并用校验和验证随附的 AI 模型和 FFmpeg 工具。Arch 构建版本禁用应用内自动更新，由 pacman 负责升级；其他平台的构建版本保留原有更新器。构建详情和待完成的发布检查请参阅配方说明。
+
 ## 支持格式
 
-Lap 支持 60+ 种照片、RAW 和视频格式。
+Lap 支持 60+ 种图像、RAW 和视频格式。
 
 | 类型 | 格式清单 |
 | :--- | :--- |
-| 常规图片 | JPG/JPEG/JFIF, PNG, GIF, BMP, TIFF, WebP, HEIC/HEIF/HIF, AVIF, JXL, PSD, EXR, HDR/RGBE, TGA, JPEG 2000 (JP2/J2K/J2C/JPC/JPF/JPX), DDS, DPX, QOI |
-| RAW 照片 | CR2, CR3, CRW, NEF, NRW, ARW, SRF, SR2, RAF, RW2, ORF, PEF, DNG, SRW, RWL, MRW, 3FR, MOS, DCR, KDC, ERF, MEF, RAW, MDC |
-| 视频 | MP4, MOV, M4V, MKV, AVI, FLV, TS/M2TS, WMV, WebM, 3GP/3G2, F4V, VOB, MPG/MPEG, ASF, DIVX 等。所有平台均支持 H.264 播放；在不支持原生播放时，系统会自动进行兼容性处理。macOS 原生支持 HEVC/H.265 和 VP9。 |
+| 图像 | JPG/JPEG/JFIF, PNG, GIF, BMP, TIFF, WebP, HEIC/HEIF/HIF, AVIF, JXL, PSD, EXR, HDR/RGBE, TGA, JPEG 2000 (JP2/J2K/J2C/JPC/JPF/JPX), DDS, DPX, QOI |
+| RAW 照片 | CR2, CR3, CRW, NEF, NRW, ARW, SRF, SR2, RAF, RW2, ORF, PEF, DNG, SRW, RWL, MRW, 3FR, MOS, IIQ, DCR, KDC, ERF, MEF, RAW, MDC |
+| Affinity 文档 | AF, AFPHOTO, AFDESIGN, AFPUB (内嵌预览) |
+| 视频 | MP4, MOV, M4V, MKV, AVI, FLV, TS/MTS/M2TS, WMV, WebM, 3GP, MPG/MPEG, VOB, MOD/TOD, HEVC, ASF. 所有平台均支持 H.264 播放；在不支持原生播放时，系统会自动进行兼容性处理。macOS 原生支持 HEVC/H.265 和 VP9。 |
 
 ### Linux 视频播放
 
-Lap 使用系统 GStreamer 插件播放视频，AppImage 版本也不例外。如果在 Ubuntu、Debian 或 Linux Mint 上无法播放视频，请安装：
+如果视频无法播放，请安装 GStreamer 插件：
 
 ```bash
 sudo apt install gstreamer1.0-libav gstreamer1.0-plugins-good
@@ -297,6 +332,7 @@ sudo apt install gstreamer1.0-libav gstreamer1.0-plugins-good
 | [libheif](https://github.com/strukturag/libheif) | HEIC/HEIF/HIF 图像解码与预览生成 |
 | [libjpeg-turbo](https://libjpeg-turbo.org/) | 快速 JPEG 解码与缩略图生成 |
 | [FFmpeg](https://ffmpeg.org/) | 视频处理与缩略图生成 |
+| [exiftool-rs](https://github.com/Le-Syl21/exiftool-rs) | ExifTool 的 Rust 移植版 |
 | [Video.js](https://videojs.com/) | 跨平台视频播放界面 |
 | [ONNX Runtime](https://onnxruntime.ai/) | 本地 AI 模型推理引擎 |
 | [CLIP](https://github.com/openai/CLIP) | 图文相似度搜索 |

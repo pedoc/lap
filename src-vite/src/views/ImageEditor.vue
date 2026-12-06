@@ -25,7 +25,7 @@
       <div class="flex-1 min-w-0 flex flex-col items-center justify-center gap-2">
         <div
           ref="containerRef"
-          class="relative w-full flex-1 rounded-box overflow-hidden border border-base-content/5 bg-base-300/30 shadow-sm cursor-default"
+          class="relative w-full flex-1 rounded-box overflow-hidden border border-base-content/5 bg-base-300/30 cursor-default"
           @pointerdown="handlePreviewPointerDown"
           @pointerup="handlePreviewPointerUp"
           @pointerleave="handlePreviewPointerUp"
@@ -37,7 +37,8 @@
               </div>
             </transition>
 
-            <template v-if="imageSrc">
+            <p v-if="originalUnavailable" class="p-4 text-sm text-base-content/70">{{ t('offline.requires_original') }}</p>
+            <template v-else-if="imageSrc">
               <figure
                 v-if="showDiffPreview && canShowDiffPreview"
                 class="diff absolute inset-0 z-20 h-full w-full"
@@ -64,19 +65,19 @@
 
               <div
                 v-if="showDiffPreview && canShowDiffPreview"
-                class="pointer-events-none absolute z-50 rounded-box bg-base-100/80 px-2 py-1 text-[10px] font-semibold uppercase tracking-wide text-base-content/70 left-3 top-3"
+                class="pointer-events-none absolute z-50 rounded-box bg-base-100/80 px-2 py-1 text-xs font-semibold uppercase tracking-wide text-base-content/70 left-3 top-3"
               >
                 {{ $t('msgbox.image_editor.original') }}
               </div>
               <div
                 v-if="showDiffPreview && canShowDiffPreview"
-                class="pointer-events-none absolute z-50 rounded-box bg-base-100/80 px-2 py-1 text-[10px] font-semibold uppercase tracking-wide text-base-content/70 right-3 top-3"
+                class="pointer-events-none absolute z-50 rounded-box bg-base-100/80 px-2 py-1 text-xs font-semibold uppercase tracking-wide text-base-content/70 right-3 top-3"
               >
                 {{ currentPresetLabel || $t('msgbox.image_editor.adjusted') }}
               </div>
               <div
                 v-if="imageReady && !(showDiffPreview && canShowDiffPreview) && currentPresetLabel"
-                class="pointer-events-none absolute z-50 rounded-box bg-base-100/80 px-2 py-1 text-[10px] font-semibold uppercase tracking-wide text-base-content/70 right-3 top-3"
+                class="pointer-events-none absolute z-50 rounded-box bg-base-100/80 px-2 py-1 text-xs font-semibold uppercase tracking-wide text-base-content/70 right-3 top-3"
               >
                 {{ currentPresetLabel }}
               </div>
@@ -112,7 +113,7 @@
               @dblclick="clickDoCrop"
             >
               <template v-if="cropStatus===1 && (isDragging || isRotating)">
-                <div v-if="isDragging" class="crop-dimensions-display">
+                <div v-if="isDragging" class="crop-dimensions-display text-xs">
                   {{ crop.width }} x {{ crop.height }}
                 </div>
                 <div class="grid-lines">
@@ -179,35 +180,34 @@
         class="w-[320px] flex flex-col gap-3 overflow-y-auto"
         :class="isProcessing ? 'pointer-events-none opacity-60' : ''"
       >
-        <div class="sticky top-0 z-10 bg-base-300 border-b border-base-content/5 pb-1">
-          <div role="tablist" class="sidebar-header-tabs">
+        <div class="sticky top-0 z-10 bg-base-300 pb-1">
+          <div role="tablist" class="mx-2 flex gap-6 border-b border-base-content/10 select-none" :aria-label="$t('msgbox.image_editor.title')">
             <button
+              v-for="tab in [
+                { value: 'edit', label: $t('msgbox.image_editor.tab_edit') },
+                { value: 'adjust', label: $t('msgbox.image_editor.tab_adjust') },
+              ]"
+              :key="tab.value"
+              type="button"
               role="tab"
+              class="-mb-px cursor-pointer border-b-2 pb-2 text-sm transition-colors"
               :class="[
-                'sidebar-header-tab',
-                activeEditorTab === 'edit' ? 'tab-active' : '',
+                activeEditorTab === tab.value
+                  ? 'border-primary text-base-content'
+                  : 'border-transparent text-base-content/50 hover:text-base-content/70',
                 cropStatus === 1 || isProcessing ? 'opacity-50 cursor-default' : '',
               ]"
+              :aria-selected="activeEditorTab === tab.value"
               :disabled="cropStatus === 1 || isProcessing"
-              @click="setActiveEditorTab('edit')"
-            >{{ $t('msgbox.image_editor.tab_edit') }}</button>
-            <button
-              role="tab"
-              :class="[
-                'sidebar-header-tab',
-                activeEditorTab === 'adjust' ? 'tab-active' : '',
-                cropStatus === 1 || isProcessing ? 'opacity-50 cursor-default' : '',
-              ]"
-              :disabled="cropStatus === 1 || isProcessing"
-              @click="setActiveEditorTab('adjust')"
-            >{{ $t('msgbox.image_editor.tab_adjust') }}</button>
+              @click="setActiveEditorTab(tab.value as 'edit' | 'adjust')"
+            >{{ tab.label }}</button>
           </div>
         </div>
 
         <template v-if="activeEditorTab === 'edit'">
-        <section class="rounded-box p-3 space-y-2 bg-base-300/30 border border-base-content/5 shadow-sm">
-          <div class="flex items-center justify-between gap-2">
-            <div class="text-[11px] font-bold uppercase tracking-[0.22em] text-base-content/30">{{ $t('msgbox.image_editor.transform') }}</div>
+        <section class="ui-section">
+          <div class="ui-section-header justify-between">
+            <div >{{ $t('msgbox.image_editor.transform') }}</div>
             <TButton
               buttonSize="small"
               :icon="IconRestore"
@@ -245,9 +245,9 @@
           </div>
         </section>
 
-        <section class="rounded-box p-3 space-y-2 bg-base-300/30 border border-base-content/5 shadow-sm">
-          <div class="flex items-center justify-between gap-2">
-            <div class="text-[11px] font-bold uppercase tracking-[0.22em] text-base-content/30">{{ $t('msgbox.image_editor.crop') }}</div>
+        <section class="ui-section">
+          <div class="ui-section-header justify-between">
+            <div >{{ $t('msgbox.image_editor.crop') }}</div>
             <TButton
               buttonSize="small"
               :icon="IconRestore"
@@ -294,9 +294,9 @@
           </div>
         </section>
 
-        <section class="rounded-box p-3 space-y-2 bg-base-300/30 border border-base-content/5 shadow-sm">
-          <div class="flex items-center justify-between gap-2">
-            <div class="text-[11px] font-bold uppercase tracking-[0.22em] text-base-content/30">{{ $t('msgbox.image_editor.resize') }}</div>
+        <section class="ui-section">
+          <div class="ui-section-header justify-between">
+            <div >{{ $t('msgbox.image_editor.resize') }}</div>
             <TButton
               buttonSize="small"
               :icon="IconRestore"
@@ -375,9 +375,9 @@
         </template>
 
         <template v-else>
-        <section class="rounded-box p-3 space-y-2 bg-base-300/30 border border-base-content/5 shadow-sm">
-          <div class="flex items-center justify-between gap-2">
-            <div class="text-[11px] font-bold uppercase tracking-[0.22em] text-base-content/30">{{ $t('msgbox.image_editor.histogram') }}</div>
+        <section class="ui-section">
+          <div class="ui-section-header justify-between">
+            <div >{{ $t('msgbox.image_editor.histogram') }}</div>
           </div>
 
           <ImageHistogram
@@ -392,9 +392,9 @@
           />
         </section>
 
-        <section class="rounded-box p-3 space-y-2 border border-base-content/5 shadow-sm bg-base-300/30">
-          <div class="flex items-center justify-between gap-2">
-            <span class="text-[11px] font-bold uppercase tracking-[0.22em] text-base-content/30">{{ $t('msgbox.image_editor.presets.title') }}</span>
+        <section class="ui-section">
+          <div class="ui-section-header justify-between">
+            <span >{{ $t('msgbox.image_editor.presets.title') }}</span>
             <div class="flex items-center gap-1">
               <TButton
                 buttonSize="small"
@@ -438,7 +438,7 @@
                 </div>
               </div>
               <div
-                class="mt-1 text-[9px] text-center truncate font-medium transition-colors uppercase tracking-tight"
+                class="mt-1 text-xs text-center truncate font-medium transition-colors uppercase tracking-tight"
                 :class="selectedPreset === option.value ? 'text-primary' : 'text-base-content/70 group-hover:text-base-content'"
               >
                 {{ option.label }}
@@ -447,9 +447,9 @@
           </div>
         </section>
 
-        <section class="rounded-box p-3 space-y-2 border border-base-content/5 shadow-sm bg-base-300/30">
-          <div class="flex items-center justify-between gap-2">
-            <span class="text-[11px] font-bold uppercase tracking-[0.22em] text-base-content/30">{{ $t('msgbox.image_editor.adjustments') }}</span>
+        <section class="ui-section">
+          <div class="ui-section-header justify-between">
+            <span >{{ $t('msgbox.image_editor.adjustments') }}</span>
             <TButton
               buttonSize="small"
               :icon="IconRestore"
@@ -465,7 +465,7 @@
                 <div class="font-medium text-base-content/70 tracking-wide text-xs">{{ adj.label }}</div>
                 <div class="flex items-center gap-2 pr-2 min-w-0">
                   <SliderInput v-model="adj.model.value" :min="adj.min" :max="adj.max" :step="adj.step" class="flex-1 min-w-0 w-full" />
-                  <span class="text-[10px] font-mono text-base-content/70 w-8 text-right shrink-0">{{ adj.valueDisplay }}</span>
+                  <span class="text-xs font-mono text-base-content/70 w-8 text-right shrink-0">{{ adj.valueDisplay }}</span>
                 </div>
               </div>
             </div>
@@ -477,7 +477,7 @@
                 <div class="font-medium text-base-content/70 tracking-wide text-xs">{{ adj.label }}</div>
                 <div class="flex items-center gap-2 pr-2 min-w-0">
                   <SliderInput v-model="adj.model.value" :min="adj.min" :max="adj.max" :step="adj.step" class="flex-1 min-w-0 w-full" />
-                  <span class="text-[10px] font-mono text-base-content/70 w-8 text-right shrink-0">{{ adj.valueDisplay }}</span>
+                  <span class="text-xs font-mono text-base-content/70 w-8 text-right shrink-0">{{ adj.valueDisplay }}</span>
                 </div>
               </div>
             </div>
@@ -551,8 +551,8 @@ import { useRouter } from 'vue-router';
 import { useUIStore } from '@/stores/uiStore';
 import { useI18n } from 'vue-i18n';
 import { config } from '@/common/config';
-import { isWin, isLinux, setTheme, SCALE_VALUES, getFolderPath, getFileExtension, shortenFilename, getFullPath, combineFileName, getSelectOptions, getAssetSrc, getPreviewUrl, getThumbUrl, shouldUseBackendPreview } from '@/common/utils';
-import { editImage, checkFileExists, getFileInfo } from '@/common/api';
+import { isWin, isLinux, SCALE_VALUES, getFolderPath, getFileExtension, shortenFilename, getFullPath, combineFileName, getSelectOptions, getAssetSrc, getPreviewUrl, getThumbUrl, shouldUseBackendPreview } from '@/common/utils';
+import { editImage, checkFileExists, getFileInfo, isCloudOnlyFile } from '@/common/api';
 import { getMaxInscribedRect, clampCenterInRotatedRect, maxResizeT } from '@/common/geometry';
 import { getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow';
 import { emit as tauriEmit, listen } from '@tauri-apps/api/event';
@@ -591,7 +591,7 @@ const router = useRouter();
 const fileInfo = ref<any>(null);
 const initialImageSrc = ref('');
 
-const { locale, messages } = useI18n();
+const { locale, messages, t } = useI18n();
 const localeMsg = computed(() => messages.value[locale.value] as any);
 
 const uiStore = useUIStore();
@@ -661,6 +661,7 @@ const imageRef = ref<HTMLImageElement | null>(null);
 const imageRect = ref<DOMRect | null>(null);
 const imageRectOriginal = ref<DOMRect | null>(null);
 const imageSrc = ref('');
+const originalUnavailable = ref(false);
 const imageWidth = ref(0);
 const imageHeight = ref(0);
 const isRawFile = computed(() => Number(fileInfo.value?.file_type || 0) === 3);
@@ -1330,18 +1331,6 @@ watch(() => config.settings.language, (newLanguage) => {
   locale.value = newLanguage;
 });
 
-watch(() => config.settings.appearance, (newAppearance) => {
-  setTheme(newAppearance, newAppearance === 0 ? config.settings.lightTheme : config.settings.darkTheme);
-});
-
-watch(() => config.settings.lightTheme, (newLightTheme) => {
-  setTheme(config.settings.appearance, newLightTheme);
-});
-
-watch(() => config.settings.darkTheme, (newDarkTheme) => {
-  setTheme(config.settings.appearance, newDarkTheme);
-});
-
 watch(() => Number(config.settings.scale || 1), (newScale) => {
   const normalizedScale = SCALE_VALUES.find((item) => item === newScale) ?? 1;
   document.documentElement.style.fontSize = `${normalizedScale * 16}px`;
@@ -1408,6 +1397,7 @@ onMounted(async () => {
 });
 
 onUnmounted(() => {
+  initEditImageLoadingId.value++;
   window.removeEventListener('keydown', handleKeyDown);
   uiStore.removeInputHandler('EditImage');
   if (containerResizeObserver) {
@@ -1445,6 +1435,17 @@ const initEditImageLoadingId = ref(0);
 const initEditImage = async () => {
   initEditImageLoadingId.value++;
   const loadingId = initEditImageLoadingId.value;
+  const filePath = fileInfo.value.file_path;
+  originalUnavailable.value = false;
+  const cloudOnly = await isCloudOnlyFile(filePath);
+  if (loadingId !== initEditImageLoadingId.value) return;
+  if (cloudOnly) {
+    originalUnavailable.value = true;
+    imageSrc.value = '';
+    imageReady.value = false;
+    isProcessing.value = false;
+    return;
+  }
 
   if (usesBackendPreview.value) {
     if (initialImageSrc.value) {
@@ -1469,7 +1470,7 @@ const initEditImage = async () => {
       }
     })();
   } else {
-    imageSrc.value = getAssetSrc(fileInfo.value.file_path);
+    imageSrc.value = getAssetSrc(filePath);
   }
 
   imageWidth.value = fileInfo.value.width;
@@ -2394,7 +2395,6 @@ const clickSave = async () => {
   color: #aaa;
   padding: 2px 8px;
   border-radius: 14px;
-  font-size: 12px;
   white-space: nowrap;
 }
 </style>

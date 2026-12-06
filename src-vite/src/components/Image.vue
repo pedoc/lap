@@ -1,7 +1,7 @@
 <template>
   <div
     ref="container"
-    class="relative isolate w-full h-full overflow-hidden cursor-pointer"
+    class="relative isolate w-full h-full overflow-hidden cursor-default"
     style="touch-action: none;"
     @wheel="handleImageWheel"
   >
@@ -25,17 +25,25 @@
       </div>
     </transition>
 
-    <div v-if="Number(fileType) === 3 && !offlinePreview" data-raw-preview-controls class="absolute left-4 bottom-4 z-60 flex items-center gap-2" @dblclick.stop @mousedown.stop>
-      <button 
-        class="inline-flex h-10 items-center gap-1 rounded-box px-3 bg-base-100/70 hover:bg-base-100 text-sm font-medium shadow transition-colors cursor-pointer focus:outline-none"
-        :class="effectiveRawSource !== 'pair' && (rawSourceIsOverride || (rawPairLabel && config.settings.groupRawJpegPairs)) ? 'text-primary hover:text-primary' : 'text-base-content/70 hover:text-base-content'" :aria-pressed="effectiveRawSource !== 'pair'" :title="rawSwitchTitle" @click.stop="switchRaw">
-        <span>RAW</span>
-        <span v-if="rawSourceLabel && !rawLoadingVisible" class="inline-flex items-center gap-1">
-          <span>· {{ rawSourceLabel }}</span>
-          <component :is="rawModeSource === 'embedded' ? IconEmbedded : rawModeSource === 'brightened' ? IconBrightnessUp : IconBrightness" class="w-5 h-5" aria-hidden="true" />
-        </span>
-        <span v-if="rawLoadingVisible" class="loading loading-spinner loading-xs" aria-hidden="true"></span>
-      </button>
+    <div v-if="Number(fileType) === 3 && !offlinePreview" data-raw-preview-controls class="absolute left-4 bottom-4 z-60 flex items-center gap-2" @click.stop @dblclick.stop @mousedown.stop>
+      <div class="inline-flex h-10 items-center gap-1 rounded-box bg-base-100/70 px-2 shadow" role="group" aria-label="RAW">
+        <span class="px-1 text-sm font-medium">RAW</span>
+        <button
+          v-for="{ mode, icon } in rawPreviewButtons"
+          :key="mode"
+          type="button"
+          class="inline-flex size-8 items-center justify-center rounded-box text-base-content/70 enabled:hover:bg-base-content/10 disabled:opacity-30 cursor-pointer"
+          :class="{ 'bg-primary/15 text-primary': effectiveRawSource === mode }"
+          :title="t(`settings.raw.source_${mode}`)"
+          :aria-label="t(`settings.raw.source_${mode}`)"
+          :aria-pressed="effectiveRawSource === mode"
+          :disabled="rawModeDisabled(mode)"
+          @click.stop="selectRawMode(mode)"
+        >
+          <span v-if="rawLoadingVisible && rawRequestPending && !rawModeDisabled(mode) && rawModeSource === mode && !requestedRawOptions.preferPair" class="loading loading-spinner loading-xs" aria-hidden="true"></span>
+          <component v-else :is="icon" class="size-5" aria-hidden="true" />
+        </button>
+      </div>
       <button v-if="rawPairLabel && config.settings.groupRawJpegPairs" 
         class="inline-flex h-10 items-center rounded-box px-3 bg-base-100/70 hover:bg-base-100 text-sm font-medium shadow transition-colors cursor-pointer focus:outline-none"
         :class="effectiveRawSource === 'pair' ? 'text-primary hover:text-primary' : 'text-base-content/70 hover:text-base-content'" :aria-pressed="effectiveRawSource === 'pair'" :title="t('settings.raw.show_pair', { format: rawPairLabel })" @click.stop="selectRawPair">{{ rawPairLabel }}</button>
@@ -45,8 +53,8 @@
     <transition name="fade">
       <div v-if="loadError" class="absolute inset-0 bg-base-100/50 flex items-center justify-center z-50 rounded-box">
         <div class="h-full flex flex-col items-center justify-center text-base-content/30">
-          <IconError class="w-8 h-8 mb-2" />
-          <span>{{ $t(offlinePreview ? 'tooltip.not_found.files' : 'image_viewer.failed') }}</span>
+          <component :is="cloudLoadError ? IconCloud : IconError" class="w-8 h-8 mb-2" />
+          <span>{{ $t(cloudLoadError ? 'offline.download_to_open' : offlinePreview ? 'tooltip.not_found.files' : 'image_viewer.failed') }}</span>
         </div>
       </div>
     </transition>
@@ -62,7 +70,7 @@
         <img
           ref="activeImageEl"
           :src="src"
-          :class="isGrabbing ? (isDraggingImage ? 'cursor-grabbing' : 'cursor-grab') : 'cursor-pointer'"
+          :class="isGrabbing ? (isDraggingImage ? 'cursor-grabbing' : 'cursor-grab') : 'cursor-default'"
           :style="getImageStyle(index)"
           draggable="false"
           @mousedown="handleImageMouseDown"
@@ -72,9 +80,23 @@
           @dblclick.stop="toggleZoomFit"
           @contextmenu.prevent.stop="$emit('context-menu', $event)"
         />
+        <!-- AF areas share the image buffer's layout and outer transition. -->
+        <div v-if="showAfAreas && !loadError && index === activeImage && imageFilePath[index] === filePath"
+          class="absolute inset-0 pointer-events-none overflow-hidden" aria-hidden="true">
+          <div :style="{ ...getImageStyle(index), pointerEvents: 'none', filter: 'none' }">
+            <div v-for="(region, regionIndex) in afAreas" :key="regionIndex"
+              class="absolute box-border"
+              :style="{
+                left: `${region.x * 100}%`, top: `${region.y * 100}%`,
+                width: `${region.width * 100}%`, height: `${region.height * 100}%`,
+                border: `${2 / scale[index]}px solid ${region.focused === true ? '#22c55e' : region.focused === false ? '#ef4444' : '#94a3b8'}`,
+              }" />
+          </div>
+        </div>
       </div>
     </TransitionGroup>
 
+    <!-- Faces Overlay -->
     <OcrImageOverlay :file-id="fileId" :file-version="fileVersion" :width="imageSize[activeImage].width" :height="imageSize[activeImage].height" :x="position[activeImage].x" :y="position[activeImage].y" :zoom="scale[activeImage]" :rotate="imageRotate[activeImage]" :ready="!isLoading && !isDraggingImage && !isSlideShow && imageFilePath[activeImage] === filePath" :transition="!noTransition && !isResizingContainer" @locate="locateOcrBounds" />
     <ObjectImageOverlay :file-id="fileId" :object-class-key="objectClassKey" :file-version="fileVersion" :width="imageSize[activeImage].width" :height="imageSize[activeImage].height" :x="position[activeImage].x" :y="position[activeImage].y" :zoom="scale[activeImage]" :rotate="imageRotate[activeImage]" :ready="!isLoading && !isDraggingImage && !isSlideShow && imageFilePath[activeImage] === filePath" :transition="!noTransition && !isResizingContainer" @locate="locateOcrBounds" />
 
@@ -120,7 +142,9 @@
 </template>
 
 <script setup lang="ts">
+import { loadNativeJxl, loadBrowserImage } from '@/common/nativeJxl';
 import { ref, shallowRef, triggerRef, watch, onMounted, onBeforeUnmount, computed, nextTick } from 'vue';
+import { invoke } from '@tauri-apps/api/core';
 import { useUIStore } from '@/stores/uiStore';
 import { mediaChatDropTarget } from '@/common/mediaChatDrag';
 import { config, libConfig } from '@/common/config';
@@ -141,14 +165,14 @@ import { listen } from '@tauri-apps/api/event';
 import { faceColor, faceFrameStyle } from '@/common/faceUi';
 import { applyFaceRename, faceChangeAffectsFile } from '@/common/faceUpdates';
 import { RawFace, Face } from '@/common/types';
-import { rawDisplayKey, getRawDisplayOptions, appendRawDisplayParams, nextRawPreviewMode, type RawPreviewSource, type RawDisplayOptions } from '@/common/rawDisplay';
+import { rawDisplayKey, getRawDisplayOptions, appendRawDisplayParams, type RawPreviewSource, type RawDisplayOptions } from '@/common/rawDisplay';
 import { useI18n } from 'vue-i18n';
 import { useToast } from '@/common/toast';
 import { createDragPreview, isWindowDragEdge, startNativeFileDrag } from '@/common/nativeDrag';
 
 import { checkFileAccessibility, isCloudOnlyFile } from '@/common/api';
 import { setFileAccessibility } from '@/common/availability';
-import { IconError, IconBrightness, IconBrightnessUp, IconEmbedded } from '@/common/icons';
+import { IconCloud, IconError, IconBrightness, IconEmbedded, IconRender } from '@/common/icons';
 import ImageNavigator from '@/components/ImageNavigator.vue';
 import FaceNameEditor from '@/components/FaceNameEditor.vue';
 import OcrImageOverlay from '@/components/OcrImageOverlay.vue';
@@ -158,6 +182,8 @@ const { t } = useI18n();
 const toast = useToast();
 // Props
 const props = defineProps({
+  showAfAreas: { type: Boolean, default: false },
+  afAreaFeedbackRequest: { type: Object, default: null },
   originalUnavailable: { type: Boolean, default: false },
   objectClassKey: { type: String, default: '' },
   filePath: {
@@ -225,12 +251,62 @@ const props = defineProps({
 
 const emit = defineEmits(['message-from-image-viewer', 'scale', 'update:isZoomFit', 'viewport-change', 'context-menu']);
 
+type AfArea = { x: number; y: number; width: number; height: number; focused: boolean | null };
+const afAreas = ref<AfArea[]>([]);
+let afAreaRequest = 0;
+let afAreaTimer: ReturnType<typeof setTimeout> | undefined;
+let afAreaBusy = false;
+let pendingAfArea: { request: number; filePath: string; notify: boolean } | null = null;
+const loadAfAreas = async () => {
+  if (afAreaBusy || !pendingAfArea) return;
+  const target = pendingAfArea;
+  pendingAfArea = null;
+  afAreaBusy = true;
+  try {
+    const regions = await invoke<AfArea[]>('get_af_areas', { filePath: target.filePath });
+    if (target.request === afAreaRequest) {
+      afAreas.value = regions;
+      if (target.notify && regions.length === 0) {
+        toast.info(t('image_viewer.af_unavailable'), { placement: 'bottom-right' });
+      }
+    }
+  } catch {
+    // Unsupported or unreadable metadata must never interrupt image viewing.
+  } finally {
+    afAreaBusy = false;
+    // Only the latest settled image may follow an in-flight request.
+    if (pendingAfArea) void loadAfAreas();
+  }
+};
+watch(() => [props.showAfAreas, props.filePath, props.fileVersion, props.originalUnavailable, props.afAreaFeedbackRequest], (_values, previousValues) => {
+  const request = ++afAreaRequest;
+  clearTimeout(afAreaTimer);
+  pendingAfArea = null;
+  afAreas.value = [];
+  if (!props.showAfAreas || !props.filePath || props.originalUnavailable) return;
+  const filePath = props.filePath;
+  const feedback = props.afAreaFeedbackRequest;
+  const notify = Boolean(previousValues && feedback && feedback !== previousValues[4]
+    && feedback.filePath === filePath && feedback.fileVersion === props.fileVersion);
+  // Holding an arrow key must not launch an unbounded number of RAW parses.
+  afAreaTimer = setTimeout(() => {
+    pendingAfArea = { request, filePath, notify };
+    void loadAfAreas();
+  }, 120);
+}, { immediate: true });
+onBeforeUnmount(() => {
+  ++afAreaRequest;
+  clearTimeout(afAreaTimer);
+  pendingAfArea = null;
+});
+
 const uiStore = useUIStore();
 
 // container
 const container = ref(null);
 const containerSize = ref({ width: 0, height: 0 });
 const containerPos = ref({ x: 0, y: 0 });
+let hasManualZoom = false;
 const isZoomFit = ref(props.isZoomFit);     // Zoom to fit image in container
 
 // image
@@ -239,8 +315,8 @@ const imageSrc = ref(['', '']);             // image source
 const imageFilePath = ref(['', '']);        // source file path for each buffer image
 const position = shallowRef([{ x: 0, y: 0 }, { x: 0, y: 0 }]); // Image position (top-left corner)
 const scale = ref([1, 1]);                  // Image scale (zoom level)
-const minScale = ref(0.1);                    // Minimum zoom level
-const maxScale = ref(10);                   // Maximum zoom level
+const minScale = ref(0.1 / (window.devicePixelRatio || 1));                    // Minimum zoom level
+const maxScale = ref(8 / (window.devicePixelRatio || 1));                   // Maximum zoom level
 const getActualSizeScale = () => 1 / (window.devicePixelRatio || 1);
 const getDisplayScale = (scaleValue: number) => scaleValue * (window.devicePixelRatio || 1);
 const imageRotate = ref([0, 0]);            // Image rotation
@@ -368,6 +444,7 @@ const getImageStyle = (index: number) => ({
 // loading and error overlays
 const isLoading = ref(false);
 const loadError = ref(false);
+const cloudLoadError = ref(false);
 const offlinePreview = ref(false);
 let loadingTimeout: NodeJS.Timeout | null = null;
 
@@ -414,33 +491,34 @@ const rawModeSource = computed<'embedded' | 'rendered' | 'brightened'>(() => {
   if (o.mode === 'embedded' && !rawEmbeddedUnavailable.value) return 'embedded';
   return o.autoBright ? 'brightened' : 'rendered';
 });
-// What is actually on screen: the pair (JPEG/HEIC) or the RAW. Drives which
-// button is highlighted. Prefer the response-confirmed source; before it
-// arrives, predict from the requested options (only when a pair exists).
-const effectiveRawSource = computed<RawPreviewSource>(() => {
-  const actual = rawSource.value;
-  const o = requestedRawOptions.value;
-  if (actual === 'pair' || (o.preferPair && !!rawPairLabel.value)) return 'pair';
-  return rawModeSource.value;
-});
-const rawSourceLabel = computed(() => rawSource.value === 'image' ? '' : rawSource.value || rawOverride.value ? t(`settings.raw.source_${rawModeSource.value}`) : '');
-const rawSourceIsOverride = computed(() => {
-  const defaults = getRawDisplayOptions();
-  const defaultSource = defaults.preferPair && rawPairLabel.value ? 'pair'
-    : defaults.mode === 'embedded' ? 'embedded' : defaults.autoBright ? 'brightened' : 'rendered';
-  return effectiveRawSource.value !== defaultSource;
-});
-const nextRawMode = computed(() => {
-  const requested = requestedRawOptions.value;
-  const current = rawRequestPending.value && rawOverride.value
-    ? requested.preferPair ? 'pair' : requested.mode === 'embedded' && !rawEmbeddedUnavailable.value ? 'embedded' : requested.autoBright ? 'brightened' : 'rendered'
-    : rawSource.value;
-  if (effectiveRawSource.value === 'pair') return rawModeSource.value;
-  return nextRawPreviewMode(current === 'image' ? rawModeSource.value : current, rawEmbeddedUnavailable.value, requested);
-});
-const rawSwitchTitle = computed(() => t('settings.raw.switch_to', { source: t(`settings.raw.source_${nextRawMode.value}`) }));
-function switchRaw() {
-  const mode = nextRawMode.value;
+// Highlight the source confirmed by the preview response. A new file can
+// fall back from embedded to rendered before its first preview is available.
+const effectiveRawSource = rawSource;
+const rawPreviewButtons = [
+  { mode: 'embedded', icon: IconEmbedded },
+  { mode: 'rendered', icon: IconRender },
+  { mode: 'brightened', icon: IconBrightness },
+] as const;
+type RawMode = typeof rawPreviewButtons[number]['mode'];
+const failedRawModes = ref(new Set<RawMode>());
+function rawModeDisabled(mode: RawMode) {
+  return failedRawModes.value.has(mode)
+    || (mode === 'embedded' && (!rawSource.value || rawEmbeddedUnavailable.value));
+}
+function cycleRawPreview() {
+  if (Number(props.fileType) !== 3 || props.originalUnavailable || offlinePreview.value || loadError.value) return false;
+  if (rawRequestPending.value || isLoading.value) return true;
+
+  const modes = rawPreviewButtons.filter(({ mode }) => !rawModeDisabled(mode));
+  if (!modes.length) return true;
+  const current = modes.findIndex(({ mode }) => mode === effectiveRawSource.value);
+  const preferred = modes.find(({ mode }) => mode === rawModeSource.value);
+  const next = current < 0 ? preferred ?? modes[0] : modes[(current + 1) % modes.length];
+  selectRawMode(next.mode);
+  return true;
+}
+function selectRawMode(mode: RawMode) {
+  if (rawModeDisabled(mode) || (!rawRequestPending.value && effectiveRawSource.value === mode)) return;
   rawRequestPending.value = true;
   rawSelectionVersion.value++;
   rawOverride.value = { mode: mode === 'embedded' ? 'embedded' : 'rendered', autoBright: mode === 'embedded' ? getRawDisplayOptions().autoBright : mode === 'brightened', preferPair: false };
@@ -453,11 +531,14 @@ function selectRawPair() {
 }
 let rawAbortController: AbortController | null = null;
 const rawObjectUrls = new Set<string>();
+watch([() => props.filePath, () => props.fileVersion], () => {
+  rawEmbeddedUnavailable.value = false;
+  failedRawModes.value.clear();
+}, { flush: 'sync' });
 watch(() => props.filePath, () => {
   rawOverride.value = null;
   rawSource.value = '';
   resolvedRawPairLabel.value = null;
-  rawEmbeddedUnavailable.value = false;
   rawRequestPending.value = false;
   rawFullSize.value = false;
 }, { flush: 'sync' });
@@ -550,7 +631,7 @@ watch(() => [scale.value[activeImage.value], rawSource.value, rawRequestPending.
       imageSizeRotated.value[slot] = rotated;
       if (loaded.raw) {
         rawSource.value = loaded.raw.source;
-        rawEmbeddedUnavailable.value = loaded.raw.unavailable;
+        rawEmbeddedUnavailable.value ||= loaded.raw.unavailable;
         rawFullSize.value = loaded.raw.source === 'rendered' || loaded.raw.source === 'brightened';
       }
       if (rawObjectUrls.delete(previous)) URL.revokeObjectURL(previous);
@@ -615,7 +696,7 @@ async function getEffectiveThumbnailSrc() {
     fileId,
     config.settings.thumbnailSize,
     getFileThumbById(fileId, config.settings.thumbnailSize, false)
-      .then(thumb => getThumbnailDataUrl(thumb, '', false, config.settings.thumbnailSize, props.filePath, props.fileVersion))
+      .then(thumb => getThumbnailDataUrl(thumb, '', false, config.settings.thumbnailSize, props.fileVersion))
   ));
   if (props.fileId === fileId && !props.thumbnailSrc && dataUrl) {
     resolvedThumbnailSrc.value = dataUrl;
@@ -689,6 +770,17 @@ function loadImageResource(filePath?: string) {
   const cached = preloadCache.get(filePath);
   if (cached) {
     return cached;
+  }
+
+  if (/\.jxl$/i.test(filePath)) {
+    const previewUrl = getPreviewUrl(props.fileId, filePath, false, props.fileVersion);
+    const loadPromise = loadNativeJxl(
+      getAssetSrc(filePath, props.fileVersion),
+      () => previewUrl,
+      loadBrowserImage,
+    ).catch(error => { preloadCache.delete(filePath); throw error; });
+    preloadCache.set(filePath, loadPromise);
+    return loadPromise;
   }
 
   const loadPromise = new Promise<{ src: string; naturalWidth: number; naturalHeight: number }>((resolve, reject) => {
@@ -1199,8 +1291,9 @@ watch([
   }
 
   loadError.value = false; // Reset error state
+  cloudLoadError.value = false;
   offlinePreview.value = false;
-  maxScale.value = 10;
+  maxScale.value = 8 / (window.devicePixelRatio || 1);
 
   if (!newFilePath) {
     isLoading.value = false;
@@ -1221,10 +1314,25 @@ watch([
   const usesBackendPreview = shouldUseBackendPreview(newFilePath, Number(props.fileType || 0));
   const ffmpegExtensionsPromise = getFfmpegBackedPreviewExtensions();
   const isRawPreview = Number(props.fileType || 0) === 3;
+  const requested = requestedRawOptions.value;
+  const attemptedMode: RawMode | null = isRawPreview && !requested.preferPair
+    ? requested.mode === 'embedded' ? 'embedded' : requested.autoBright ? 'brightened' : 'rendered'
+    : null;
 
   try {
     const usesRealtimePreview = (await ffmpegExtensionsPromise).has(getFileExtension(newFilePath).toLowerCase());
     if (loadingId !== currentLoadingId.value) return;
+    const cloudOnly = await isCloudOnlyFile(newFilePath);
+    if (loadingId !== currentLoadingId.value) return;
+    if (cloudOnly) {
+      clearTimeout(loadingTimeout);
+      loadingTimeout = null;
+      isLoading.value = false;
+      rawRequestPending.value = false;
+      cloudLoadError.value = true;
+      loadError.value = true;
+      return;
+    }
     const imageResultPromise = loadImageResource(newFilePath)
       .then((loaded) => ({ kind: 'image' as const, loaded }));
     const keepCurrentRaw = isRawPreview && newFilePath === oldFilePath && !!rawSource.value;
@@ -1292,6 +1400,9 @@ watch([
         // RAW-only requests do not query companions; retain the known pair.
         if (loaded.raw.pair !== null) resolvedRawPairLabel.value = loaded.raw.pair;
         rawEmbeddedUnavailable.value ||= loaded.raw.unavailable;
+        if (attemptedMode && loaded.raw.source !== attemptedMode && loaded.raw.source !== 'image') {
+          failedRawModes.value.add(attemptedMode);
+        }
       }
       isZoomFit.value = props.isZoomFit;
       const activeIndex = activeImage.value;
@@ -1319,13 +1430,11 @@ watch([
           placeholderLayout.height,
         );
 
-        if (isRawPreview && containerSize.value.width > 0) {
-          // Keep the thumbnail's current transform. Both the thumbnail and
-          // complete RAW use the same layout dimensions, so scale and position
-          // describe the identical viewport regardless of auto-fit state.
-          clampPosition(true);
-        } else if (containerSize.value.width > 0 && isZoomFit.value) {
+        if (containerSize.value.width > 0 && isZoomFit.value) {
+          // Orientation/aspect differences can change the placeholder layout.
           updateZoomFit(true);
+        } else if (isRawPreview && containerSize.value.width > 0) {
+          clampPosition(true);
         }
 
         setTimeout(() => {
@@ -1363,6 +1472,13 @@ watch([
     }
     isLoading.value = false;
     rawRequestPending.value = false;
+    const cloudOnly = await isCloudOnlyFile(newFilePath);
+    if (loadingId !== currentLoadingId.value) return;
+    if (cloudOnly) {
+      cloudLoadError.value = true;
+      loadError.value = true;
+      return;
+    }
     try {
       if (!await checkFileAccessibility(String(newFilePath))) {
         if (loadingId !== currentLoadingId.value) return;
@@ -1372,11 +1488,8 @@ watch([
       }
     } catch { /* Keep the decoding error if access could not be checked. */ }
     if (loadingId !== currentLoadingId.value) return;
-    if (isRawPreview && newFilePath === oldFilePath && rawSource.value) {
-      // A RAW mode switch that the decoder can't fulfil (e.g. some NEF variants
-      // only have an embedded preview). Keep the current image; explain why.
-      toast.warning(t('image_viewer.raw_render_unavailable'), { placement: 'bottom-right' });
-    } else {
+    // Keep the displayed RAW preview and allow retrying a failed request.
+    if (!isRawPreview || newFilePath !== oldFilePath || !rawSource.value) {
       loadError.value = true;
     }
   }
@@ -1398,6 +1511,7 @@ watch(displayThumbnailSrc, async (newThumbSrc) => {
 
   const usesBackendPreview = shouldUseBackendPreview(currentFilePath, Number(props.fileType || 0));
   const ffmpegExtensions = await getFfmpegBackedPreviewExtensions();
+  if (loadingId !== currentLoadingId.value || props.filePath !== currentFilePath) return;
   if (!usesBackendPreview || ffmpegExtensions.has(getFileExtension(currentFilePath).toLowerCase())) return;
 
   // Only update if we are still waiting for the full image OR if we are currently showing a stale placeholder
@@ -1411,14 +1525,17 @@ watch(displayThumbnailSrc, async (newThumbSrc) => {
     false,
     props.fileVersion,
   );
-  const isCurrentlyShowingFullImage = imageSrc.value[activeIndex] === fullImageSrc;
+  const originalJxlSrc = /\.jxl$/i.test(currentFilePath)
+    ? getAssetSrc(currentFilePath, props.fileVersion) : '';
+  const hasFullImage = () => imageSrc.value.includes(fullImageSrc)
+    || (!!originalJxlSrc && imageSrc.value.includes(originalJxlSrc));
   
-  if (isCurrentlyShowingFullImage) return;
+  if (hasFullImage()) return;
 
   try {
     const placeholder = await loadPlaceholderResource(newThumbSrc);
     // Never downgrade a full image that finished loading while the placeholder was decoding.
-    if (loadingId !== currentLoadingId.value || offlinePreview.value || imageSrc.value.includes(fullImageSrc)) return;
+    if (loadingId !== currentLoadingId.value || props.filePath !== currentFilePath || offlinePreview.value || hasFullImage()) return;
     const layout = getCompatibleLayout(
       placeholder.naturalWidth,
       placeholder.naturalHeight,
@@ -1712,7 +1829,16 @@ const rotateView = (delta = 90) => {
 
 const toggleZoomFit = () => {
   if (props.isSlideShow) return;
-  emit('update:isZoomFit', !props.isZoomFit);
+  const nextFit = hasManualZoom || !isZoomFit.value;
+  hasManualZoom = false;
+  if (nextFit === props.isZoomFit) {
+    // The parent already says Fit after manual zoom: restore it locally once.
+    isZoomFit.value = nextFit;
+    updateZoomFit();
+  } else {
+    // Keep the original single prop-watcher path for Fit/Actual transitions.
+    emit('update:isZoomFit', nextFit);
+  }
 };
 
 const updateZoomFit = (force: boolean = false) => {
@@ -1727,6 +1853,7 @@ const updateZoomFit = (force: boolean = false) => {
 
 // Zoom to fit image in container
 const zoomFit = (force: boolean = false) => {
+  hasManualZoom = false;
   console.log('zoomFit');
   const container = containerSize.value;
   const imgRotatedSize = imageSizeRotated.value[activeImage.value];
@@ -1739,7 +1866,7 @@ const zoomFit = (force: boolean = false) => {
     : container.width / imgRotatedSize.width;
 
   // set position to center
-  zoomImage(container.width / 2, container.height / 2, scale, force);
+  zoomImage(container.width / 2, container.height / 2, scale, force, false);
 };
 
 // Reset zoom level and position
@@ -1748,7 +1875,7 @@ const zoomReset = (force: boolean = false) => {
   updatePosition();
   const mousePos = mousePosition.value;
   const containerPosVal = containerPos.value;
-  zoomImage(mousePos.x - containerPosVal.x, mousePos.y - containerPosVal.y, getActualSizeScale(), force);
+  zoomImage(mousePos.x - containerPosVal.x, mousePos.y - containerPosVal.y, getActualSizeScale(), force, false);
 };
 
 let dragOutStart: { x: number; y: number; path: string; preview: number[] } | null = null;
@@ -2065,37 +2192,32 @@ const zoomIn = () => {
 
 const zoomOut = () => {
   const container = containerSize.value;
-  const imgRotatedSize = imageSizeRotated.value[activeImage.value];
-  
-  // Calculate potential min scale based on fit, but respect hard floor of 0.1 if desired?
-  // User asked for "lowest scale 10%". 
-  // We'll prioritize 0.1, but if fitting requires less, we might have a conflict.
-  // Assuming 0.1 is the hard floor relevant to the user's request.
-  
-  const fitScale = Math.min(
-    container.width / imgRotatedSize.width, 
-    container.height / imgRotatedSize.height
-  );
-  
-  // Update minScale to be at least 0.1. 
-  // If we want to allow "Overview mode" smaller than 0.1 we can adjust.
-  // But given the "bug report" of 0%, we stick to 0.1.
-  minScale.value = 0.1;
-
   const newScale = Math.max(scale.value[activeImage.value] / 2, minScale.value);
   const containerPosVal = containerPos.value;
   zoomImage(container.width / 2, container.height / 2, newScale);
 };
 
+const zoomToFit = () => {
+  if (props.isZoomFit) { isZoomFit.value = true; zoomFit(); }
+  else emit('update:isZoomFit', true);
+};
+const zoomToPercent = (percent: number) => {
+  const size = containerSize.value;
+  zoomImage(size.width / 2, size.height / 2, Math.max(minScale.value, Math.min(maxScale.value, percent / 100 / (window.devicePixelRatio || 1))));
+};
 const zoomActual = () => {
   const container = containerSize.value;
   zoomImage(container.width / 2, container.height / 2, getActualSizeScale());
 };
 
 // Zoom image at cursor position
-function zoomImage(cursorX: number, cursorY: number, newScale: number, force: boolean = false) {
+function zoomImage(cursorX: number, cursorY: number, newScale: number, force: boolean = false, manual = true) {
   const imgIndex = activeImage.value;
   const currentScale = scale.value[imgIndex];
+  if (manual) {
+    newScale = Math.min(maxScale.value, Math.max(minScale.value, newScale));
+    hasManualZoom = true;
+  }
   const pos = position.value[imgIndex];
   const imgSize = imageSize.value[imgIndex];
   
@@ -2135,6 +2257,7 @@ function getViewportState() {
 
   return {
     scale: scaleVal,
+    isZoomFit: isZoomFit.value && !hasManualZoom,
     normX: Math.min(Math.max(contentX / imgSize.width, 0), 1),
     normY: Math.min(Math.max(contentY / imgSize.height, 0), 1),
     sourceWidth: imgSize.width,
@@ -2147,7 +2270,7 @@ function getViewportState() {
   };
 }
 
-function applyViewportState(viewport: { scale?: number; normX?: number; normY?: number }, silent = false) {
+function applyViewportState(viewport: { scale?: number; normX?: number; normY?: number; isZoomFit?: boolean }, silent = false) {
   if (!viewport || typeof viewport.scale !== 'number') return;
 
   const imgIndex = activeImage.value;
@@ -2156,6 +2279,11 @@ function applyViewportState(viewport: { scale?: number; normX?: number; normY?: 
   const safeScale = Math.min(Math.max(viewport.scale, minScale.value), maxScale.value);
 
   scale.value[imgIndex] = safeScale;
+  const rotatedSize = imageSizeRotated.value[imgIndex];
+  const fitScale = Math.min(container.width / rotatedSize.width, container.height / rotatedSize.height);
+  isZoomFit.value = viewport.isZoomFit === true && Number.isFinite(fitScale)
+    && Math.abs(safeScale - fitScale) <= fitScale * 0.001;
+  hasManualZoom = !isZoomFit.value;
 
   const normX = Math.min(Math.max(viewport.normX ?? 0.5, 0), 1);
   const normY = Math.min(Math.max(viewport.normY ?? 0.5, 0), 1);
@@ -2224,11 +2352,14 @@ function clampPosition(force: boolean = false) {
 };
 
 // Expose methods
-defineExpose({ 
+defineExpose({
   viewReady: computed(() => !isLoading.value && !loadError.value && !!imageSrc.value[activeImage.value] && imageFilePath.value[activeImage.value] === props.filePath),
+  cycleRawPreview,
   zoomIn, 
   zoomOut,
   zoomActual,
+  zoomToPercent,
+  zoomToFit,
   rotateView,
   getViewportState,
   applyViewportState,

@@ -6,6 +6,7 @@ import { onBeforeEnter, onEnter, onAfterEnter, onLeave } from '../src/common/inf
 import { SIDEBAR, MAP_MARKER_SIZES } from '../src/common/constants.ts';
 import { normalizeMediaChatSettings } from '../src/common/mediaChatPosition.ts';
 import { DEFAULT_SIDEBAR_ORDER, normalizeSidebarOrder } from '../src/common/sidebarOrder.ts';
+import { defaultFileInfoFields } from '../src/common/fileInfoFields.ts';
 
 test('information sections share the existing height animation and restore natural height after expanding', () => {
   let reflows = 0;
@@ -29,7 +30,7 @@ test('OCR and object collapse preferences have independent defaults and survive 
   const source = readFileSync(new URL('../src/stores/configStore.js', import.meta.url), 'utf8')
     .replace(/^import[\s\S]*?from\s*['"][^'"]+['"];?\r?\n/gm, '')
     .replace(/^export /gm, '');
-  const options = runInNewContext(`${source};useConfigStore`, { defineStore: (_id: string, options: any) => options, SIDEBAR, MAP_MARKER_SIZES, normalizeMediaChatSettings, DEFAULT_SIDEBAR_ORDER, normalizeSidebarOrder });
+  const options = runInNewContext(`${source};useConfigStore`, { defineStore: (_id: string, options: any) => options, SIDEBAR, MAP_MARKER_SIZES, normalizeMediaChatSettings, DEFAULT_SIDEBAR_ORDER, normalizeSidebarOrder, defaultFileInfoFields });
   const state = options.state();
   assert.equal(state.infoPanel.showOcr, true);
   assert.equal(state.infoPanel.showObjects, true);

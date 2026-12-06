@@ -8,6 +8,7 @@
         :icon="rawIconMenu"
         :buttonSize="smallIcon ? 'small' : 'medium'"
         :disabled="disabled"
+        :tooltip="tooltip"
         @click="toggleDropdown" 
         @dblclick.stop
       />
@@ -17,7 +18,7 @@
       <transition name="fade">
         <div v-if="isDropDown" 
           ref="menu"
-          class="menu select-none text-base-content/70 bg-base-200/80 backdrop-blur-md border border-base-content/30 absolute rounded-box shadow-lg z-700"
+          class="menu select-none text-base-content/70 bg-base-200/80 backdrop-blur-md border border-base-content/30 absolute rounded-box shadow-lg z-1000"
           :style="menuStyle"
         >
           <!-- menu items -->
@@ -44,7 +45,7 @@
               >
                 <div class="w-full flex items-center">
                   <div class="w-5">
-                    <component v-if="item.icon" class="t-icon-size-sm" :is="item.icon" />
+                    <component v-if="item.icon" :class="item.iconClass || 't-icon-size-sm'" :is="item.icon" />
                     <span
                       v-else-if="item.swatch"
                       :class="[
@@ -56,8 +57,8 @@
                   </div>
                   <span class="ml-2 mr-4">{{ item.label }}</span>
                   <span v-if="item.count != null" class="ml-auto sidebar-item-count">{{ item.count }}</span>
-                  <span v-else class="ml-auto text-base-content/30">{{ item.shortcut }}</span>
-                  <IconRight v-if="item.children?.length" class="ml-2 w-3 h-3 text-base-content/70 group-hover:text-base-content"/>
+                  <span v-else-if="item.shortcut && !item.children?.length" class="ml-auto text-base-content/30">{{ item.shortcut }}</span>
+                  <IconRight v-if="item.children?.length" class="ml-auto size-3 shrink-0" aria-hidden="true"/>
                 </div>
               </button>
             </div>
@@ -70,7 +71,7 @@
         <div
           v-if="activeSubmenuItem?.children?.length"
           ref="submenu"
-          class="menu select-none fixed text-base-content/70 bg-base-200/80 backdrop-blur-md border border-base-content/30 rounded-box shadow-lg min-w-max z-710"
+          class="menu select-none fixed text-base-content/70 bg-base-200/80 backdrop-blur-md border border-base-content/30 rounded-box shadow-lg min-w-max z-1010"
           :style="submenuStyle"
           @mouseenter="cancelSubmenuClose"
           @mouseleave="scheduleSubmenuClose(activeSubmenuIndex)"
@@ -98,7 +99,7 @@
                     <component class="t-icon-size-sm" :is="child.icon" ></component>
                   </div>
                   <span class="ml-2 mr-4">{{ child.label }}</span>
-                  <span class="ml-auto text-base-content/30">{{ child.shortcut }}</span>
+                  <span v-if="child.shortcut" class="ml-auto text-base-content/30">{{ child.shortcut }}</span>
                 </div>
               </button>
             </div>
@@ -131,6 +132,10 @@ const props = defineProps({
   smallIcon: {
     type: Boolean,
     default: false,
+  },
+  tooltip: {
+    type: String,
+    default: '',
   },
   disabled: {
     type: Boolean,

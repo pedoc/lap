@@ -41,6 +41,7 @@ function fixture({ multi = false, outside = false, copy = false, failure = 'PRIV
     resolveLibraryDestination: async () => outside ? null : { albumId: 2, folderId: 20 },
     resolveConflictPolicy: async () => ({ policy: 'replace', applyAll: false }),
     selectFolder: async () => ({ id: 20 }), ask: async () => true,
+    getMediaItemSize: file => Number(file?.size || 0),
     getFolderName: path => path.split('/').at(-1), getFolderPath: path => path.slice(0, path.lastIndexOf('/')),
     getTransferDestinationKey: file => String(file.id), withFileTransferBatch: action => action(42),
     moveFile: reject, copyFile: reject, moveFileOutsideLibrary: reject,
@@ -54,6 +55,7 @@ function fixture({ multi = false, outside = false, copy = false, failure = 'PRIV
     pointerDragFiles: files, pointerDragUsesSelection: false,
     nativeDragFiles: null, nativeDragPreview: [], draggedFileIds: { value: new Set(files.map(file => file.id)) },
     isContentInternalDrag: { value: true }, isCopyDragModifier: () => copy, removeDragGhost() {},
+    currentContentRequestId: 0,
   };
   return { context, files, errors, successes, mutations, calls,
     api: () => actions(['CopyIndexError', 'fileTransferFailure', 'runWithConcurrency', 'runWithKeyedConcurrency',
@@ -72,10 +74,11 @@ test('single-file IPC preserves backend errors and its successful contract', asy
     assert.ok(node, name);
     const code = ts.transpile(node.getText(source).replace(/^export\s+/, ''));
     const failure = new Error('Destination folder changed; select its current location before moving files');
-    const fn = new Function('invoke', `${code};return ${name};`)(async () => { throw failure; });
+    const config = { settings: { groupRawJpegPairs: false } };
+    const fn = new Function('invoke', 'config', `${code};return ${name};`)(async () => { throw failure; }, config);
     await assert.rejects(fn(...args), error => error === failure);
     const calls = [];
-    const success = new Function('invoke', `${code};return ${name};`)(async (...request) => { calls.push(request); return '/target/a.jpg'; });
+    const success = new Function('invoke', 'config', `${code};return ${name};`)(async (...request) => { calls.push(request); return '/target/a.jpg'; }, config);
     assert.equal(await success(...args), '/target/a.jpg');
     assert.equal(calls[0][0], command); assert.equal(calls[0][1].conflictPolicy, 'keep_both');
   }
